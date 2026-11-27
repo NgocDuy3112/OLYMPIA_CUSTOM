@@ -22,7 +22,7 @@ public class ArchTests
     {
         ["Http/ErrorHandlingMiddleware.cs"] = 7,
         ["Modules/Live/LiveRoutes.cs"] = 6,
-        ["Modules/Live/Service/LiveService.cs"] = 8,
+        ["Modules/Live/Service/LiveViews.cs"] = 8,
         ["Modules/Live/Wire/Protocol.cs"] = 6,
         ["Modules/Live/Submit.cs"] = 1,
         ["Modules/Live/TieBreak/TieBreakRoutes.cs"] = 2,
