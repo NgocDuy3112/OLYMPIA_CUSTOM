@@ -47,15 +47,16 @@ public class VeDichApplierTests
         new("operator", "ve-dich", Now, RuleBatches.VeDich, [], players, []);
 
     [Fact]
-    public void Judge_DeductsFromAPlayerWhoNeverAnswered()
+    public void Judge_TicksEvenAPlayerWhoNeverAnswered()
     {
         var (_, facts) = VeDichApplier.Apply(
             Phase1Open(), new LiveAction.VeDichJudge("ghost", true), Ctx([]));
 
         var judge = Assert.Single(facts.OfType<JudgeFact>());
         Assert.Equal("ghost", judge.UserId);
-        Assert.Equal(Verdict.INCORRECT, judge.Verdict);
-        Assert.Equal(-10, judge.PointsAwarded);
+        // The controller's tick is the verdict — judging never requires an answer.
+        Assert.Equal(Verdict.CORRECT, judge.Verdict);
+        Assert.Equal(20, judge.PointsAwarded);
     }
 
     [Fact]

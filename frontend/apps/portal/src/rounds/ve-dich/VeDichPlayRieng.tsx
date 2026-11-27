@@ -91,9 +91,9 @@ export function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengCtx }) {
     let endTurn: (() => void) | undefined = undefined
     if (!turnOpen && caps.canResolve) endTurn = () => ctx.hetLuot()
 
-    // A verdict needs someone to grade: the rail's ticked card, or the screen's
-    // target. This screen has no answer rows, so an unticked rail makes
-    // setVerdict a silent no-op — keep the buttons inert and ask for the tick.
+    // Đúng/Sai are always visible and pressable now — the rail's tick decides
+    // WHO receives the verdict, not whether the buttons exist. canVerdict
+    // therefore only drives the hint below.
     let canVerdict = false
     if (openNow !== null) {
         if (ctx.selectedIds.size > 0 || ctx.target !== null) canVerdict = true

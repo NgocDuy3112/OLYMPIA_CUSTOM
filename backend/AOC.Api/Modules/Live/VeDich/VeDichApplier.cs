@@ -104,8 +104,9 @@ public static class VeDichApplier
             {
                 if (state.Phase != 1) throw new RuleError("WRONG_PHASE", "judge only applies in phase 1");
                 var open = state.Open ?? throw new RuleError("NOTHING_OPEN", "no question is open");
-                // A player who never answered still gets graded — always as wrong.
-                var correct = judge.Correct && ctx.Drafts.Any(d => d.UserId == judge.PlayerId);
+                // The controller's tick is the verdict: judging never requires an
+                // answer — a seat with no draft is graded exactly as it was ticked.
+                var correct = judge.Correct;
                 var points = VeDichScoring.Points(open.Question.Value, correct, ctx.Rules);
                 return (state, [new JudgeFact(open.Question.Id, judge.PlayerId,
                     correct ? Verdict.CORRECT : Verdict.INCORRECT, points)]);

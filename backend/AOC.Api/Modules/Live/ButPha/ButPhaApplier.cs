@@ -46,7 +46,12 @@ public static class ButPhaApplier
                 foreach (var (playerId, correct) in finalize.Verdicts)
                 {
                     if (!times.TryGetValue(playerId, out var answeredMs))
-                        throw new RuleError("NO_ANSWER", $"no submitted answer from {playerId}");
+                    {
+                        // Never answered: still graded, always wrong — 0 points,
+                        // clocked at the buzzer so the ordering stays sane.
+                        results.Add(new FinalResult(playerId, false, state.Rules.QuestionLimitS));
+                        continue;
+                    }
                     if (answeredMs is null)
                         throw new RuleError("NO_ANSWER", $"answer from {playerId} has no elapsed time");
                     results.Add(new FinalResult(playerId, correct, answeredMs.Value / 1000.0));
