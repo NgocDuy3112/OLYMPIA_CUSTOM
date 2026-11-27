@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { MatchQuestionSurface } from "@/components/match-question-surface"
+import { MatchQuestionSurface } from "@/features/match-question/view/MatchQuestionSurface"
 import type { MatchSummary } from "@/lib/tournament"
 import { renderWithProviders } from "../helpers/render"
 

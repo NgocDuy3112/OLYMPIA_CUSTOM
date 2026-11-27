@@ -1,6 +1,6 @@
 import { Input } from "@shared/ui/input"
 import { BankPickerItem } from "@/components/compose-group"
-import { badgeOfRow, bucketOfRow, type BankRow, type Entry, type TabDef } from "./model"
+import { badgeOfRow, bucketOfRow, type BankRow, type Entry, type TabDef } from "../model"
 import { errorMessage } from "@shared/lib/error-text"
 
 export function BankPickerPane({

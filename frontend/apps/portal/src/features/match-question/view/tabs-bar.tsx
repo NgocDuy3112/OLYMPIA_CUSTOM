@@ -1,6 +1,6 @@
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
-import { TABS, type Entry } from "./model"
+import { TABS, type Entry } from "../model"
 
 export function MatchTabsBar({
     tabId,

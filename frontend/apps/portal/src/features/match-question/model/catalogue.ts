@@ -1,42 +1,6 @@
 import type { RoundConfig } from "@/lib/tournament"
-import type { ComposeRow } from "@/components/compose-group"
 import type { MatchQuestion } from "@shared/wire/questions"
-
-export interface Entry {
-    roundId: string
-    turnId: string
-    sourceId: string
-    points?: number
-    questionText?: string
-    kind?: string
-    keywordId?: string | null
-    badge?: string
-    position?: number
-}
-
-export interface BankRow {
-    id: string
-    kind: string
-    questionText: string
-    keywordId?: string | null
-    tags?: string[]
-    payload?: Record<string, unknown>
-}
-
-export interface GroupDef {
-    bucket: string
-    label: string
-    typeLabel?: string
-    roundId: string
-    turnId: string
-    points?: number
-}
-
-export interface TabDef {
-    id: string
-    label: string
-    groups: GroupDef[]
-}
+import type { BankRow, Entry, GroupDef, TabDef } from "./types"
 
 export const TABS: TabDef[] = [
     {
@@ -162,49 +126,3 @@ export function bucketize(questions: MatchQuestion[]): { groups: Record<string, 
     }
     return { groups, unplaced }
 }
-
-export function toComposeRows(entries: Entry[]): ComposeRow[] {
-    const seen = new Map<string, number>()
-    return entries.map((entry) => {
-        const nth = (seen.get(entry.sourceId) ?? 0) + 1
-        seen.set(entry.sourceId, nth)
-        const bits: string[] = []
-        if (entry.position !== undefined) bits.push(`#${entry.position + 1}`)
-        if (entry.points !== undefined) bits.push(`${entry.points}đ`)
-        const row: ComposeRow = {
-            id: `${entry.sourceId}~${nth}`,
-            primary: entry.questionText || entry.sourceId,
-        }
-        if (bits.length > 0) row.secondary = bits.join(" · ")
-        if (entry.badge) row.badge = entry.badge
-        return row
-    })
-}
-
-export function flatten(groups: Record<string, Entry[]>): Entry[] {
-    return ALL_GROUPS.flatMap((group) => groups[group.bucket] ?? [])
-}
-
-export function spliceInto(list: Entry[], index: number, entries: Entry[]): Entry[] {
-    const next = [...list]
-    next.splice(Math.max(0, Math.min(index, list.length)), 0, ...entries)
-    return next
-}
-
-export function diffCount(current: Entry[], original: Entry[]): number {
-    const tally = (entries: Entry[]) => {
-        const map = new Map<string, number>()
-        for (const entry of entries) {
-            const key = `${entry.roundId}|${entry.turnId}|${entry.sourceId}`
-            map.set(key, (map.get(key) ?? 0) + 1)
-        }
-        return map
-    }
-    const before = tally(original)
-    const after = tally(current)
-    let delta = 0
-    for (const [key, count] of after) delta += Math.max(0, count - (before.get(key) ?? 0))
-    for (const [key, count] of before) delta += Math.max(0, count - (after.get(key) ?? 0))
-    return delta
-}
-

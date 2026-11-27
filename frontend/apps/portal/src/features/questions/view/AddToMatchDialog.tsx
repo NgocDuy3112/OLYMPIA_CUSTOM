@@ -15,7 +15,7 @@ import { useTournaments } from "@/lib/tournaments"
 import {
     ALL_GROUPS,
     entryFromFrozen,
-} from "@/components/match-question/model"
+} from "@/features/match-question/model"
 import { bucketOf } from "../model"
 import { errorMessage } from "@shared/lib/error-text"
 import type { BankQuestion } from "../model"

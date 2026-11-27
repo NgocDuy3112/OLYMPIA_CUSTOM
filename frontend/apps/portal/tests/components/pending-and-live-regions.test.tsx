@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { NewTournamentDialog } from "@/components/new-tournament-dialog"
-import { StatusBanners } from "@/components/match-question/status-banners"
+import { StatusBanners } from "@/features/match-question/view/status-banners"
 import { renderWithProviders } from "../helpers/render"
 
 afterEach(() => {

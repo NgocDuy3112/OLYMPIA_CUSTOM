@@ -1,6 +1,6 @@
 import { ComposeGroup } from "@/components/compose-group"
 import type { RoundConfig } from "@/lib/tournament"
-import { requiredFor, toComposeRows, type Entry, type TabDef } from "./model"
+import { requiredFor, toComposeRows, type Entry, type TabDef } from "../model"
 
 export function GroupPanes({
     tab,

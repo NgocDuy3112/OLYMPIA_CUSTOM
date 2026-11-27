@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shared/ui/tabs"
 import { Page, PageHeader, EmptyState, ErrorPanel, ListSkeleton } from "@/components/page"
 import { useMatches, useTournament } from "@/lib/tournament"
 import { StandardMatchControl, StatusBadge } from "@/components/standard-match-control"
-import { MatchQuestionSurface } from "@/components/match-question-surface"
+import { MatchQuestionSurface } from "@/features/match-question/view/MatchQuestionSurface"
 
 
 const crumbs = "flex items-center gap-1.5 text-sm text-muted-foreground"
