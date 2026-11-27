@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@shared/lib/api"
 import { logError } from "@shared/lib/log"
 import { playSfx, stopSfx } from "@shared/lib/sfx"
-import { isOlderView, keepNewestRead } from "@shared/lib/view-version"
+import { acceptNewerView, keepNewestRead } from "@shared/lib/view-version"
 import { readAssistantFrame, useSocketStream, type AssistantFrameRead, type StreamStatus } from "@shared/lib/ws"
 import { liveResponseOf } from "@shared/wire/live"
 import type { LiveAction, Verdict } from "./live-actions"
@@ -116,10 +116,7 @@ export function useLive(
 
             if (frame.type === "console" && frame.data?.view) {
                 if (frame.at) onFrame?.(frame.at)
-                const next = liveResponseOf(frame.data.view)
-                if (!isOlderView(next, queryClient.getQueryData<LiveResponse>(liveKey(tournamentId, matchId)))) {
-                    queryClient.setQueryData<LiveResponse>(liveKey(tournamentId, matchId), next)
-                }
+                acceptNewerView(queryClient, liveKey(tournamentId, matchId), liveResponseOf(frame.data.view))
                 return
             }
 

@@ -5,7 +5,7 @@ import type { ServerClock } from "@shared/lib/clock"
 import type { LobbyData } from "@shared/deck/types"
 import { useHubInvoker, type HubInvoker, type StreamStatus } from "@shared/lib/ws"
 import { logError } from "@shared/lib/log"
-import { isOlderView, keepNewestRead } from "@shared/lib/view-version"
+import { acceptNewerView, keepNewestRead } from "@shared/lib/view-version"
 import { LiveHubContext, type MatchStream } from "@/lib/live-hub-context"
 
 interface ViewFailure {
@@ -72,10 +72,7 @@ export function useLiveHub(
 
             if (frame.type === "view" && frame.data?.view) {
                 if (frame.at) onFrame?.(frame.at)
-                const next = frame.data.view
-                if (!isOlderView(next, queryClient.getQueryData<LiveView>(liveKey(matchId)))) {
-                    queryClient.setQueryData(liveKey(matchId), next)
-                }
+                acceptNewerView(queryClient, liveKey(matchId), frame.data.view)
                 return
             }
 
