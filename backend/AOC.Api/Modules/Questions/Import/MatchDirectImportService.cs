@@ -151,6 +151,15 @@ public sealed class MatchDirectImportService(
     private static string RefuseMessage(int count)
         => $"tệp import có {count} dòng chưa đạt — chưa ghi câu nào, sửa rồi gửi lại";
 
+    private static QuestionRowError Refuse(List<RowDetail> rows)
+    {
+        var ordered = rows.OrderBy(row => row.Index).ToList();
+        return new QuestionRowError(QuestionErrorCode.VALIDATION, RefuseMessage(ordered.Count), ordered);
+    }
+
+    private static QuestionRowError Refuse(List<QuestionsService.BatchError> errors)
+        => Refuse(errors.Select(error => new RowDetail(error.Index, error.Message)).ToList());
+
     private sealed record InsertOutcome(List<Guid> Ids, List<QuestionsService.BatchError> Errors,
         Dictionary<int, Guid> IdByIndex);
 
@@ -197,23 +206,16 @@ public sealed class MatchDirectImportService(
 
         await Run(mainPositions, null);
 
-        if (errors.Count == 0)
+        if (errors.Count > 0) return new InsertOutcome(idByIndex.Values.ToList(), errors, idByIndex);
+
+        if (hintPositions.Count > 0)
         {
-            if (hintPositions.Count > 0)
-            {
-                var keywordIndex = inputs.FindIndex(i => i.Kind == QuestionKind.KEYWORD);
-                if (keywordIndex >= 0)
-                {
-                    if (idByIndex.TryGetValue(keywordIndex, out var keywordId))
-                        await Run(hintPositions, keywordId);
-                }
-                else
-                {
-                    errors.Add(new QuestionsService.BatchError(0,
-                        "VALIDATION", "hint rows need their GM_KEY row",
-                        ["GM_1…GM_8 hang from the keyword that GM_KEY defines — fill GM_KEY first"]));
-                }
-            }
+            var keywordIndex = inputs.FindIndex(input => input.Kind == QuestionKind.KEYWORD);
+            if (keywordIndex < 0 || !idByIndex.TryGetValue(keywordIndex, out var keywordId))
+                throw new QuestionError(QuestionErrorCode.VALIDATION,
+                    "the keyword row of this file was not stored",
+                    [$"{hintPositions.Count} hint row(s) are written after their GM_KEY row"]);
+            await Run(hintPositions, keywordId);
         }
 
         return new InsertOutcome(idByIndex.Values.ToList(), errors, idByIndex);
@@ -279,26 +281,18 @@ public sealed class MatchDirectImportService(
         }
 
         if (failures.Count > 0)
-            throw new QuestionRowError(QuestionErrorCode.VALIDATION,
-                RefuseMessage(failures.Count), failures.OrderBy(f => f.Index).ToList());
+            throw Refuse(failures);
 
         var draftItems = parsed.Entries
             .Select(e => JsonSerializer.SerializeToElement(e.Mapped.Input!, JsonApi.Options))
             .ToList();
         var preflight = await questions.ImportQuestionsAsync(ctx, draftItems, true);
         if (preflight.Errors.Count > 0)
-            throw new QuestionRowError(QuestionErrorCode.VALIDATION,
-                RefuseMessage(preflight.Errors.Count),
-                preflight.Errors
-                    .Select(e => new RowDetail(e.Index, e.Message))
-                    .OrderBy(r => r.Index)
-                    .ToList());
+            throw Refuse(preflight.Errors);
 
         var uploads = await ExcelImport.UploadMediaAsync(parsed, logger);
         if (uploads.Count > 0)
-            throw new QuestionRowError(QuestionErrorCode.VALIDATION,
-                RefuseMessage(uploads.Count),
-                uploads.Select(e => new RowDetail(e.Index, e.Message)).OrderBy(r => r.Index).ToList());
+            throw Refuse(uploads);
 
         var insertedIds = new List<Guid>();
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -307,12 +301,7 @@ public sealed class MatchDirectImportService(
             var inserted = await InsertAsync(ctx, parsed);
             insertedIds.AddRange(inserted.Ids);
             if (inserted.Errors.Count > 0)
-                throw new QuestionRowError(QuestionErrorCode.VALIDATION,
-                    RefuseMessage(inserted.Errors.Count),
-                    inserted.Errors
-                        .Select(e => new RowDetail(e.Index, e.Message))
-                        .OrderBy(r => r.Index)
-                        .ToList());
+                throw Refuse(inserted.Errors);
 
             var match = await db.Matches.AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == Guid.Parse(matchId)
