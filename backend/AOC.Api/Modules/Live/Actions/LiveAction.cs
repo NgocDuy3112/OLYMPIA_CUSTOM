@@ -12,6 +12,9 @@ public abstract record LiveAction
     {
         KhoiDongJudge judge => ("answer_judged", new JudgeDetails(roundId, judge.PlayerId, judge.Correct)),
         VeDichJudge judge => ("answer_judged", new JudgeDetails(roundId, judge.PlayerId, judge.Correct)),
+        VeDichJudgeAll judges => ("answers_judged",
+            new JudgesDetails(roundId,
+                judges.Verdicts.Select(v => new JudgeEntry(v.PlayerId, v.Correct)).ToList())),
         VeDichResolve resolve => ("ve_dich_resolved",
             new ResolveDetails(roundId, resolve.Answerer, resolve.Buzzer)),
         RevealAnswer reveal => ("answer_revealed", new RevealDetails(roundId, reveal.QuestionId)),
@@ -23,6 +26,10 @@ public abstract record LiveAction
     };
 
     public sealed record JudgeDetails(string RoundId, string PlayerId, bool Correct);
+
+    public sealed record JudgeEntry(string PlayerId, bool Correct);
+
+    public sealed record JudgesDetails(string RoundId, IReadOnlyList<JudgeEntry> Verdicts);
 
     public sealed record ResolveDetails(string RoundId, bool Answerer, bool? Buzzer);
 
@@ -271,6 +278,13 @@ public abstract record LiveAction
     public sealed record VeDichJudge(string PlayerId, bool Correct) : LiveAction
     {
         public override string Kind => "ve-dich.judge";
+    }
+
+    /// <summary>Every seat's verdict in one message: the round still grades one
+    /// player at a time, but the batch owns a single sound.</summary>
+    public sealed record VeDichJudgeAll(List<(string PlayerId, bool Correct)> Verdicts) : LiveAction
+    {
+        public override string Kind => "ve-dich.judgeAll";
     }
 
     public sealed record VeDichDeclarePower(string PlayerId, PowerKind? PowerValue, string? TargetId) : LiveAction

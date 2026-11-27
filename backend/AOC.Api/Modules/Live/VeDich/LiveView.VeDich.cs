@@ -135,7 +135,8 @@ public static partial class LiveView
             audioGate = new AudioGate(allowedIds);
         }
 
-        var turnPlayerId = state.TurnIndex < state.Players.Count ? state.Players[state.TurnIndex].Id : null;
+        var turnPlayer = VeDichTurn.TurnPlayer(state);
+        var turnPlayerId = turnPlayer?.Id;
         if (state.Phase == 2)
         {
             string mode = "countdown";
@@ -146,9 +147,9 @@ public static partial class LiveView
                 AssignedToId(open), open?.Window.Buzzer, allowedIds);
         }
 
-        var isMyTurn = !state.Ended && open is null
-            && state.Players.Count > state.TurnIndex
-            && state.Players[state.TurnIndex].Id == input.UserId;
+        // The turn belongs to whoever the console designated — not to a seat in the
+        // roster order, so both halves read it from the same place.
+        var isMyTurn = !state.Ended && open is null && turnPlayerId == input.UserId;
 
         var me = new Dictionary<string, object?>
         {
@@ -179,17 +180,14 @@ public static partial class LiveView
         view["answererId"] = state.Open?.Answerer;
         view["assignedToId"] = AssignedToId(state.Open);
         view["capabilities"] = VeDichTurn.Capabilities(state, input.Now);
-        view["stagedPower"] = StagedPowerOf(
-            state.TurnIndex < state.Players.Count ? state.Players[state.TurnIndex] : null);
+        view["stagedPower"] = StagedPowerOf(turnPlayer);
         view["console"] = new Dictionary<string, object?>
         {
             ["picksConfirmed"] = state.PicksConfirmed,
             ["pickCount"] = state.Rules.PickCount,
             ["turnQuestions"] = (state.TurnQuestions ?? []).Select(q => q.Id).ToList(),
             ["turnValues"] = (state.TurnQuestions ?? []).Select(q => q.Value).ToList(),
-            ["powersLeft"] = state.TurnIndex < state.Players.Count
-                ? state.Players[state.TurnIndex].Powers.Available
-                : []
+            ["powersLeft"] = turnPlayer?.Powers.Available ?? []
         };
         return view;
     }

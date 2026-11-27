@@ -88,8 +88,12 @@ public static class GiaiMaTurn
     public static GiaiMaState StartKeywordCountdown(GiaiMaState state, string nowIso)
     {
         if (state.Step != "hints") throw Err("WRONG_STAGE", "hints are over");
-        if (state.KeywordClosesAt is not null)
-            throw Err("WINDOW_OPEN", "the keyword countdown has already run");
+        // Same guard as StartWindow: a clock that is still running blocks a new
+        // one, a spent clock is exactly what the next window exists for. The
+        // 15 s "final chance" (§7.2) must be armable after the last hint's own
+        // window — which armed this clock in the first place — ran out.
+        if (KeywordWindowRunning(state, nowIso))
+            throw Err("WINDOW_OPEN", "the keyword countdown is already running");
         return state with { KeywordClosesAt = ClosesAfter(nowIso, state.Rules.HintWindowS) };
     }
 
@@ -134,8 +138,11 @@ public static class GiaiMaTurn
         }).ToList();
 
         var picked = new List<string>(state.Picked) { hint };
-        var next = state with { Players = players, Picked = picked, OpenHint = null, HintWindow = FreshHintWindow(state) };
-        return RemainingHints(next).Count == 0 ? next with { Step = "ended" } : next;
+        // Spending the last hint does NOT close the round: §7.2 still owes every
+        // player the keyword, which they may send at any time during the hint
+        // phase and which staff can arm one more 15 s for. The round ends on
+        // `giai-ma.endRound` (EndGiaiMa), never because the hint pool ran dry.
+        return state with { Players = players, Picked = picked, OpenHint = null, HintWindow = FreshHintWindow(state) };
     }
 
     public static GiaiMaState LockKeyword(GiaiMaState state, string playerId)

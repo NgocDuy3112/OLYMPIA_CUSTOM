@@ -61,6 +61,7 @@ public static class McpCatalogue
         ("ve-dich.nextQuestion", typeof(LiveAction.VeDichNextQuestion)),
         ("ve-dich.clearPicks", typeof(LiveAction.VeDichClearPicks)),
         ("ve-dich.judge", typeof(LiveAction.VeDichJudge)),
+        ("ve-dich.judgeAll", typeof(LiveAction.VeDichJudgeAll)),
         ("ve-dich.declarePower", typeof(LiveAction.VeDichDeclarePower)),
         ("ve-dich.buzz", typeof(LiveAction.VeDichBuzz)),
         ("round.goTo", typeof(LiveAction.RoundGoTo)),

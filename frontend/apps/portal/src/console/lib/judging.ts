@@ -48,8 +48,3 @@ export function judgingIdsOf(input: JudgingInput): JudgingIds {
             return { judgingId: null, resolvingId: null, keywordQuestionId }
     }
 }
-
-export function targetOf(answererIds: readonly string[], selectedPlayer: string | null): string | null {
-    if (selectedPlayer !== null && answererIds.includes(selectedPlayer)) return selectedPlayer
-    return null
-}

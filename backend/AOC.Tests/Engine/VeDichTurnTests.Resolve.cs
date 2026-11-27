@@ -129,21 +129,21 @@ public partial class VeDichTurnTests
     [Fact]
     public void Phase2_RefusesAQuestionAlreadyPlayedInPhase1()
     {
-        var state = VeDichTurn.CreateVeDich(Pool, [Player("a", 0), Player("b", 0)]);
+        var state = VeDichTurn.CreateVeDich(Pool, [Player("a", 0)]);
         var played = VeDichTurn.PickPhase1(state, "a", "20-1");
         var resolved = VeDichTurn.ResolveQuestion(played, new Verdicts(true, null), Now);
-        var ended = VeDichTurn.BeginPhase2(
-            VeDichTurn.AdvanceTurn(VeDichTurn.AdvanceTurn(resolved)));
+        var ended = VeDichTurn.BeginPhase2(VeDichTurn.AdvanceTurn(resolved));
 
         Assert.DoesNotContain(ended.Remaining, q => q.Id == "20-1");
         Assert.Equal("INVALID_QUESTION", CodeOf(() =>
-            VeDichTurn.PickPhase2(ended, ended.Players[0].Id, ["20-1"])));
+            VeDichTurn.PickPhase2(Designate(ended, ended.Players[0].Id), ended.Players[0].Id, ["20-1"])));
     }
 
     [Fact]
     public void Phase2_TakesUpToThreeDistinctPicksAndReplacesTheSet()
     {
-        var state = VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers));
+        var state = Designate(
+            VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers)), "c");
 
         Assert.Equal("NO_ERROR", CodeOf(() =>
             VeDichTurn.PickPhase2(state, "c", ["50-1", "40-1"])));
@@ -296,7 +296,7 @@ public partial class VeDichTurnTests
         state = VeDichTurn.ResolveQuestion(
             ClockRanOut(VeDichTurn.OpenPhase2Question(state, "50-1")), new Verdicts(true, null), Now);
         var next = VeDichTurn.AdvanceTurn(state);
-        Assert.Equal(1, next.TurnIndex);
+        Assert.Null(next.SelectedPlayerId);
         Assert.Empty(next.PendingPicks);
     }
 
@@ -325,18 +325,19 @@ public partial class VeDichTurnTests
         var chosen = VeDichTurn.SetTurn(s, s.Players[0].Id);
 
         Assert.Equal(s.Players[0].Id, chosen.SelectedPlayerId);
-        Assert.Equal(0, chosen.TurnIndex);
+        // Clicking the same card again must not throw the turn away.
+        Assert.Equal(chosen, VeDichTurn.SetTurn(chosen, s.Players[0].Id));
     }
 
     [Fact]
     public void Phase2_SetTurnDropsTheLeavingPlayersStagedPower()
     {
         var s = VeDichTurn.DeclarePower(Picked3(), "c", PowerKind.STAR);
-        Assert.NotNull(s.Players[s.TurnIndex].Powers.Staged);
+        Assert.NotNull(s.Players.First(p => p.Id == "c").Powers.Staged);
 
         var next = VeDichTurn.SetTurn(s, "a");
-        Assert.Null(next.Players[next.TurnIndex].Powers.Staged);
-        Assert.False(next.Players[next.TurnIndex].Powers.UsedThisTurn);
+        Assert.Null(next.Players.First(p => p.Id == "c").Powers.Staged);
+        Assert.False(next.Players.First(p => p.Id == "c").Powers.UsedThisTurn);
     }
 
     [Fact]
@@ -475,8 +476,8 @@ public partial class VeDichTurnTests
     public void PickPhase2_UsesTheRulePickCount()
     {
         var rules = RuleBatches.VeDich with { PickCount = 2 };
-        var state = VeDichTurn.BeginPhase2(
-            VeDichTurn.CreateVeDich(Pool, OrderedPlayers, rules));
+        var state = Designate(
+            VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers, rules)), "c");
 
         Assert.Equal("NO_ERROR", CodeOf(() =>
             VeDichTurn.PickPhase2(state, "c", ["50-1", "40-1"])));

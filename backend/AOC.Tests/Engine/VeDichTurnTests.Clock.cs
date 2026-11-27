@@ -97,7 +97,8 @@ public partial class VeDichTurnTests
     {
         var state = VeDichTurn.OpenPhase2Question(
             VeDichTurn.PickPhase2(
-                VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers)),
+                VeDichTurn.SetTurn(
+                    VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers)), "c"),
                 "c", ["50-1", "40-1", "30-1"]),
             "50-1");
         Assert.False(VeDichTurn.IsBuzzOpen(state, Now));

@@ -56,6 +56,18 @@ public partial class VeDichTurnTests
                 VeDichTurn.DeclarePower(picked, playerId, power, targetId), questionId, Now),
             Now);
 
+    /// <summary>The console designates the turn by clicking a player card.</summary>
+    private static VeDichState Designate(VeDichState state, string playerId)
+        => VeDichTurn.SetTurn(state, playerId);
+
+    /// <summary>The player holding the current turn.</summary>
+    private static VeDichPlayerState TurnOf(VeDichState state)
+    {
+        var player = VeDichTurn.TurnPlayer(state);
+        Assert.NotNull(player);
+        return player;
+    }
+
 
     private static readonly List<VeDichPlayerState> OrderedPlayers =
         [Player("a", 40), Player("b", 90), Player("c", 10)];
@@ -147,16 +159,20 @@ public partial class VeDichTurnTests
         var s = VeDichTurn.BeginPhase2(Phase1Done());
         Assert.Equal(2, s.Phase);
         Assert.Equal(["c", "a", "b"], s.Players.Select(p => p.Id));
-        Assert.Equal(0, s.TurnIndex);
+        Assert.Null(s.SelectedPlayerId);
+        Assert.Null(VeDichTurn.TurnPlayer(s));
         Assert.Empty(s.PendingPicks);
     }
 
     [Fact]
-    public void Transitions_BeginPhase2SkipsUntouchedButRefusesTouched()
+    public void Transitions_BeginPhase2SkipsUntouchedButRefusesPlayed()
     {
         Assert.Equal(2, VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers)).Phase);
-        Assert.Equal("PHASE1_INCOMPLETE", CodeOf(() =>
-            VeDichTurn.BeginPhase2(VeDichTurn.AdvanceTurn(VeDichTurn.CreateVeDich(Pool, OrderedPlayers)))));
+
+        var played = VeDichTurn.AdvanceTurn(VeDichTurn.ResolveQuestion(
+            VeDichTurn.PickPhase1(VeDichTurn.CreateVeDich(Pool, OrderedPlayers), "b", "30-1"),
+            new Verdicts(true, null), Now));
+        Assert.Equal("PHASE1_INCOMPLETE", CodeOf(() => VeDichTurn.BeginPhase2(played)));
     }
 
     [Fact]
@@ -167,24 +183,30 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Transitions_Phase2CompletesAfterEveryTurn()
+    public void Transitions_Phase2CompletesOnceTheBoardIsEmpty()
     {
         var s = VeDichTurn.BeginPhase2(Phase1Done());
         Assert.False(VeDichTurn.Phase2Complete(s));
-        for (var i = 0; i < OrderedPlayers.Count; i++)
-            s = VeDichTurn.AdvanceTurn(s);
+
+        // Every question left on the board is played: the half-round has nothing
+        // more to hand out, whether or not every player got a turn.
+        s = s with { Remaining = [], PendingPicks = [] };
         Assert.True(VeDichTurn.Phase2Complete(s));
     }
 
     [Fact]
-    public void Turn_AfterTheLastPlayerRefusesActionsInsteadOfCrashing()
+    public void Turn_WithNobodyDesignatedTheEngineRefusesInsteadOfGuessingASeat()
     {
         var s = VeDichTurn.BeginPhase2(Phase1Done());
-        for (var i = 0; i < OrderedPlayers.Count; i++)
-            s = VeDichTurn.AdvanceTurn(s);
 
+        Assert.Null(VeDichTurn.TurnPlayer(s));
         Assert.Equal("NO_TURN", CodeOf(() => VeDichTurn.PickPhase2(s, "c", ["50-1"])));
         Assert.Equal("NO_TURN", CodeOf(() => VeDichTurn.DeclarePower(s, "c", PowerKind.STAR)));
+
+        // "Hết lượt" hands the turn back to the console, it does not name a successor.
+        var designated = Designate(s, "c");
+        Assert.Equal("c", VeDichTurn.TurnPlayer(designated)?.Id);
+        Assert.Null(VeDichTurn.TurnPlayer(VeDichTurn.AdvanceTurn(designated)));
     }
 
     [Fact]
@@ -224,7 +246,7 @@ public partial class VeDichTurnTests
     private static VeDichState Buzzing()
     {
         var s = VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers));
-        s = VeDichTurn.PickPhase2(s, "c", ["50-1", "40-1", "30-1"]);
+        s = VeDichTurn.PickPhase2(Designate(s, "c"), "c", ["50-1", "40-1", "30-1"]);
         s = VeDichTurn.OpenPhase2Question(s, "50-1");
         return ClockRanOut(s);
     }
@@ -243,7 +265,8 @@ public partial class VeDichTurnTests
     {
         var s = VeDichTurn.BeginPhase2(
             VeDichTurn.CreateVeDich(Pool, [Player("a", 0), Player("b", 0)]));
-        s = VeDichTurn.PickPhase2(s, s.Players[0].Id, ["40-1", "50-1", "30-1"]);
+        s = VeDichTurn.PickPhase2(Designate(s, s.Players[0].Id), s.Players[0].Id,
+            ["40-1", "50-1", "30-1"]);
         return (s, s.Players[0].Id);
     }
 
@@ -251,19 +274,22 @@ public partial class VeDichTurnTests
     {
         var s = VeDichTurn.BeginPhase2(
             VeDichTurn.CreateVeDich(Pool, [Player("a", 0), Player("b", 0), Player("c", 0)]));
-        return VeDichTurn.PickPhase2(s, s.Players[0].Id, ["40-1", "50-1", "30-1"]);
+        return VeDichTurn.PickPhase2(Designate(s, s.Players[0].Id), s.Players[0].Id,
+            ["40-1", "50-1", "30-1"]);
     }
 
     private static VeDichState Picked3()
-        => VeDichTurn.PickPhase2(
-            VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers)),
-            "c", ["50-1", "40-1", "30-1"]);
+    {
+        var s = VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers));
+        return VeDichTurn.PickPhase2(Designate(s, "c"), "c", ["50-1", "40-1", "30-1"]);
+    }
 
     private static (VeDichState State, string A, string B) RiengStaged()
     {
         var s = VeDichTurn.BeginPhase2(
             VeDichTurn.CreateVeDich(Pool, [Player("a", 0), Player("b", 0)]));
-        s = VeDichTurn.PickPhase2(s, s.Players[0].Id, ["40-1", "50-1", "30-1"]);
+        s = VeDichTurn.PickPhase2(Designate(s, s.Players[0].Id), s.Players[0].Id,
+            ["40-1", "50-1", "30-1"]);
         return (s, s.Players[0].Id, s.Players[1].Id);
     }
 

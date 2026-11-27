@@ -17,6 +17,26 @@ function renderJudging(openIds: string[]) {
     )
 }
 
+describe("useConsoleJudging — a seat without an answer row is still gradeable", () => {
+    it("takes the clicked card as the target, answer rows or not", () => {
+        const { result } = renderJudging(["q1"])
+
+        act(() => result.current.setSelectedPlayer("u2"))
+
+        expect(result.current.rows).toEqual([])
+        expect(result.current.target).toBe("u2")
+    })
+
+    it("records the verdict for that seat instead of dropping it", () => {
+        const { result } = renderJudging(["q1"])
+
+        act(() => result.current.setSelectedPlayer("u2"))
+        act(() => result.current.setVerdict(false))
+
+        expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
+    })
+})
+
 describe("useConsoleJudging — the tick set follows the open ve-dich question", () => {
     it("keeps the ticks while the same question stays open", () => {
         const { result, rerender } = renderJudging(["q1"])

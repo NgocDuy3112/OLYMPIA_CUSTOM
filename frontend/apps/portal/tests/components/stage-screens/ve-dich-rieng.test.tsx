@@ -210,9 +210,30 @@ describe("VeDichRieng — the powers and the duel", () => {
         expect(screen.getByText("Khoá chuông")).toBeInTheDocument()
     })
 
-    it("before the duel, Mở chuông is a real button", () => {
-        renderRound("ve-dich", {}, opened, veDichMc({ phase: 2, clockStarted: true }))
-        expect(screen.getByText("Mở chuông", BUTTON)).toBeInTheDocument()
+    it("Mở chuông waits for the question's clock — a running countdown keeps it inert", () => {
+        renderRound(
+            "ve-dich",
+            { remaining: 12_000 },
+            { open: [{ ...openQ, deadlineAt: "2026-01-01T00:00:12.000Z" }] },
+            veDichMc({ phase: 2, clockStarted: true }),
+        )
+        // §7.4: no early buzz. The engine would refuse CLOCK_STILL_RUNNING, so the
+        // button stays a label until the countdown this screen ticks reaches zero.
+        expect(screen.queryByText("Mở chuông", BUTTON)).toBeNull()
+        expect(screen.getByText("Mở chuông")).toBeInTheDocument()
+    })
+
+    it("once the countdown hits zero Mở chuông opens the buzz window", async () => {
+        const user = userEvent.setup()
+        const f = renderRound(
+            "ve-dich",
+            { send: vi.fn(), remaining: 0 },
+            { open: [{ ...openQ, deadlineAt: "2026-01-01T00:00:00.000Z" }] },
+            veDichMc({ phase: 2, clockStarted: true }),
+        )
+
+        await user.click(screen.getByRole("button", { name: "Mở chuông" }))
+        expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeCurrentAnswer" })
     })
 })
 
@@ -241,8 +262,8 @@ describe("VeDichRieng — S8, phase 2 question", () => {
         const user = userEvent.setup()
         const f = renderRound(
             "ve-dich",
-            { send: vi.fn(), hetLuot: vi.fn(), target: "u1", verdictOf: () => "CORRECT" },
-            { open: [openQ] },
+            { send: vi.fn(), hetLuot: vi.fn(), target: "u1", verdictOf: () => "CORRECT", remaining: 0 },
+            { open: [{ ...openQ, deadlineAt: "2026-01-01T00:00:00.000Z" }] },
             veDichMc({ phase: 2, openStage: "current", clockStarted: true }),
         )
 
@@ -424,7 +445,7 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         expect(f.send).not.toHaveBeenCalled()
     })
 
-    it("Đúng/Sai wait for a ticked card — nobody to grade means no verdict", async () => {
+    it("Đúng/Sai are always pressable — the hint only names the missing pick", async () => {
         const user = userEvent.setup()
         const f = renderRound(
             "ve-dich",
@@ -434,13 +455,13 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         )
 
         expect(screen.getByText("chọn thẻ để chấm")).toBeInTheDocument()
-        expect(screen.queryByRole("button", { name: "Đúng" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Sai" })).toBeNull()
-        await user.click(screen.getByText("An"))
-        expect(f.setVerdict).not.toHaveBeenCalled()
+        expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Sai" })).toBeInTheDocument()
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        expect(f.setVerdict).toHaveBeenCalledWith(true)
     })
 
-    it("a ticked card makes Đúng/Sai live again", () => {
+    it("a ticked card clears the hint and keeps Đúng/Sai live", () => {
         renderRound(
             "ve-dich",
             { selectedIds: new Set(["u1"]), baseCards: [{ id: "u1", name: "An", points: 10 }] },

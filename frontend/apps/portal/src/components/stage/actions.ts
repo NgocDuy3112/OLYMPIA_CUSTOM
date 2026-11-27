@@ -1,17 +1,16 @@
 import type { StripItem } from "@shared/deck/stage"
 import { COPY } from "@shared/deck/copy"
 
-export function verdictActions({ canVerdict, onVerdict }: {
+export function verdictActions({ onVerdict }: {
     canVerdict: boolean
     onVerdict: (correct: boolean) => void
 }): StripItem[] {
-    let correctClick: (() => void) | undefined = undefined
-    if (canVerdict) correctClick = () => onVerdict(true)
-    let wrongClick: (() => void) | undefined = undefined
-    if (canVerdict) wrongClick = () => onVerdict(false)
+    // Both verdicts are always on the strip and always pressable: what is left to
+    // grade is the console's target, not the label. A press with nobody picked is
+    // the handler's no-op, not a dead button the operator has to guess about.
     return [
-        { label: COPY.correct, onClick: correctClick },
-        { label: COPY.wrong, onClick: wrongClick },
+        { label: COPY.correct, onClick: () => onVerdict(true) },
+        { label: COPY.wrong, onClick: () => onVerdict(false) },
     ]
 }
 

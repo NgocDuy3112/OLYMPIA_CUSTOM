@@ -35,10 +35,10 @@ public class VeDichCapabilitiesTests
     private static VeDichState Phase2Open(string turnPlayerId = "a")
     {
         var state = Phase2(("a", 0), ("b", 0));
+        state = VeDichTurn.SetTurn(state, turnPlayerId);
         state = VeDichTurn.PickPhase2(state, turnPlayerId, ["40-1"]);
         return VeDichTurn.OpenPhase2Question(state, "40-1", Now);
     }
-
     private static VeDichState Revealed()
         => VeDichTurn.RevealQuestion(Phase2Open(), Now);
 
@@ -58,12 +58,27 @@ public class VeDichCapabilitiesTests
         return VeDichTurn.OpenPending(state, "20-1");
     }
 
+    private static VeDichState Picked2(string playerId = "a")
+        => VeDichTurn.PickPhase2(
+            VeDichTurn.SetTurn(Phase2(("a", 0), ("b", 0)), playerId), playerId, ["40-1"]);
+
+    private static string CodeOf(Action fn)
+    {
+        try
+        {
+            fn();
+        }
+        catch (VeDichRuleError e)
+        {
+            return e.Code;
+        }
+        return "NO_ERROR";
+    }
+
     [Fact]
     public void A_question_nobody_opened_yet_can_be_opened()
     {
-        var state = VeDichTurn.PickPhase2(Phase2(("a", 0), ("b", 0)), "a", ["40-1"]);
-
-        var caps = VeDichTurn.Capabilities(state, Now);
+        var caps = VeDichTurn.Capabilities(Picked2(), Now);
 
         Assert.True(caps.CanOpenQuestion);
         Assert.False(caps.CanReveal);
@@ -94,13 +109,19 @@ public class VeDichCapabilitiesTests
     }
 
     [Fact]
-    public void A_running_clock_cannot_start_again_and_cannot_be_closed_yet()
+    public void A_running_clock_leaves_the_buzz_window_pressable_so_the_console_never_goes_stale()
     {
+        // The clock running out is a client-side event: no view is pushed when it
+        // happens. The capability therefore reports the state (the question's clock
+        // exists and the window is still oral), and the console keeps the button
+        // inert until its own countdown hits zero. The engine refuses CLOCK_STILL_RUNNING.
         var caps = VeDichTurn.Capabilities(Clocked(), Now);
 
         Assert.False(caps.CanStartClock);
-        Assert.False(caps.CanCloseCurrentAnswer);
+        Assert.True(caps.CanOpenBuzz);
         Assert.False(caps.CanLockBuzz);
+        Assert.Equal("CLOCK_STILL_RUNNING",
+            CodeOf(() => VeDichTurn.CloseCurrentAnswer(Clocked(), Now)));
     }
 
     [Fact]
@@ -108,7 +129,8 @@ public class VeDichCapabilitiesTests
     {
         var caps = VeDichTurn.Capabilities(Clocked(), Later);
 
-        Assert.True(caps.CanCloseCurrentAnswer);
+        Assert.True(caps.CanOpenBuzz);
+        Assert.Equal(AnswerMode.Buzz, BuzzWindow().Open!.Window.Mode);
     }
 
     [Fact]
@@ -117,7 +139,7 @@ public class VeDichCapabilitiesTests
         var open = VeDichTurn.Capabilities(BuzzWindow(), Later);
 
         Assert.True(open.CanLockBuzz);
-        Assert.False(open.CanCloseCurrentAnswer);
+        Assert.False(open.CanOpenBuzz);
 
         var buzzed = VeDichTurn.Buzz(BuzzWindow(), "b", Later);
         Assert.False(VeDichTurn.Capabilities(buzzed, Later).CanLockBuzz);
@@ -126,22 +148,30 @@ public class VeDichCapabilitiesTests
     [Fact]
     public void A_power_can_be_stored_only_while_the_turn_has_picks_and_no_open_question()
     {
-        var state = VeDichTurn.PickPhase2(Phase2(("a", 0), ("b", 0)), "a", ["40-1"]);
+        var state = Picked2();
 
         Assert.True(VeDichTurn.Capabilities(state, Now).CanStorePower);
         Assert.False(VeDichTurn.Capabilities(state, Now).CanUnstagePower);
 
         Assert.False(VeDichTurn.Capabilities(Phase2Open(), Now).CanStorePower);
         Assert.False(VeDichTurn.Capabilities(
-            VeDichTurn.PickPhase2(Phase2(("a", 0), ("b", 0)), "a", []), Now).CanStorePower);
+            VeDichTurn.PickPhase2(VeDichTurn.SetTurn(Phase2(("a", 0), ("b", 0)), "a"), "a", []), Now).CanStorePower);
+    }
+
+    [Fact]
+    public void Powers_belong_to_the_designated_player_only()
+    {
+        // Nobody designated → no power may be staged, whatever the roster order says.
+        var undecided = Picked2("b") with { SelectedPlayerId = null };
+
+        Assert.False(VeDichTurn.Capabilities(undecided, Now).CanStorePower);
+        Assert.Equal("NO_TURN", CodeOf(() => VeDichTurn.DeclarePower(undecided, "b", PowerKind.STAR)));
     }
 
     [Fact]
     public void A_staged_power_can_be_cancelled_until_it_is_spent()
     {
-        var staged = VeDichTurn.DeclarePower(
-            VeDichTurn.PickPhase2(Phase2(("a", 0), ("b", 0)), "a", ["40-1"]),
-            "a", PowerKind.STAR);
+        var staged = VeDichTurn.DeclarePower(Picked2(), "a", PowerKind.STAR);
 
         var withStaged = VeDichTurn.Capabilities(staged, Now);
         Assert.False(withStaged.CanStorePower);
@@ -160,7 +190,7 @@ public class VeDichCapabilitiesTests
     [Fact]
     public void A_spent_power_set_offers_no_declaration_on_the_next_turn()
     {
-        var state = VeDichTurn.PickPhase2(Phase2(("a", 0), ("b", 0)), "a", ["40-1"]);
+        var state = Picked2();
         state = VeDichTurn.DeclarePower(state, "a", PowerKind.STAR);
         state = VeDichTurn.OpenPhase2Question(state, "40-1", Now);
         state = VeDichTurn.RevealQuestion(state, Now);
@@ -177,7 +207,7 @@ public class VeDichCapabilitiesTests
     [Fact]
     public void An_assigned_race_must_settle_before_the_turn_can_be_resolved()
     {
-        var state = VeDichTurn.PickPhase2(Phase2(("a", 0), ("b", 0)), "a", ["40-1"]);
+        var state = Picked2();
         var racing = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
             VeDichTurn.DeclarePower(state, "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now);
 
@@ -216,5 +246,23 @@ public class VeDichCapabilitiesTests
 
         var buzzed = VeDichTurn.Buzz(open, "b", Later);
         Assert.False(VeDichTurn.CanBuzz(buzzed, "a", Later));
+    }
+
+    [Fact]
+    public void EveryOtherPlayerMayBuzzOnceTheAnswerClockRunsOut()
+    {
+        // §7.4 the two ways in: the 5 s window after the turn player's answer clock
+        // (everyone else), and the assigned duel. Both must hand the players a buzz.
+        var reopened = BuzzWindow();
+
+        Assert.Equal(AnswerEligibility.Others, reopened.Open!.Window.Eligibility);
+        Assert.Equal("a", reopened.Open!.Window.TurnPlayerId);
+        Assert.True(VeDichTurn.CanBuzz(reopened, "b", Later));
+        Assert.False(VeDichTurn.CanBuzz(reopened, "a", Later));
+
+        var duel = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
+            VeDichTurn.DeclarePower(Picked2(), "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now);
+        Assert.True(VeDichTurn.CanBuzz(duel, "a", Now));
+        Assert.True(VeDichTurn.CanBuzz(duel, "b", Now));
     }
 }

@@ -112,7 +112,7 @@ public class LiveViewWireTests
             },
             new VeDichPlayerState { Id = "u2" }
         ],
-        TurnIndex = 0,
+        SelectedPlayerId = "u1",
         Open = new OpenQuestion
         {
             Question = new VeDichQuestion { Id = "v1", Value = 20 },
@@ -157,7 +157,7 @@ public class LiveViewWireTests
         Assert.Equal(
             [
                 "canOpenQuestion", "canSwitchQuestion", "canReveal", "canStartClock",
-                "canCloseCurrentAnswer", "canLockBuzz", "canCloseQuestion",
+                "canOpenBuzz", "canLockBuzz", "canCloseQuestion",
                 "canResolve", "canStorePower", "canUnstagePower"
             ],
             wire.EnumerateObject().Select(property => property.Name));
@@ -186,6 +186,31 @@ public class LiveViewWireTests
         var entry = Assert.IsType<Dictionary<string, object?>>(Assert.Single(open));
         Assert.Equal("h2", entry["questionId"]);
         Assert.Equal("2026-01-01T12:00:35.000Z", entry["deadlineAt"]);
+    }
+
+    [Fact]
+    public void GiaiMa_AllEightHintsResolved_StillPlaysTheGiaiMaScreenWithTheFinalKeywordChance()
+    {
+        var hints = new[] { "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8" };
+        var state = GiaiMaTurn.StartGiaiMa(["u1"], hints);
+        for (var i = 0; i < hints.Length; i++)
+        {
+            var now = DateTimeOffset.Parse(T0).AddSeconds(i * 20).UtcDateTime
+                .ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+            state = GiaiMaTurn.StartWindow(GiaiMaTurn.PickHint(state, hints[i]), now);
+            state = GiaiMaTurn.ResolveOpenHint(state,
+                new Dictionary<string, bool> { ["u1"] = true });
+        }
+        var armed = GiaiMaTurn.StartKeywordCountdown(state, "2026-01-01T12:03:00.000Z");
+
+        var view = LiveView.BuildPlayerView(new LiveView.ViewInput(
+            "m1", "giai-ma", 1, "2026-01-01T12:03:00.000Z", "u1", armed, []));
+
+        // the deck routes on `stage`: "ended" would exile the player to the lobby
+        Assert.Equal("hints", view["stage"]);
+        Assert.Empty(Assert.IsType<List<object?>>(view["open"]));
+        Assert.Equal("2026-01-01T12:03:15.000Z", view["keywordDeadlineAt"]);
+        Assert.False((bool)view["keywordCountdownClosed"]!);
     }
 
     [Fact]

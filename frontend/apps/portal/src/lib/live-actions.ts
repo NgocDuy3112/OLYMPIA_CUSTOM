@@ -59,6 +59,7 @@ export type LiveAction =
     | { kind: "ve-dich.nextQuestion" }
     | { kind: "ve-dich.clearPicks" }
     | { kind: "ve-dich.judge"; playerId: string; correct: boolean }
+    | { kind: "ve-dich.judgeAll"; verdicts: Verdict[] }
     | { kind: "round.goTo"; roundId: string }
     | { kind: "round.waiting" }
     | { kind: "score.adjust"; userId: string; delta: number; reason: string }
@@ -173,6 +174,7 @@ const REQUIRED_FIELDS: Record<LiveAction["kind"], Record<string, FieldSpec>> = {
     "ve-dich.nextQuestion": {},
     "ve-dich.clearPicks": {},
     "ve-dich.judge": { playerId: "string", correct: "boolean" },
+    "ve-dich.judgeAll": { verdicts: "verdicts" },
     "round.goTo": { roundId: "string" },
     "round.waiting": {},
     "score.adjust": { userId: "string", delta: "number", reason: "string" },
@@ -230,6 +232,20 @@ export function collapseKeywordVerdicts(actions: LiveAction[]): LiveAction[] {
         })
     }
     return [{ kind: "giai-ma.judgeKeywords", verdicts }]
+}
+
+/**
+ * "Chấm điểm" grades every seat at once, and each single judge rings its own cue.
+ * One batch action keeps the per-seat grading but carries one sound.
+ */
+export function collapseVeDichJudges(actions: LiveAction[]): LiveAction[] {
+    if (actions.length === 0) return actions
+    const verdicts: Verdict[] = []
+    for (const action of actions) {
+        if (action.kind !== "ve-dich.judge") return actions
+        verdicts.push({ playerId: action.playerId, correct: action.correct })
+    }
+    return [{ kind: "ve-dich.judgeAll", verdicts }]
 }
 
 export function startAction(

@@ -39,18 +39,19 @@ public static class VeDichApplier
 
             case LiveAction.VeDichPick pick:
             {
-                var before = state;
                 var next = VeDichTurn.PickPhase1(state, pick.PlayerId, pick.QuestionId, ctx.Now);
                 return (next,
-                    [Facts.Pick(pick.QuestionId, pick.PlayerId, ctx.RoundId, "phase-1", before.TurnIndex + 1)]);
+                    [Facts.Pick(pick.QuestionId, pick.PlayerId, ctx.RoundId, "phase-1", 1)]);
             }
 
             case LiveAction.VeDichPickBatch pickBatch:
             {
-                var before = state;
                 var next = VeDichTurn.PickPhase2(state, pickBatch.PlayerId, pickBatch.QuestionIds);
+                // The pick order is the order inside the batch — the round no longer
+                // keeps a turn counter to number it by.
                 var facts = pickBatch.QuestionIds
-                    .Select(q => (LiveFact)Facts.Pick(q, pickBatch.PlayerId, ctx.RoundId, "phase-2", before.TurnIndex + 1))
+                    .Select((q, index) => (LiveFact)Facts.Pick(
+                        q, pickBatch.PlayerId, ctx.RoundId, "phase-2", index + 1))
                     .ToList();
                 return (next, facts);
             }

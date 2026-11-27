@@ -141,7 +141,7 @@ public static partial class LiveView
         if (answer is null) return null;
         var elapsedS = 0.0;
         if (row.AnsweredMs is { } ms) elapsedS = ms / 1000.0;
-        return new SubmissionEcho(answer, Math.Round(elapsedS, 1));
+        return new SubmissionEcho(answer, Math.Round(elapsedS, 3));
     }
 
     private static Dictionary<string, string> VerdictsOf(List<SubmittedAnswerRow> submitted)

@@ -71,6 +71,10 @@ public static class Sfx
                 return resolveAnswer.Answerer ? "vd_dung.ogg" : "vd_sai.ogg";
             case LiveAction.VeDichJudge judgeAnswer:
                 return judgeAnswer.Correct ? "vd_dung.ogg" : "vd_sai.ogg";
+            case LiveAction.VeDichJudgeAll judgeBatch:
+                // One press of "Chấm điểm" grades every seat: the batch rings once,
+                // with the success cue if anybody was ticked and the miss otherwise.
+                return judgeBatch.Verdicts.Any(v => v.Correct) ? "vd_dung.ogg" : "vd_sai.ogg";
 
             case LiveAction.VeDichStartClock:
             case LiveAction.VeDichCloseCurrentAnswer:

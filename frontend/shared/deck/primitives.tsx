@@ -62,7 +62,6 @@ export function Timer({ remaining, size = TYPE.timer }: {
     if (remaining !== null) {
         text = toClock(formatRemaining(remaining))
         tone = "text-foreground"
-        if (remaining <= 10_000) tone = "text-destructive"
         if (remaining <= 0) announcement = "Hết giờ"
         else if (remaining <= 10_000) announcement = "Còn 10 giây"
     }

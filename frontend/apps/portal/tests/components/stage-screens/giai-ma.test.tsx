@@ -42,6 +42,17 @@ describe("GiaiMa — S3", () => {
         expect(f.commitHint).not.toHaveBeenCalled()
     })
 
+    it("Sai locks the open hint — the same action the label used to spell out", async () => {
+        const user = userEvent.setup()
+        const f = renderRound("giai-ma", {}, {}, {
+            hintsRemaining: ["h2"], hintsPicked: ["h1"], openHintId: "h1",
+            windowOpen: false, keywordWindowOpen: false, players: [],
+        })
+
+        await user.click(screen.getByRole("button", { name: "Sai" }))
+        expect(f.send).toHaveBeenCalledWith({ kind: "giai-ma.lockHints" })
+    })
+
     it("HIỆN TRẢ LỜI — gợi ý targets the hint on the table; từ khoá has its own", async () => {
         const user = userEvent.setup()
         const keyword = {

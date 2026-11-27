@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { collapseKeywordVerdicts, startAction, type LiveAction } from "@/lib/live-actions"
+import { collapseKeywordVerdicts, collapseVeDichJudges, startAction, type LiveAction } from "@/lib/live-actions"
 import type { ConsoleQuestion } from "@/lib/live"
 
 
@@ -61,6 +61,38 @@ describe("startAction", () => {
             startAction("ve-dich", { playerIds: [], questions: [] }),
         ]
         for (const action of built) expect(action).not.toBeNull()
+    })
+})
+
+describe("collapseVeDichJudges", () => {
+    it("turns a whole Chấm điểm chain into one batch action", () => {
+        const actions: LiveAction[] = [
+            { kind: "ve-dich.judge", playerId: "u1", correct: true },
+            { kind: "ve-dich.judge", playerId: "u2", correct: false },
+        ]
+
+        expect(collapseVeDichJudges(actions)).toEqual([
+            {
+                kind: "ve-dich.judgeAll",
+                verdicts: [
+                    { playerId: "u1", correct: true },
+                    { playerId: "u2", correct: false },
+                ],
+            },
+        ])
+    })
+
+    it("leaves a chain with anything else in it alone", () => {
+        const actions: LiveAction[] = [
+            { kind: "ve-dich.judge", playerId: "u1", correct: true },
+            { kind: "ve-dich.reveal" },
+        ]
+
+        expect(collapseVeDichJudges(actions)).toEqual(actions)
+    })
+
+    it("passes an empty chain through untouched", () => {
+        expect(collapseVeDichJudges([])).toEqual([])
     })
 })
 

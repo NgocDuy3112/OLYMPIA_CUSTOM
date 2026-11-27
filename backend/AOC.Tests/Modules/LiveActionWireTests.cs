@@ -93,6 +93,25 @@ public class LiveActionWireTests
     }
 
     [Fact]
+    public void A_judgeAll_frame_carries_every_seat()
+    {
+        var action = Parse(
+            """{"kind":"ve-dich.judgeAll","verdicts":[{"playerId":"u1","correct":true},{"playerId":"u2","correct":false}]}""");
+
+        var batch = Assert.IsType<LiveAction.VeDichJudgeAll>(action);
+        Assert.Equal([("u1", true), ("u2", false)], batch.Verdicts);
+    }
+
+    [Fact]
+    public void A_judgeAll_frame_without_verdicts_is_refused()
+    {
+        var error = Assert.Throws<JsonException>(() => Parse(
+            """{"kind":"ve-dich.judgeAll"}"""));
+
+        Assert.Contains("'verdicts'", error.Message);
+    }
+
+    [Fact]
     public void A_keyword_verdict_entry_without_correct_is_refused_with_its_index()
     {
         var error = Assert.Throws<JsonException>(() => Parse(

@@ -53,9 +53,14 @@ public class VeDichViewTests
         return questions;
     }
 
-    private static Dictionary<string, object?> View(VeDichState state) =>
+    private static Dictionary<string, object?> ViewOf(VeDichState state, string userId, string now = Now) =>
         LiveView.BuildPlayerView(new LiveView.ViewInput(
-            "m1", "ve-dich", 1, Now, "u1", state, [], Questions: Questions()));
+            "m1", "ve-dich", 1, now, userId, state, [], Questions: Questions()));
+
+    private static Dictionary<string, object?> View(VeDichState state) => ViewOf(state, "u1");
+
+    private static Dictionary<string, object?> MeOf(Dictionary<string, object?> view)
+        => Assert.IsType<Dictionary<string, object?>>(view["me"]);
 
     private static Dictionary<string, string> WhereOf(Dictionary<string, object?> view)
     {
@@ -73,16 +78,77 @@ public class VeDichViewTests
     public void AQuestionPlayedInPhase1_ReadsTakenInPhase2()
     {
         var state = VeDichTurn.CreateVeDich(Board(), [Player("a"), Player("b")]);
-        var played = VeDichTurn.PickPhase1(state, "a", "20-1");
-        var resolved = VeDichTurn.ResolveQuestion(played, new Verdicts(true, null), Now);
-        var ended = VeDichTurn.BeginPhase2(
-            VeDichTurn.AdvanceTurn(VeDichTurn.AdvanceTurn(resolved)));
+        var first = VeDichTurn.ResolveQuestion(
+            VeDichTurn.PickPhase1(state, "a", "20-1"), new Verdicts(true, null), Now);
+        var second = VeDichTurn.ResolveQuestion(
+            VeDichTurn.PickPhase1(VeDichTurn.AdvanceTurn(first), "b", "30-1"),
+            new Verdicts(true, null), Now);
+        var ended = VeDichTurn.BeginPhase2(VeDichTurn.AdvanceTurn(second));
 
         var where = WhereOf(View(ended));
 
         Assert.Equal("taken", where["20-1"]);
         Assert.Equal("free", where["20-2"]);
         Assert.Equal("free", where["40-1"]);
+    }
+
+    [Fact]
+    public void TheTurnPlayerFollowsTheDesignatedSeatNotTheRosterOrder()
+    {
+        // Phase 2 sorts the roster by score ascending; the console's pick is what
+        // decides the turn, not that order.
+        var state = VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2"), Player("u3")]);
+        state = VeDichTurn.BeginPhase2(state);
+        state = VeDichTurn.SetTurn(state, "u3");
+
+        var view = ViewOf(state, "u3");
+
+        Assert.Equal("u3", view["turnPlayerId"]);
+        Assert.Equal("u3", view["selectedPlayerId"]);
+        Assert.Equal(true, MeOf(view)["isMyTurn"]);
+        Assert.Equal(false, MeOf(ViewOf(state, "u1"))["isMyTurn"]);
+    }
+
+    [Fact]
+    public void WithNobodyDesignatedNoPlayerIsToldItIsTheirTurn()
+    {
+        var state = VeDichTurn.BeginPhase2(
+            VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")]));
+
+        var view = ViewOf(state, "u1");
+
+        Assert.Null(view["turnPlayerId"]);
+        Assert.Null(view["selectedPlayerId"]);
+        Assert.Equal(false, MeOf(view)["isMyTurn"]);
+        var console = Assert.IsType<Dictionary<string, object?>>(view["console"]);
+        Assert.Empty(Assert.IsType<List<PowerKind>>(console["powersLeft"]));
+    }
+
+    [Fact]
+    public void AfterTheAnswerClockRunsOutTheOtherPlayersGetTheirBuzz()
+    {
+        // §7.4: the turn player answers orally, the question's clock runs out, then
+        // the console opens the 5 s buzz window — everyone but the answerer may buzz.
+        var opened = VeDichTurn.OpenPhase2Question(
+            VeDichTurn.PickPhase2(VeDichTurn.SetTurn(
+                VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")])),
+                "u1"), "u1", ["40-1"]), "40-1", Now);
+        var clocked = VeDichTurn.StartClock(VeDichTurn.RevealQuestion(opened, Now), Now);
+        var buzzAt = "2026-01-01T12:00:31.000Z";
+        var racing = VeDichTurn.CloseCurrentAnswer(clocked, buzzAt);
+
+        var other = ViewOf(racing, "u2", buzzAt);
+        var answerer = ViewOf(racing, "u1", buzzAt);
+
+        Assert.Equal(true, MeOf(other)["canBuzz"]);
+        Assert.Equal(false, MeOf(answerer)["canBuzz"]);
+        var open = Assert.IsType<List<object?>>(other["open"])[0];
+        var entry = Assert.IsType<Dictionary<string, object?>>(open);
+        Assert.NotNull(entry["deadlineAt"]);
+
+        var buzzed = VeDichTurn.Buzz(racing, "u2", buzzAt);
+        Assert.Equal("u2", buzzed.Open!.Window.Buzzer);
+        Assert.Equal(false, MeOf(ViewOf(buzzed, "u1", buzzAt))["canBuzz"]);
     }
 
     [Fact]

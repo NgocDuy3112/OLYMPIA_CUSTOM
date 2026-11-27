@@ -23,6 +23,13 @@ export function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengCtx }) {
     })
     const revealed = consoleVeDich?.revealed ?? false
     const qid = openNow ? openNow.questionId : ""
+    const timerRemaining = timerRemainingOf(openNow, remaining)
+    // §7.4: the buzz window opens only once the question's clock has run out. The
+    // engine's capability says the window *can* open (a state); when the clock is
+    // spent is the countdown this screen already ticks. Waiting for the server to say
+    // "now" would leave the button dead — a clock running out pushes no view. A
+    // question with no clock at all has nothing to wait for.
+    const clockSpent = timerRemaining === null || timerRemaining <= 0
     let needsVerdict = true
     if (consoleVeDich?.answererId) needsVerdict = ctx.verdictOf(qid, consoleVeDich.answererId) === null
     let buzzerMissing = false
@@ -63,8 +70,12 @@ export function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengCtx }) {
     let startClock: (() => void) | undefined = undefined
     if (caps.canStartClock) startClock = () => ctx.send({ kind: "ve-dich.startClock" })
 
-    let closeCurrent: (() => void) | undefined = undefined
-    if (caps.canCloseCurrentAnswer) closeCurrent = () => ctx.send({ kind: "ve-dich.closeCurrentAnswer" })
+    let openBuzz: (() => void) | undefined = undefined
+    let openBuzzTitle: string | undefined = undefined
+    if (caps.canOpenBuzz) {
+        if (clockSpent) openBuzz = () => ctx.send({ kind: "ve-dich.closeCurrentAnswer" })
+        else openBuzzTitle = "Chờ hết đồng hồ câu"
+    }
     let clearPicks: (() => void) | undefined = undefined
     if (caps.canOpenQuestion && pendingQuestionId !== null) {
         clearPicks = () => {
@@ -79,7 +90,6 @@ export function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengCtx }) {
     if (consoleVeDich?.buzzerMs != null) buzzText = formatDurationMs(consoleVeDich.buzzerMs)
     let endTurn: (() => void) | undefined = undefined
     if (!turnOpen && caps.canResolve) endTurn = () => ctx.hetLuot()
-    const timerRemaining = timerRemainingOf(openNow, remaining)
 
     // A verdict needs someone to grade: the rail's ticked card, or the screen's
     // target. This screen has no answer rows, so an unticked rail makes
@@ -139,7 +149,8 @@ export function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengCtx }) {
                 },
                 {
                     label: "Mở chuông",
-                    onClick: closeCurrent,
+                    onClick: openBuzz,
+                    title: openBuzzTitle,
                 },
                 {
                     label: "Khoá chuông",

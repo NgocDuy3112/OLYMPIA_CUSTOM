@@ -56,9 +56,7 @@ public static class LiveFacts
             case "ve-dich":
             {
                 var state = LiveState.ParseVeDich(raw);
-                var turnPlayer = state.TurnIndex < state.Players.Count
-                    ? state.Players[state.TurnIndex]
-                    : null;
+                var turnPlayer = VeDichTurn.TurnPlayer(state);
                 var open = state.Open;
                 var facts = new Dictionary<string, object?>
                 {

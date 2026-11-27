@@ -2,7 +2,7 @@ import { useCountdown, useServerClock } from "@shared/lib/clock"
 import { fetchOperatorRtcToken, useAudioGate, useHostBroadcast, useMediaPolicy, useRtcPeerControls, useRtcPeerTracks, useRtcRoom, type HostBroadcast, type RtcPeerControlsMap } from "@shared/lib/rtc"
 import { useLive, useLiveAction, type ConsoleQuestion, type LiveResponse, type Projection } from "@/lib/live"
 import type { LiveAction } from "@/lib/live-actions"
-import { collapseKeywordVerdicts } from "@/lib/live-actions"
+import { collapseKeywordVerdicts, collapseVeDichJudges } from "@/lib/live-actions"
 import { errorMessage } from "@shared/lib/error-text"
 import { useControllerHeartbeat } from "./use-controller-heartbeat"
 import { useConsoleAssistant, type AssistantSurface } from "./use-console-assistant"
@@ -65,7 +65,7 @@ export function useConsoleTransport(tournamentId: string, matchId: string): Cons
     useMediaPolicy(rtc.room, projection?.mediaPolicy)
 
     const sendChain = async (actions: LiveAction[]) => {
-        for (const action of collapseKeywordVerdicts(actions)) {
+        for (const action of collapseVeDichJudges(collapseKeywordVerdicts(actions))) {
             try {
                 await chainWriter.mutateAsync(action)
             } catch {

@@ -98,7 +98,7 @@ public partial class VeDichTurnTests
             VeDichTurn.DeclarePower(s, a, PowerKind.ASSIGN, b), "40-1", Now);
 
         Assert.Equal(PowerKind.ASSIGN, powered.Open!.Power);
-        Assert.True(powered.Players[powered.TurnIndex].Powers.UsedThisTurn);
+        Assert.True(TurnOf(powered).Powers.UsedThisTurn);
         Assert.Empty(powered.Players.First(p => p.Id == a).Powers.Available);
     }
 
@@ -329,12 +329,12 @@ public partial class VeDichTurnTests
     {
         var (state, a) = RiengOpen();
         var staged = VeDichTurn.DeclarePower(state, a, PowerKind.STAR);
-        Assert.Equal(PowerKind.STAR, staged.Players[staged.TurnIndex].Powers.Staged!.Power);
+        Assert.Equal(PowerKind.STAR, TurnOf(staged).Powers.Staged!.Power);
         Assert.Equal([PowerKind.STAR, PowerKind.ASSIGN], staged.Players.First(p => p.Id == a).Powers.Available);
 
         var opened = VeDichTurn.OpenPhase2Question(staged, "40-1", Now);
         Assert.Equal(PowerKind.STAR, opened.Open!.Power);
-        Assert.Null(opened.Players[opened.TurnIndex].Powers.Staged);
+        Assert.Null(TurnOf(opened).Powers.Staged);
         Assert.Empty(opened.Players.First(p => p.Id == a).Powers.Available);
     }
 
@@ -343,13 +343,13 @@ public partial class VeDichTurnTests
     {
         var (state, a, b) = RiengStaged();
         var none = VeDichTurn.DeclarePower(state, a, null);
-        Assert.Null(none.Players[none.TurnIndex].Powers.Staged);
-        Assert.NotEqual(true, none.Players[none.TurnIndex].Powers.UsedThisTurn);
+        Assert.Null(TurnOf(none).Powers.Staged);
+        Assert.NotEqual(true, TurnOf(none).Powers.UsedThisTurn);
         Assert.Equal([PowerKind.STAR, PowerKind.ASSIGN], none.Players.First(p => p.Id == a).Powers.Available);
 
         var star = VeDichTurn.DeclarePower(none, a, PowerKind.STAR);
-        Assert.Equal(PowerKind.STAR, star.Players[star.TurnIndex].Powers.Staged!.Power);
-        Assert.Equal(true, star.Players[star.TurnIndex].Powers.UsedThisTurn);
+        Assert.Equal(PowerKind.STAR, TurnOf(star).Powers.Staged!.Power);
+        Assert.Equal(true, TurnOf(star).Powers.UsedThisTurn);
 
         Assert.Equal("ONE_POWER_PER_TURN", CodeOf(() =>
             VeDichTurn.DeclarePower(star, a, PowerKind.ASSIGN, b)));
@@ -367,7 +367,10 @@ public partial class VeDichTurnTests
 
         var bare = VeDichTurn.BeginPhase2(
             VeDichTurn.CreateVeDich(Pool, [Player("a", 0), Player("b", 0)]));
-        Assert.Equal("NOTHING_OPEN", CodeOf(() => VeDichTurn.DeclarePower(bare, a, PowerKind.STAR)));
+        // Nobody designated yet: the engine will not guess a seat, so powers are off.
+        Assert.Equal("NO_TURN", CodeOf(() => VeDichTurn.DeclarePower(bare, a, PowerKind.STAR)));
+        Assert.Equal("NOTHING_OPEN",
+            CodeOf(() => VeDichTurn.DeclarePower(Designate(bare, a), a, PowerKind.STAR)));
     }
 
     [Fact]
@@ -375,15 +378,15 @@ public partial class VeDichTurnTests
     {
         var (state, a, b) = RiengStaged();
         var star = VeDichTurn.DeclarePower(state, a, PowerKind.STAR);
-        Assert.Equal(true, star.Players[star.TurnIndex].Powers.UsedThisTurn);
+        Assert.Equal(true, TurnOf(star).Powers.UsedThisTurn);
 
         Assert.Equal("ONE_POWER_PER_TURN", CodeOf(() =>
             VeDichTurn.DeclarePower(star, a, PowerKind.ASSIGN, b)));
         var afterNone = VeDichTurn.DeclarePower(star, a, null);
-        Assert.Null(afterNone.Players[afterNone.TurnIndex].Powers.Staged);
-        Assert.False(afterNone.Players[afterNone.TurnIndex].Powers.UsedThisTurn);
+        Assert.Null(TurnOf(afterNone).Powers.Staged);
+        Assert.False(TurnOf(afterNone).Powers.UsedThisTurn);
         Assert.Equal([PowerKind.STAR, PowerKind.ASSIGN], afterNone.Players.First(p => p.Id == a).Powers.Available);
-        Assert.Equal(PowerKind.STAR, star.Players[star.TurnIndex].Powers.Staged!.Power);
+        Assert.Equal(PowerKind.STAR, TurnOf(star).Powers.Staged!.Power);
     }
 
     [Fact]
@@ -405,8 +408,8 @@ public partial class VeDichTurnTests
     {
         var (state, a) = RiengOpen();
         var moved = VeDichTurn.AdvanceTurn(VeDichTurn.DeclarePower(state, a, PowerKind.STAR));
-        Assert.Null(moved.Players[moved.TurnIndex].Powers.Staged);
-        Assert.NotEqual(true, moved.Players[moved.TurnIndex].Powers.UsedThisTurn);
+        Assert.Null(moved.Players.First(p => p.Id == a).Powers.Staged);
+        Assert.NotEqual(true, moved.Players.First(p => p.Id == a).Powers.UsedThisTurn);
         Assert.Equal([PowerKind.STAR, PowerKind.ASSIGN], moved.Players.First(p => p.Id == a).Powers.Available);
     }
 
@@ -430,7 +433,7 @@ public partial class VeDichTurnTests
         var stagedWrong = VeDichTurn.DeclarePower(after1, a, PowerKind.ASSIGN, b);
         var canceled = VeDichTurn.DeclarePower(stagedWrong, a, null);
         var star = VeDichTurn.DeclarePower(canceled, a, PowerKind.STAR);
-        Assert.Equal(PowerKind.STAR, star.Players[star.TurnIndex].Powers.Staged!.Power);
+        Assert.Equal(PowerKind.STAR, TurnOf(star).Powers.Staged!.Power);
 
         // Câu 2 dùng STAR: hết quyền cho cả lượt, ASSIGN không dùng được nữa.
         var opened2 = VeDichTurn.OpenPhase2Question(star, "50-1", Now);
@@ -441,8 +444,8 @@ public partial class VeDichTurnTests
             VeDichTurn.DeclarePower(after2, a, PowerKind.ASSIGN, b)));
 
         // Sang thí sinh khác: đủ hai quyền lại.
-        var next = VeDichTurn.AdvanceTurn(after2);
-        Assert.Equal([PowerKind.STAR, PowerKind.ASSIGN], next.Players[next.TurnIndex].Powers.Available);
+        var next = Designate(VeDichTurn.AdvanceTurn(after2), b);
+        Assert.Equal([PowerKind.STAR, PowerKind.ASSIGN], TurnOf(next).Powers.Available);
     }
 
     [Fact]
@@ -484,11 +487,13 @@ public partial class VeDichTurnTests
         s = VeDichTurn.ResolveQuestion(
             ClockRanOut(s), new Verdicts(true, null), Now);
         s = VeDichTurn.AdvanceTurn(s);
-        Assert.Equal(false, s.Players[s.TurnIndex].Powers.UsedThisTurn);
-        Assert.Null(s.Players[s.TurnIndex].Powers.Staged);
+        Assert.Equal(false, s.Players.First(p => p.Id == a).Powers.UsedThisTurn);
+        Assert.Null(s.Players.First(p => p.Id == a).Powers.Staged);
 
-        var next = s.Players[s.TurnIndex].Id;
-        s = VeDichTurn.PickPhase2(s, next, s.Remaining.Take(3).Select(q => q.Id).ToList());
+        // The console designates the seat again: the turn's power is armed anew.
+        var next = s.Players.First(p => p.Id == a).Id;
+        s = VeDichTurn.PickPhase2(Designate(s, next), next,
+            s.Remaining.Take(3).Select(q => q.Id).ToList());
         var partner = s.Players.First(p => p.Id != next).Id;
         Assert.Equal("NO_ERROR", CodeOf(() =>
             VeDichTurn.DeclarePower(s, next, PowerKind.ASSIGN, partner)));

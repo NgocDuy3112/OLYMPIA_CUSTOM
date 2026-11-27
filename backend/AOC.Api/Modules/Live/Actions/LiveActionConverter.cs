@@ -188,6 +188,7 @@ public sealed class LiveActionConverter : JsonConverter<LiveAction>
             "ve-dich.nextQuestion" => new LiveAction.VeDichNextQuestion(),
             "ve-dich.clearPicks" => new LiveAction.VeDichClearPicks(),
             "ve-dich.judge" => new LiveAction.VeDichJudge(Str("playerId"), Bool("correct")),
+            "ve-dich.judgeAll" => new LiveAction.VeDichJudgeAll(VerdictList("verdicts")),
             "ve-dich.declarePower" => new LiveAction.VeDichDeclarePower(
                 Str("playerId"),
                 OptEnumOf<PowerKind>("power"),

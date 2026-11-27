@@ -117,7 +117,12 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
     }
     let actionSlot: ReactNode = null
     if (openQ) {
-        if (v.me.canBuzz) {
+        // The buzz button lives exactly as long as the buzz window: the server hands
+        // `canBuzz` when it opens, and the countdown this screen ticks says when that
+        // window is spent — leaving the button up after zero would only bait a
+        // refused press.
+        const buzzLive = v.me.canBuzz === true && (timerRemaining === null || timerRemaining > 0)
+        if (buzzLive) {
             const questionId = openQ.questionId
             actionSlot = (
                 <button

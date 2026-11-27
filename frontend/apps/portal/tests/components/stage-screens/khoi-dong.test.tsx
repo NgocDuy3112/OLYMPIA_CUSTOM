@@ -20,8 +20,8 @@ describe("KhoiDongRieng — S1, the oral run", () => {
         })
 
         expect(screen.queryByRole("button", { name: "Tính giờ" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Đúng" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Sai" })).toBeNull()
+        expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Sai" })).toBeInTheDocument()
     })
 
     it("shows the stopwatch strip and sends the run's verdict", async () => {
@@ -52,12 +52,12 @@ describe("KhoiDongRieng — S1, the oral run", () => {
         expect(f.send).toHaveBeenCalledWith({ kind: "khoi-dong.timeOutRun" })
     })
 
-    it("after the sixth the QuestionCard is blank: no question text, no verdict buttons", () => {
+    it("after the sixth the QuestionCard is blank: no question text left", () => {
         renderRound("khoi-dong", {}, { oral: null, selectedPlayerId: "u1" })
 
         expect(screen.queryByText(/Lượt đã xong/)).toBeNull()
         expect(screen.queryByText(/Chưa chọn người chơi/)).toBeNull()
-        expect(screen.queryByRole("button", { name: "Đúng" })).toBeNull()
+        expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
         expect(screen.getByText("Tính giờ")).toBeInTheDocument()
     })
 
@@ -149,17 +149,17 @@ describe("KhoiDongRieng — S1, the oral run", () => {
         })
     })
 
-    it("locks Đúng/Sai while no run is open, and once the budget is blown", () => {
+    it("keeps Đúng/Sai on the strip with no run open, and once the budget is blown", () => {
         const mod = roundModuleOf("khoi-dong")!
         const { rerender } = render(mod.render(facts()))
-        expect(screen.queryByRole("button", { name: "Đúng" })).toBeNull()
+        expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Về sảnh" })).toBeInTheDocument()
 
         rerender(mod.render(facts(
             { oralRemaining: 0 },
             { oral: { questionId: "q1", question: null, playerId: "u1", index: 2, total: 6, elapsedS: 40, budgetS: 45, deadlineAt: null } },
         )))
-        expect(screen.queryByRole("button", { name: "Sai" })).toBeNull()
+        expect(screen.getByRole("button", { name: "Sai" })).toBeInTheDocument()
     })
 })
 
@@ -216,10 +216,13 @@ describe("KhoiDongChung — S2, the timed batch", () => {
         expect(screen.queryByText(/×5/)).toBeNull()
     })
 
-    it("nothing to mark without a target — the buttons stay inert", () => {
-        renderRound("khoi-dong", { stage: "phase2", target: null }, { open: [q1] }, batch({ windowOpen: true }))
-        expect(screen.queryByText("Đúng", BUTTON)).toBeNull()
-        expect(screen.queryByText("Sai", BUTTON)).toBeNull()
+    it("nothing to mark without a target — the buttons are still there to press", async () => {
+        const user = userEvent.setup()
+        const f = renderRound("khoi-dong", { stage: "phase2", target: null }, { open: [q1] }, batch({ windowOpen: true }))
+
+        await user.click(screen.getByText("Đúng", BUTTON))
+        expect(f.sendChain).not.toHaveBeenCalled()
+        expect(screen.getByText("Sai", BUTTON)).toBeInTheDocument()
     })
 
     it("the NEXT number on the strip is the advance", async () => {

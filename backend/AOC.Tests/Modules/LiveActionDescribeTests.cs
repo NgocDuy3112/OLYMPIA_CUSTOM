@@ -19,8 +19,23 @@ public class LiveActionDescribeTests
     }
 
     [Fact]
-    public void Resolve_keeps_a_null_buzzer_key()
+    public void A_judging_batch_describes_every_graded_seat()
     {
+        var described = new LiveAction.VeDichJudgeAll([("p1", true), ("p2", false)])
+            .Describe("ve-dich")!.Value;
+
+        Assert.Equal("answers_judged", described.Action);
+        var details = JsonDefaults.Serialize(described.Details);
+        Assert.Equal("ve-dich", details.GetProperty("roundId").GetString());
+        var verdicts = details.GetProperty("verdicts");
+        Assert.Equal(2, verdicts.GetArrayLength());
+        Assert.Equal("p1", verdicts[0].GetProperty("playerId").GetString());
+        Assert.True(verdicts[0].GetProperty("correct").GetBoolean());
+        Assert.False(verdicts[1].GetProperty("correct").GetBoolean());
+    }
+
+    [Fact]
+    public void Resolve_keeps_a_null_buzzer_key()    {
         var described = new LiveAction.VeDichResolve(true, null).Describe("ve-dich")!.Value;
 
         Assert.Equal("ve_dich_resolved", described.Action);

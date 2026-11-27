@@ -82,7 +82,7 @@ export function GiaiMaAOCController({ ctx }: { ctx: GiaiMaCtx }) {
                     onClick: startKeywordWindow,
                 },
                 {
-                    label: "Khoá gợi ý",
+                    label: COPY.wrong,
                     onClick: lockHints,
                 },
                 {

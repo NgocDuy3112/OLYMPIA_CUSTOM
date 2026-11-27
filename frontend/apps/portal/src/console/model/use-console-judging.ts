@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { judgingIdsOf, targetOf, type JudgingIds } from "@/console/lib/judging"
+import { judgingIdsOf, type JudgingIds } from "@/console/lib/judging"
 import { type ConsoleQuestion, type QuestionAnswerRow } from "@/lib/live"
 import type { LiveAction } from "@/lib/live-actions"
 
@@ -48,7 +48,9 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
 
     let selectedIds: ReadonlySet<string> = EMPTY_PICKS
     if (picked.qid === ids.judgingId) selectedIds = picked.ids
-    const target = targetOf(rows.map((r) => r.userId), selectedPlayer)
+    // The rail's pick is the seat to grade — no answer row required: the round
+    // grades a player who never answered as wrong rather than refusing the press.
+    const target = selectedPlayer
 
     const verdictOf = (questionId: string, userId: string): "CORRECT" | "INCORRECT" | null => {
         const key = `${questionId}:${userId}`

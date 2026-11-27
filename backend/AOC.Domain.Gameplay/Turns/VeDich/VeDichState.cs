@@ -14,8 +14,6 @@ public sealed record VeDichState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<VeDichQuestion>? Deferred { get; init; }
 
-    [JsonPropertyName("turnIndex")] public int TurnIndex { get; init; }
-
     [JsonPropertyName("selectedPlayerId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SelectedPlayerId { get; init; }

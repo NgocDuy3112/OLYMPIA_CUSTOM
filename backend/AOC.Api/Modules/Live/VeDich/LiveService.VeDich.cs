@@ -45,7 +45,8 @@ public sealed partial class LiveService
         }
 
         var drafts = new List<AnswerDraft>();
-        var needsDrafts = action is LiveAction.VeDichResolve or LiveAction.VeDichJudge;
+        var needsDrafts = action is LiveAction.VeDichResolve or LiveAction.VeDichJudge
+            or LiveAction.VeDichJudgeAll;
         if (engine.Open is not null)
         {
             if (needsDrafts)
@@ -83,6 +84,13 @@ public sealed partial class LiveService
             actorId.ToString(), current.RoundId, now,
             RoundRules.ResolveVeDich(match.RoundConfigsMap.GetValueOrDefault(current.RoundId)),
             questions, players, drafts);
+
+        if (action is LiveAction.VeDichJudgeAll batch)
+        {
+            var (judged, judgeFacts) = VeDichJudgeBatch.Apply(engine, batch, ctx);
+            return new Transition<JsonElement>(
+                JsonSerializer.SerializeToElement(judged, JsonDefaults.Options), judgeFacts);
+        }
 
         var (next, facts) = VeDichApplier.Apply(engine, action, ctx);
         return new Transition<JsonElement>(

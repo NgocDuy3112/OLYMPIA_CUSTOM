@@ -182,8 +182,9 @@ describe("nextQuestionPlanOf — what Tính giờ sends (pick a NEW question)", 
 })
 
 describe("hetLuotAction — what Hết lượt sends", () => {
-    it("is null while the answerer has no verdict", () => {
-        expect(hetLuotAction({ answererVerdict: null, buzzerId: null, buzzerVerdict: null })).toBeNull()
+    it("resolves a player who never answered as wrong — no answer is not a blocker", () => {
+        expect(hetLuotAction({ answererVerdict: null, buzzerId: null, buzzerVerdict: null }))
+            .toEqual({ kind: "ve-dich.resolve", answerer: false })
     })
 
     it("resolves with the answerer's verdict when nobody buzzed", () => {
@@ -193,10 +194,11 @@ describe("hetLuotAction — what Hết lượt sends", () => {
             .toEqual({ kind: "ve-dich.resolve", answerer: false })
     })
 
-    it("carries the buzzer's verdict too — and waits while it is missing", () => {
+    it("carries the buzzer's verdict too — an ungraded buzzer counts as wrong", () => {
         expect(hetLuotAction({ answererVerdict: "INCORRECT", buzzerId: "u2", buzzerVerdict: "CORRECT" }))
             .toEqual({ kind: "ve-dich.resolve", answerer: false, buzzer: true })
-        expect(hetLuotAction({ answererVerdict: "CORRECT", buzzerId: "u2", buzzerVerdict: null })).toBeNull()
+        expect(hetLuotAction({ answererVerdict: "CORRECT", buzzerId: "u2", buzzerVerdict: null }))
+            .toEqual({ kind: "ve-dich.resolve", answerer: true, buzzer: false })
     })
 
     it("phase 2 settles the question and lands back on the pick board", () => {

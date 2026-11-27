@@ -99,7 +99,7 @@ public class VeDichApplierTests
         state = VeDichTurn.BeginPhase2(state);
         var a = state.Players[0].Id;
         var b = state.Players[1].Id;
-        state = VeDichTurn.PickPhase2(state, a, ["40-1"]);
+        state = VeDichTurn.PickPhase2(VeDichTurn.SetTurn(state, a), a, ["40-1"]);
         state = VeDichTurn.OpenPhase2Question(
             VeDichTurn.DeclarePower(state, a, PowerKind.ASSIGN, b), "40-1", Now);
 
@@ -139,7 +139,7 @@ public class VeDichApplierTests
         Assert.Equal(2, phase2.Phase);
         Assert.DoesNotContain(phase2.Remaining, q => q.Id == "20-1");
         Assert.Throws<VeDichRuleError>(() =>
-            VeDichTurn.PickPhase2(phase2, "a", ["20-1"]));
+            VeDichTurn.PickPhase2(VeDichTurn.SetTurn(phase2, "a"), "a", ["20-1"]));
     }
 
     [Fact]

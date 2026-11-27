@@ -301,6 +301,24 @@ describe("player screens render from a plain fixture", () => {
         expect(getAllByText("Bấm chuông").length).toBeGreaterThan(0)
     })
 
+    it("về đích · lượt cá nhân — the buzz button lives exactly as long as the buzz window", () => {
+        // The server hands `canBuzz` when the window opens; the countdown is what says
+        // it is spent — a window running out is a client-side event, no view is pushed.
+        const racing = view({
+            roundId: "ve-dich",
+            stage: "phase2",
+            open: [{ questionId: "q1", deadlineAt: "2026-01-01T00:00:08.000Z", question: null }],
+            me: { canBuzz: true, pickedTiles: [], hintVerdicts: {} } as PlayerView["me"],
+        })
+
+        const live = render(<VeDichRiengAOCPlayer ctx={ctx({ v: racing, remaining: 4_000 })} />)
+        expect(live.getAllByText("Bấm chuông").length).toBeGreaterThan(0)
+        live.unmount()
+
+        const spent = render(<VeDichRiengAOCPlayer ctx={ctx({ v: racing, remaining: 0 })} />)
+        expect(spent.queryByText("Bấm chuông")).toBeNull()
+    })
+
     it("về đích · câu hỏi chung — the strip shows the whole turn, not just what waits", () => {
         const v = view({
             roundId: "ve-dich",

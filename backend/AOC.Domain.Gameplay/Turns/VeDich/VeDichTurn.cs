@@ -67,16 +67,20 @@ public static class VeDichTurn
         // Legacy turn-by-turn states have no confirmed batch: they are done once
         // every player had a turn (and at least one question was played).
         if (batch.Count == 0)
-            return state.Played.Count > 0 && state.TurnIndex >= state.Players.Count;
+            return state.Played.Count > 0 && state.Played.Count >= state.Players.Count;
         return batch.All(q => state.Played.Any(p => p.Id == q.Id));
     }
 
     public static bool Phase1Untouched(VeDichState state)
-        => state.Phase == 1 && state.TurnIndex == 0 && state.Open is null
+        => state.Phase == 1 && state.Open is null
             && state.PendingPicks.Count == 0 && state.Played.Count == 0;
 
+    /// <summary>Phase 2 has no turn schedule of its own: the console designates who
+    /// plays and ends the turn. The half-round is done once the board has no
+    /// question left to hand out.</summary>
     public static bool Phase2Complete(VeDichState state)
-        => state.Phase == 2 && state.Open is null && state.TurnIndex >= state.Players.Count;
+        => state.Phase == 2 && state.Open is null
+            && state.PendingPicks.Count == 0 && state.Remaining.Count == 0;
 
     public static VeDichState BeginPhase2(VeDichState state)
     {
@@ -92,7 +96,6 @@ public static class VeDichTurn
             Remaining = remaining,
             Deferred = [],
             Players = OrderForPhase(state.Players, 2),
-            TurnIndex = 0,
             SelectedPlayerId = null,
             PendingPicks = [],
             TurnQuestions = [],
@@ -116,12 +119,25 @@ public static class VeDichTurn
         return sorted;
     }
 
-    public static VeDichPlayerState CurrentPlayer(VeDichState state)
+    /// <summary>Whose turn it is, or null when nobody holds one. Phase 2 has no
+    /// roster pointer: the console designates the player, so the selection is the
+    /// only answer. Phase 1 walks the roster in roster order — the player whose
+    /// pick slot is next is the one the played questions have not reached yet.</summary>
+    public static VeDichPlayerState? TurnPlayer(VeDichState state)
     {
-        if (state.TurnIndex >= state.Players.Count)
-            throw Err("NO_TURN", "every player already had their turn");
-        return state.Players[state.TurnIndex];
+        if (state.Phase == 1)
+            return state.Played.Count < state.Players.Count
+                ? state.Players[state.Played.Count]
+                : null;
+        if (state.SelectedPlayerId is null) return null;
+        return state.Players.FirstOrDefault(p => p.Id == state.SelectedPlayerId);
     }
+
+    /// <summary>The player who must do the next turn-bound thing. Fails fast when
+    /// the console has not designated anyone — guessing a seat would hand a player
+    /// questions and powers the operator never gave them.</summary>
+    public static VeDichPlayerState CurrentPlayer(VeDichState state)
+        => TurnPlayer(state) ?? throw Err("NO_TURN", "no player is designated for this turn");
 
     public static VeDichState PickPhase1(VeDichState state, string playerId, string questionId, string? nowIso = null)
     {
@@ -478,7 +494,8 @@ public static class VeDichTurn
     public static VeDichState CloseCurrentAnswer(VeDichState state, string nowIso)
     {
         if (state.Open is null) throw Err("NOTHING_OPEN", "no question is open");
-        if (state.Phase != 2) return state;
+        if (state.Phase != 2)
+            throw Err("WRONG_PHASE", "the buzz window only exists in Về đích Riêng (phase 2)");
         if (state.Open.Window.Mode != AnswerMode.Oral)
             throw Err("ALREADY_OPEN", "the buzz window already happened");
         // L5: the buzz window may only open once the question's clock has run out —
@@ -633,7 +650,8 @@ public static class VeDichTurn
         if (state.Open is not null) throw Err("ALREADY_OPEN", "finish the open question first");
         return state with
         {
-            TurnIndex = state.TurnIndex + 1,
+            // "Hết lượt" ends the turn without naming the next one: the console
+            // designates who plays next by clicking their card (SetTurn).
             SelectedPlayerId = null,
             // Unplayed picks go back to the pool so a later turn can play them.
             // Played questions are absent from PendingPicks and stay off the board.
@@ -651,14 +669,14 @@ public static class VeDichTurn
         if (state.Phase != 2) throw Err("WRONG_PHASE", "setTurn only applies in phase 2");
         if (state.Open is not null) throw Err("ALREADY_OPEN", "finish the open question first");
 
-        var index = state.Players.FindIndex(p => p.Id == playerId);
-        if (index < 0) throw Err("INVALID_PLAYER", $"{playerId} is not playing this round");
-        if (index == state.TurnIndex)
-            return state with { SelectedPlayerId = playerId };
+        if (!state.Players.Any(p => p.Id == playerId))
+            throw Err("INVALID_PLAYER", $"{playerId} is not playing this round");
+        // Re-selecting the designated player keeps their turn exactly as it is —
+        // the pick batch on screen must survive a stray click on the same card.
+        if (state.SelectedPlayerId == playerId) return state;
 
         return state with
         {
-            TurnIndex = index,
             SelectedPlayerId = playerId,
             Remaining = state.Remaining.Concat(state.PendingPicks).ToList(),
             PendingPicks = [],
@@ -708,9 +726,7 @@ public static class VeDichTurn
     public static VeDichCapabilities Capabilities(VeDichState state, string nowIso)
     {
         var open = state.Open;
-        var turnPlayer = state.TurnIndex < state.Players.Count
-            ? state.Players[state.TurnIndex]
-            : null;
+        var turnPlayer = TurnPlayer(state);
 
         var swappable = open is not null && Swappable(open);
         var powers = turnPlayer?.Powers;
@@ -722,11 +738,15 @@ public static class VeDichTurn
             CanReveal = open is not null && !open.Revealed,
             CanStartClock = open is not null
                 && open.Revealed && !open.Window.Locked && !open.Window.HasStarted,
-            CanCloseCurrentAnswer = state.Phase == 2
+            // Opening the buzz window is a state, not a clock reading: the console can
+            // press it as soon as the question's clock exists, and the clock-out guard
+            // that the button must respect is the countdown the console is already
+            // ticking (§7.4: no early buzz). The engine still refuses CLOCK_STILL_RUNNING.
+            CanOpenBuzz = state.Phase == 2
                 && open is not null
                 && open.Window.Mode == AnswerMode.Oral
                 && open.Window.HasStarted
-                && !open.Window.IsOpen(nowIso),
+                && !open.Window.Locked,
             CanLockBuzz = open is not null
                 && open.Window.Mode == AnswerMode.Buzz
                 && open.Window.Buzzer is null

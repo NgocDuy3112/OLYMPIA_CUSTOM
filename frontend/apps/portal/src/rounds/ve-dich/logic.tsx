@@ -21,11 +21,37 @@ function pickCtx(f: ConsoleFacts): VeDichChungPickCtx & VeDichRiengPickCtx {
     }
 }
 
+/**
+ * The engine withholds `canResolve` until an assigned race has settled, and a race
+ * clock running out pushes no view: the flag the console already holds would stay
+ * false for the rest of the turn. The countdown this console ticks is the same
+ * clock, so the turn is settled here instead of waiting for a push. Every other
+ * reason to withhold the resolve (an oral window still open) is left untouched.
+ */
+function withSettledRace(f: ConsoleFacts, consoleVeDich: VeDichConsole | null): ConsoleFacts["v"] {
+    const caps = f.v.projection.capabilities
+    const racing = consoleVeDich?.phase === 2
+        && consoleVeDich.assignedToId !== null
+        && consoleVeDich.buzzerId === null
+        && consoleVeDich.clockStarted
+    if (!caps || caps.canResolve || !racing) return f.v
+
+    const open = f.v.projection.open[0] ?? null
+    if (open?.deadlineAt == null || (f.remaining ?? 0) > 0) return f.v
+
+    return {
+        ...f.v,
+        projection: { ...f.v.projection, capabilities: { ...caps, canResolve: true } },
+    }
+}
+
 function chungCtx(f: ConsoleFacts): VeDichChungCtx {
+    const consoleVeDich = veDichConsole(f)
     return {
         ...screenCore(f),
+        v: withSettledRace(f, consoleVeDich),
         remaining: f.remaining,
-        consoleVeDich: veDichConsole(f),
+        consoleVeDich,
         target: f.target,
         setVerdict: f.setVerdict,
         setSelectedPlayer: f.setSelectedPlayer,
@@ -42,9 +68,9 @@ function riengCtx(f: ConsoleFacts): VeDichRiengCtx {
 export function hetLuotAction(facts: HetLuotFacts): RoundAction | null {
     if (facts.phase === 1) return { kind: "ve-dich.closeQuestion" }
 
-    if (facts.answererVerdict === null) return null
-    if (facts.buzzerId !== null && facts.buzzerVerdict === null) return null
-
+    // Nothing forces an answer before the turn can end: a seat that never answered
+    // (or answered without a row the console can see) resolves as wrong, which is
+    // the verdict the round records for it anyway.
     const action = {
         kind: "ve-dich.resolve" as const,
         answerer: facts.answererVerdict === "CORRECT",

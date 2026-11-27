@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { judgingIdsOf, targetOf, type JudgingInput } from "@/console/lib/judging"
+import { judgingIdsOf, type JudgingInput } from "@/console/lib/judging"
 import type { ConsoleQuestion } from "@/lib/live"
 
 
@@ -84,23 +84,5 @@ describe("judgingIdsOf — unknown rounds", () => {
     it("reads nothing (no module, no ledger, the lobby owns it)", () => {
         const ids = judgingIdsOf(input({ roundId: "khong-ton-tai", openIds: ["x"] }))
         expect(ids).toEqual({ judgingId: null, resolvingId: null, keywordQuestionId: null })
-    })
-})
-
-describe("targetOf — the verdict target", () => {
-    it("prefers the clicked card when it answered", () => {
-        expect(targetOf(["u1", "u2"], "u2")).toBe("u2")
-    })
-
-    it("ignores a click on someone who did not answer", () => {
-        expect(targetOf(["u1", "u2"], "u3")).toBeNull()
-    })
-
-    it("grades nobody until a card is clicked — never the first answerer by default", () => {
-        expect(targetOf(["u2", "u1"], null)).toBeNull()
-    })
-
-    it("is null with no answers at all", () => {
-        expect(targetOf([], "u1")).toBeNull()
     })
 })

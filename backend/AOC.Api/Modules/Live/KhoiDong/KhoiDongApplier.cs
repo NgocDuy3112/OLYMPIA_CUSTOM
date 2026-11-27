@@ -67,10 +67,13 @@ public static class KhoiDongApplier
                 var questionId = state.Phase2 is null ? null : KhoiDongTurn.Phase2QuestionId(state.Phase2);
                 if (questionId is null) throw new RuleError("PHASE_ENDED", "chung is over");
 
-                if (!ctx.AnswerDrafts.Any(d => d.UserId == judge.PlayerId))
-                    throw new RuleError("NO_ANSWER", $"no submitted answer from {judge.PlayerId} to judge");
+                // Grading does not wait for an answer: a seat that never submitted is
+                // graded wrong — an empty card is worth nothing, and the console must be
+                // able to press the verdict anyway.
+                var answered = ctx.AnswerDrafts.Any(d => d.UserId == judge.PlayerId);
+                var correct = judge.Correct && answered;
 
-                var next = KhoiDongRound.JudgeCard(state, judge.PlayerId, judge.Correct);
+                var next = KhoiDongRound.JudgeCard(state, judge.PlayerId, correct);
                 var points = 0;
                 if (next.Phase2 is not null
                     && next.Phase2.Results.TryGetValue(questionId, out var byPlayer))
@@ -80,7 +83,7 @@ public static class KhoiDongApplier
                 var facts = new List<LiveFact>
                 {
                     new JudgeFact(questionId, judge.PlayerId,
-                        judge.Correct ? Verdict.CORRECT : Verdict.INCORRECT, points)
+                        correct ? Verdict.CORRECT : Verdict.INCORRECT, points)
                 };
                 return (next, facts);
             }

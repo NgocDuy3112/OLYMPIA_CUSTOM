@@ -148,11 +148,23 @@ public class GiaiMaTurnTests
     }
 
     [Fact]
-    public void Resolution_RoundEndsOnceAllHintsResolved()
+    public void Resolution_AllHintsResolvedKeepsTheRoundOpenForTheFinalKeyword()
     {
         var s = PlayHints(["a", "b"], H, (_, _) => false);
-        Assert.Equal("ended", s.Step);
+
+        Assert.Equal("hints", s.Step);
         Assert.Empty(GiaiMaTurn.RemainingHints(s));
+        Assert.Equal(8, s.Picked.Count);
+
+        // the eight hints are the ONLY thing that runs out: the final keyword
+        // chance survives, both to arm (staff) and to send (player).
+        var armed = GiaiMaTurn.StartKeywordCountdown(s, At(200));
+        Assert.True(GiaiMaTurn.KeywordWindowOpen(armed, At(210)));
+        var sent = GiaiMaTurn.LockKeyword(armed, "a");
+        Assert.True(sent.Players.First(p => p.Id == "a").KeywordLocked);
+
+        // and only the console's own end-round action closes the round
+        Assert.Equal("ended", GiaiMaTurn.EndGiaiMa(sent).Step);
     }
 
     [Fact]
@@ -393,11 +405,15 @@ public class GiaiMaTurnTests
     }
 
     [Fact]
-    public void KeywordWindow_CountdownStartsOnlyOnce()
+    public void KeywordWindow_CountdownRefusedWhileItRunsAndArmableAgainOnceSpent()
     {
         var s = GiaiMaTurn.StartKeywordCountdown(GiaiMaTurn.StartGiaiMa(["a"], H), Now);
-        Assert.Equal("WINDOW_OPEN", CodeOf(() => GiaiMaTurn.StartKeywordCountdown(s, At(20))));
-        Assert.Equal("WINDOW_OPEN", CodeOf(() => GiaiMaTurn.StartKeywordCountdown(s, At(40))));
+        Assert.Equal("WINDOW_OPEN", CodeOf(() => GiaiMaTurn.StartKeywordCountdown(s, At(2))));
+        Assert.Equal("WINDOW_OPEN", CodeOf(() => GiaiMaTurn.StartKeywordCountdown(s, At(14))));
+
+        var again = GiaiMaTurn.StartKeywordCountdown(s, At(20));
+        Assert.True(GiaiMaTurn.KeywordWindowRunning(again, At(30)));
+        Assert.Equal(At(35), again.KeywordClosesAt);
     }
 
     [Fact]
@@ -454,11 +470,14 @@ public class GiaiMaTurnTests
     }
 
     [Fact]
-    public void StartKeywordCountdown_IsRefusedAfterTheWindowStartedAndAfterItRanOut()
+    public void StartKeywordCountdown_RefusedWhileTheWindowRunsAndOpenOnceItRanOut()
     {
         var s = OpenHint(GiaiMaTurn.StartGiaiMa(["a"], H), "h1", Now);
 
         Assert.Equal("WINDOW_OPEN", CodeOf(() => GiaiMaTurn.StartKeywordCountdown(s, At(2))));
-        Assert.Equal("WINDOW_OPEN", CodeOf(() => GiaiMaTurn.StartKeywordCountdown(s, At(20))));
+
+        var armed = GiaiMaTurn.StartKeywordCountdown(s, At(20));
+        Assert.True(GiaiMaTurn.KeywordWindowRunning(armed, At(25)));
+        Assert.False(GiaiMaTurn.KeywordWindowRunning(armed, At(36)));
     }
 }

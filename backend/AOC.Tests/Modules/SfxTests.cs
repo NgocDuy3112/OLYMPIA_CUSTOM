@@ -129,6 +129,15 @@ public class SfxTests
     }
 
     [Fact]
+    public void VeDich_A_GradingBatchRingsOnce()
+    {
+        Assert.Equal("vd_dung.ogg", Sfx.FileFor(
+            new LiveAction.VeDichJudgeAll([("u1", false), ("u2", true)]), Empty, "ve-dich"));
+        Assert.Equal("vd_sai.ogg", Sfx.FileFor(
+            new LiveAction.VeDichJudgeAll([("u1", false), ("u2", false)]), Empty, "ve-dich"));
+    }
+
+    [Fact]
     public void VeDich_ClockAnnouncesItsOwnSeconds()
     {
         Assert.Equal("vd_15s.mp3", Sfx.FileFor(

@@ -32,7 +32,9 @@ function capabilitiesOf(
         canSwitchQuestion: hasOpen && !revealed && !started && buzzer === null,
         canReveal: hasOpen && !revealed,
         canStartClock: hasOpen && revealed && !started,
-        canCloseCurrentAnswer: phase2 && hasOpen && oral && started && !counting,
+        // Opening the buzz window is a state, not a clock reading: the console keeps
+        // the button inert until its own countdown hits zero (§7.4 — no early buzz).
+        canOpenBuzz: phase2 && hasOpen && oral && started,
         canLockBuzz: hasOpen && buzz && buzzer === null && started,
         canCloseQuestion: mc?.phase === 1 && hasOpen && revealed && started,
         canResolve: hasOpen && !(phase2 && oral) && (!duel || buzzer !== null || (started && !counting)),
