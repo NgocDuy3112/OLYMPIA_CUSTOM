@@ -14,7 +14,7 @@ public sealed partial class LiveService
 {
     public sealed record ScoreBoard(List<ScoreRow> Rows, IReadOnlyDictionary<string, int>? TieBreak);
 
-    public async Task<ScoreBoard> ScoreTableAsync(MatchEntity match)
+    public async Task<ScoreBoard> ScoreTableAsync(MatchEntity match, LiveReader.LiveSnapshot? live)
     {
         var userIds = match.PlayersList
             .Where(seat => seat.Kind == "user")
@@ -34,8 +34,7 @@ public sealed partial class LiveService
             id,
             names.GetValueOrDefault(id, id),
             sums.GetValueOrDefault(id) + adjustments.GetValueOrDefault(id))).ToList();
-        var tieBreak = (await reader.ReadLiveAsync(match.Id))?.TieBreak;
-        return new ScoreBoard(rows, tieBreak?.Correct);
+        return new ScoreBoard(rows, live?.TieBreak?.Correct);
     }
 
     private async Task<List<object>> AnswerRowsOfAsync(MatchEntity match, string roundId, HashSet<string> activeIds)
@@ -147,7 +146,7 @@ public sealed partial class LiveService
         Dictionary<string, object?> projection;
         if (started && waiting)
         {
-            var waitingBoard = await ScoreTableAsync(match);
+            var waitingBoard = await ScoreTableAsync(match, live);
             projection = new Dictionary<string, object?>
             {
                 ["matchId"] = matchId.ToString(),
@@ -163,7 +162,7 @@ public sealed partial class LiveService
         {
             var state = LiveState.ParseRoundState(live.RoundId, live.State);
             roundState = state;
-            var board = await ScoreTableAsync(match);
+            var board = await ScoreTableAsync(match, live);
             var view = LiveView.BuildPlayerView(new LiveView.ViewInput(
                 matchId.ToString(),
                 live.RoundId,
@@ -185,7 +184,7 @@ public sealed partial class LiveService
         }
         else
         {
-            var board = await ScoreTableAsync(match);
+            var board = await ScoreTableAsync(match, live);
             projection = new Dictionary<string, object?>
             {
                 ["matchId"] = matchId.ToString(),
@@ -244,8 +243,8 @@ public sealed partial class LiveService
         var tournament = await db.Tournaments.AsNoTracking()
             .FirstAsync(t => t.Id == match.TournamentId && t.DeletedAt == null);
 
-        var board = await ScoreTableAsync(match);
         var live = await reader.ReadLiveAsync(matchId);
+        var board = await ScoreTableAsync(match, live);
 
         var ordered = MatchRounds.OrderedMatchRounds(tournament.RoundsList, match.RoundConfigsMap);
 
@@ -305,7 +304,7 @@ public sealed partial class LiveService
 
         if (live.State.ValueKind != JsonValueKind.Object || !live.State.EnumerateObject().Any())
         {
-            var pendingBoard = await ScoreTableAsync(match);
+            var pendingBoard = await ScoreTableAsync(match, live);
             return await WithTieBreakAsync(matchId, userId, new Dictionary<string, object?>
             {
                 ["matchId"] = matchId.ToString(),
@@ -320,7 +319,7 @@ public sealed partial class LiveService
 
         if (LiveFacts.IsWaitingState(live.State))
         {
-            var waitingBoard = await ScoreTableAsync(match);
+            var waitingBoard = await ScoreTableAsync(match, live);
             return await WithTieBreakAsync(matchId, userId, new Dictionary<string, object?>
             {
                 ["matchId"] = matchId.ToString(),
@@ -334,7 +333,7 @@ public sealed partial class LiveService
         }
 
         var state = LiveState.ParseRoundState(live.RoundId, live.State);
-        var board = await ScoreTableAsync(match);
+        var board = await ScoreTableAsync(match, live);
         return await WithTieBreakAsync(matchId, userId, LiveView.BuildPlayerView(new LiveView.ViewInput(
             matchId.ToString(),
             live.RoundId,
