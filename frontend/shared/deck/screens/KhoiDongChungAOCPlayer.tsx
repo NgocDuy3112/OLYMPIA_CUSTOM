@@ -33,6 +33,7 @@ export function KhoiDongChungAOCPlayer({ ctx }: { ctx: KhoiDongChungPlayerCtx })
                             done={v.me.questionIndex ?? 0}
                             active={v.me.questionIndex ?? 0}
                             next={null}
+                            showDone={false}
                         />
                         <Timer remaining={timerRemaining} />
                     </>

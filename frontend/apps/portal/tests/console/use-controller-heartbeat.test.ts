@@ -1,9 +1,18 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { useControllerHeartbeat } from "@/console/model/use-controller-heartbeat"
-import { stubFetch } from "../helpers/render"
 
-const BEAT_URL = "POST /portal/tournaments/t1/matches/m1/live/heartbeat"
+const OK = { id: "u1", name: "Ada", active: true }
+const REFUSAL = { error: "CONFLICT", message: "match is controlled by Ada" }
+
+function jsonResponse(body: unknown, status = 200): Response {
+    return {
+        ok: status >= 200 && status < 300,
+        status,
+        statusText: "",
+        json: async () => body,
+    } as unknown as Response
+}
 
 afterEach(() => {
     vi.useRealTimers()
@@ -16,11 +25,19 @@ const flush = () =>
     })
 
 describe("the controller heartbeat", () => {
-    it("beats on mount and keeps beating inside the lease", async () => {
+    it("waits one interval before the first beat so the console's claim lands first", async () => {
         vi.useFakeTimers()
-        const fetchMock = stubFetch({ [BEAT_URL]: { body: { id: "u1", name: "Ada", active: true } } })
+        const fetchMock = vi.fn(async () => jsonResponse(OK))
+        vi.stubGlobal("fetch", fetchMock)
 
         const { result } = renderHook(() => useControllerHeartbeat("t1", "m1"))
+        await flush()
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(result.current).toBeNull()
+
+        await act(async () => {
+            vi.advanceTimersByTime(30_000)
+        })
         await flush()
         expect(fetchMock).toHaveBeenCalledTimes(1)
         expect(result.current).toBeNull()
@@ -32,23 +49,29 @@ describe("the controller heartbeat", () => {
         expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it("stops beating and reports the holder when the server refuses", async () => {
+    it("reports the holder on 409, keeps polling, and clears once the hold is back", async () => {
         vi.useFakeTimers()
-        const fetchMock = stubFetch({
-            [BEAT_URL]: {
-                body: { error: "CONFLICT", message: "match is controlled by Ada" },
-                status: 409,
-            },
-        })
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(jsonResponse(REFUSAL, 409))
+            .mockResolvedValue(jsonResponse(OK))
+        vi.stubGlobal("fetch", fetchMock)
 
         const { result } = renderHook(() => useControllerHeartbeat("t1", "m1"))
+
+        await act(async () => {
+            vi.advanceTimersByTime(30_000)
+        })
         await flush()
         expect(result.current).toBe("match is controlled by Ada")
 
+        // The refusal must not kill the poll: a takeover or a stale lease
+        // lets the next beat succeed, which drops the banner.
         await act(async () => {
-            vi.advanceTimersByTime(120_000)
+            vi.advanceTimersByTime(30_000)
         })
         await flush()
-        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(fetchMock).toHaveBeenCalledTimes(2)
+        expect(result.current).toBeNull()
     })
 })

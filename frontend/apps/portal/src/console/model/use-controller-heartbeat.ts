@@ -12,16 +12,22 @@ export function useControllerHeartbeat(tournamentId: string, matchId: string): s
         const beat = async () => {
             try {
                 await postHeartbeat(tournamentId, matchId)
+                // A later success means we hold the match again (the console's
+                // own claim landed, or a takeover went through) — drop the refusal.
+                if (!stopped) setRefusal(null)
             } catch (cause) {
                 if (stopped) return
                 if (!(cause instanceof ApiError) || cause.status !== 409) return
-                stopped = true
+                // Keep polling: the holder may stale out or be taken over from
+                // under us, and the next successful beat clears the banner.
                 setRefusal(cause.message)
             }
         }
-        void beat()
+        // No beat on mount: the console claims control in its own effect, and a
+        // heartbeat fired before that claim answers 409 for a match nobody holds
+        // yet — a false refusal that used to stick forever. First beat: one
+        // interval later, by which the claim has landed.
         const timer = setInterval(() => {
-            if (stopped) return
             void beat()
         }, HEARTBEAT_INTERVAL_MS)
         return () => {

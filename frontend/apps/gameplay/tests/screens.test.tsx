@@ -142,7 +142,7 @@ describe("player screens render from a plain fixture", () => {
         expect(getByText("Bứt phá")).toBeTruthy()
     })
 
-    it("bứt phá — the stepper marks done questions with ✓ and lights the current one", () => {
+    it("bứt phá — the stepper lights done questions without a ✓ and lights the current one", () => {
         const open = {
             questionId: "bp-3",
             deadlineAt: null,
@@ -152,8 +152,10 @@ describe("player screens render from a plain fixture", () => {
             <ButPhaAOCPlayer ctx={ctx({ v: view({ roundId: "but-pha", open: [open] }) })} />
         )
 
-        expect(getByText("✓1")).toBeTruthy()
-        expect(getByText("✓2")).toBeTruthy()
+        // The player deck never shows the ✓ marker the console uses.
+        expect(getByText("1")).toBeTruthy()
+        expect(getByText("2")).toBeTruthy()
+        expect(container.textContent).not.toContain("✓")
         const current = container.querySelector('[aria-current="step"]')
         expect(current?.textContent).toBe("3")
     })

@@ -23,7 +23,7 @@ export function KhoiDongRiengAOCPlayer({ ctx }: { ctx: KhoiDongRiengPlayerCtx })
                 mode="Lượt cá nhân"
                 right={
                     <>
-                        <QuestionStepper total={oral?.total ?? 6} done={oral?.index ?? 0} active={oral?.index ?? 0} next={null} />
+                        <QuestionStepper total={oral?.total ?? 6} done={oral?.index ?? 0} active={oral?.index ?? 0} next={null} showDone={false} />
                         <Timer remaining={oralTimer} />
                     </>
                 }

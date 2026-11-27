@@ -38,7 +38,7 @@ export function ButPhaAOCPlayer({ ctx }: { ctx: ButPhaPlayerCtx }) {
                 round="Bứt phá"
                 right={
                     <>
-                        <QuestionStepper total={TOTAL_QUESTIONS} done={done} active={active} next={null} />
+                        <QuestionStepper total={TOTAL_QUESTIONS} done={done} active={active} next={null} showDone={false} />
                         <Timer remaining={timerRemaining} />
                     </>
                 }
