@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { AddToMatchDialog } from "@/pages/questions/AddToMatchDialog"
-import type { BankQuestion } from "@/pages/questions/model"
+import { AddToMatchDialog } from "@/features/questions/view/AddToMatchDialog"
+import type { BankQuestion } from "@/features/questions/model"
 import { renderWithProviders } from "../helpers/render"
 
 afterEach(() => {

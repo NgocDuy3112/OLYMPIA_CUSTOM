@@ -1,0 +1,88 @@
+import { Search } from "lucide-react"
+import { cn } from "cn"
+import { Button } from "@shared/ui/button"
+import { Input } from "@shared/ui/input"
+import { TABS, type Status, type UrlState } from "../model"
+
+const SELECT_CLASS =
+    "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+
+export function QuestionsToolbar({
+    state,
+    searchInput,
+    counts,
+    update,
+    setSearchInput,
+    searchNow,
+}: {
+    state: UrlState
+    searchInput: string
+    counts?: Record<string, number>
+    update: (patch: Partial<UrlState>) => void
+    setSearchInput: (value: string) => void
+    searchNow: () => void
+}) {
+    return (
+        <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-sm">
+                Status
+                <select
+                    value={state.status}
+                    onChange={(event) => update({ status: event.target.value as Status | "ALL" })}
+                    className={SELECT_CLASS}
+                >
+                    <option value="ALL">All</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="PUBLISHED">Published</option>
+                    <option value="ARCHIVED">Archived</option>
+                </select>
+            </label>
+
+            <form
+                className="flex items-end gap-2"
+                onSubmit={(event) => {
+                    event.preventDefault()
+                    searchNow()
+                }}
+            >
+                <label className="grid gap-1 text-sm">
+                    Search
+                    <Input
+                        value={searchInput}
+                        onChange={(event) => setSearchInput(event.target.value)}
+                        placeholder="question text…"
+                        className="w-64"
+                    />
+                </label>
+                <Button type="submit" variant="outline" aria-label="Search" title="Search">
+                    <Search className="size-4" aria-hidden />
+                </Button>
+            </form>
+
+            {TABS.map((tab) => {
+                const active = state.tab === tab.id
+                const count = tab.groups.reduce(
+                    (sum, group) => sum + (counts?.[group.bucket ?? ""] ?? 0),
+                    0
+                )
+                let tabCls = "bg-background hover:bg-muted"
+                if (active) tabCls = "border-primary bg-primary text-primary-foreground"
+                return (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => update({ tab: tab.id })}
+                        className={cn(
+                            "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                            tabCls
+                        )}
+                    >
+                        {tab.label}
+                        <span className="ml-1.5 text-xs font-normal opacity-70">{count}</span>
+                    </button>
+                )
+            })}
+        </div>
+    )
+}

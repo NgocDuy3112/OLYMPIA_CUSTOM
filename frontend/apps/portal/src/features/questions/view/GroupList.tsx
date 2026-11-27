@@ -1,5 +1,5 @@
-import { UNASSIGNED, belongsToTab, bucketOf } from "./model"
-import type { BankQuestion, Status, TabDef } from "./model"
+import { UNASSIGNED, belongsToTab, bucketOf } from "../model"
+import type { BankQuestion, Status, TabDef } from "../model"
 import { GroupSection } from "./GroupSection"
 
 export function GroupList({

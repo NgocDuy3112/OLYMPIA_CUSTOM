@@ -2,14 +2,14 @@ import { cn } from "cn"
 import { Badge } from "@shared/ui/badge"
 import { Card, CardContent } from "@shared/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@shared/ui/table"
-import { answerSummary, dateFormat, shapeOf } from "./model"
-import type { BankQuestion, Status } from "./model"
+import { answerSummary, dateFormat, shapeOf } from "../model"
+import type { BankQuestion, Status } from "../model"
 import { PreviewText } from "./PreviewText"
 import { SelectAllBox, SelectBox } from "./SelectBox"
 import { RowActions } from "./RowActions"
 import { StatusBadge } from "./StatusBadge"
 import { QuestionUsageCell } from "./QuestionUsageCell"
-import { cardTable } from "../table-frame"
+import { cardTable } from "@/pages/table-frame"
 
 export function QuestionTable({
     rows,

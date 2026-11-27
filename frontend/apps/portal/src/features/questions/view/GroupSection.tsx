@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react"
 import { Button } from "@shared/ui/button"
-import type { BankQuestion, GroupDef, Status } from "./model"
+import type { BankQuestion, GroupDef, Status } from "../model"
 import { McCard } from "./McCard"
 import { KeywordSetCard } from "./KeywordSetCard"
 import { QuestionTable } from "./QuestionTable"

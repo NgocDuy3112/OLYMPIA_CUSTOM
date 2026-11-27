@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import type { BankQuestion } from "./model"
+import type { BankQuestion } from "../model"
 
 export function PreviewText({
     row,

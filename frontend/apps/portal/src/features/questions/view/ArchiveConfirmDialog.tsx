@@ -7,7 +7,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@shared/ui/dialog"
-import type { BankQuestion } from "./model"
+import type { BankQuestion } from "../model"
 
 export function ArchiveConfirmDialog({
     row,

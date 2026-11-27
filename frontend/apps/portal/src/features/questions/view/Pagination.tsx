@@ -1,5 +1,5 @@
 import { Button } from "@shared/ui/button"
-import { PAGE_SIZE } from "./model"
+import { PAGE_SIZE } from "../model"
 
 export function Pagination({ total, page, busy, onChange }: {
     total: number

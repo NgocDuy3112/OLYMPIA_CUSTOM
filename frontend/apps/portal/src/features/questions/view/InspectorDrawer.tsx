@@ -5,9 +5,9 @@ import { api } from "@shared/lib/api"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@shared/ui/dialog"
-import { bucketLabel, bucketOf, dateFormat, shapeOf } from "./model"
+import { bucketLabel, bucketOf, dateFormat, shapeOf } from "../model"
 import { errorMessage } from "@shared/lib/error-text"
-import type { BankQuestion } from "./model"
+import type { BankQuestion } from "../model"
 import { StatusBadge } from "./StatusBadge"
 
 export function InspectorDrawer({ row, onClose }: { row: BankQuestion | null; onClose: () => void }) {

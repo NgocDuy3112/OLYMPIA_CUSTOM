@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { ListPlus, Pencil } from "lucide-react"
 import { Button } from "@shared/ui/button"
-import { TRANSITIONS, TRANSITION_ICON } from "./model"
-import type { BankQuestion, Status } from "./model"
+import { TRANSITIONS, TRANSITION_ICON } from "../model"
+import type { BankQuestion, Status } from "../model"
 import { AddToMatchDialog } from "./AddToMatchDialog"
 
 export function RowActions({

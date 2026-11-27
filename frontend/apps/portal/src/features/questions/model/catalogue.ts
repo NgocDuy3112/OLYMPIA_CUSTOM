@@ -1,32 +1,5 @@
 import { Archive, EyeOff, Globe, Pencil } from "lucide-react"
-
-export type Kind = "CHOICE" | "TEXT" | "KEYWORD"
-export type Status = "DRAFT" | "PUBLISHED" | "ARCHIVED"
-
-export interface QuestionUsageItem {
-    id: string
-    tournamentId: string
-    label: string
-    stageId: string
-    status: string
-}
-
-export interface BankQuestion {
-    id: string
-    kind: Kind
-    questionText: string
-    keywordId?: string | null
-    status: Status
-    tags?: string[]
-    payload: Record<string, unknown>
-    updatedAt: string
-    assignedMatches?: QuestionUsageItem[]
-}
-
-export interface Paged {
-    items: BankQuestion[]
-    total: number
-}
+import type { BankQuestion, GroupDef, Status, TabDef, TabId } from "./types"
 
 export const PAGE_SIZE = 30
 export const HINT_MAX = 8
@@ -54,19 +27,6 @@ export const TRANSITION_ICON: Record<string, typeof Pencil> = {
     Publish: Globe,
     Unpublish: EyeOff,
     Archive: Archive,
-}
-
-export type TabId = "khoi-dong" | "giai-ma" | "but-pha" | "ve-dich"
-
-export interface GroupDef {
-    bucket: string | null
-    label: string
-}
-
-export interface TabDef {
-    id: TabId
-    label: string
-    groups: GroupDef[]
 }
 
 export const TABS: TabDef[] = [
@@ -108,6 +68,8 @@ export const BUCKET_TAGS = new Set(
     )
 )
 
+export const STATUSES: Status[] = ["DRAFT", "PUBLISHED", "ARCHIVED"]
+
 export function activeTab(id: TabId): TabDef {
     return TABS.find((tab) => tab.id === id) ?? TABS[0]
 }
@@ -133,49 +95,6 @@ export function belongsToTab(bucket: string | null, tab: TabId): boolean {
     if (!bucket) return false
     return bucket === tab || bucket.startsWith(`${tab}:`)
 }
-
-export const STATUSES: Status[] = ["DRAFT", "PUBLISHED", "ARCHIVED"]
-
-export interface UrlState {
-    tab: TabId
-    status: Status | "ALL"
-    search: string
-    page: number
-}
-
-export function readUrlState(): UrlState {
-    const fallback: UrlState = { tab: "khoi-dong", status: "ALL", search: "", page: 1 }
-    if (typeof window === "undefined") return fallback
-    const params = new URLSearchParams(window.location.search)
-    const tab = params.get("tab") ?? params.get("kind") ?? "khoi-dong"
-    const status = params.get("status") ?? "ALL"
-    const legacy: Record<string, TabId> = { KEYWORD: "giai-ma", TEXT: "khoi-dong", CHOICE: "khoi-dong" }
-    let mapped: TabId = legacy[tab] ?? "khoi-dong"
-    if ((TABS as TabDef[]).some((entry) => entry.id === tab)) mapped = tab as TabId
-    let initialStatus: Status | "ALL" = "ALL"
-    if ((STATUSES as string[]).includes(status)) initialStatus = status as Status
-    let page = Number(params.get("page") ?? "1")
-    if (!Number.isInteger(page)) page = 1
-    if (page < 1) page = 1
-    return {
-        tab: mapped,
-        status: initialStatus,
-        search: params.get("search") ?? "",
-        page,
-    }
-}
-
-export function listParams(state: UrlState): URLSearchParams {
-    const params = new URLSearchParams({
-        limit: String(PAGE_SIZE),
-        offset: String((state.page - 1) * PAGE_SIZE),
-        bucket: state.tab,
-    })
-    if (state.status !== "ALL") params.set("status", state.status)
-    if (state.search) params.set("search", state.search)
-    return params
-}
-
 
 export function answerSummary(row: BankQuestion): string | null {
     const payload = row.payload as {

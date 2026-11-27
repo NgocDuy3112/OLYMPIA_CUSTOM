@@ -4,7 +4,7 @@ import { api } from "@shared/lib/api"
 import { QuestionAuthorDialog } from "@/components/question-author-dialog"
 import type { AuthorSave } from "@/components/question-author-dialog"
 import { errorMessage } from "@shared/lib/error-text"
-import type { BankQuestion, Kind } from "./model"
+import type { BankQuestion, Kind } from "../model"
 
 export function QuestionDialog({
     row,

@@ -1,4 +1,4 @@
-import type { QuestionUsageItem } from "./model"
+import type { QuestionUsageItem } from "../model"
 
 export function QuestionUsageCell({ matches }: { matches?: QuestionUsageItem[] }) {
     if (!matches || matches.length === 0) return <span className="text-xs text-muted-foreground">—</span>

@@ -1,6 +1,6 @@
 import { Badge } from "@shared/ui/badge"
-import { STATUS_LABEL } from "./model"
-import type { Status } from "./model"
+import { STATUS_LABEL } from "../model"
+import type { Status } from "../model"
 
 export function StatusBadge({ status }: { status: Status }) {
     let variant: "default" | "secondary" | "outline" = "outline"

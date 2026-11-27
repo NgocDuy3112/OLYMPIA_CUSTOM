@@ -16,9 +16,9 @@ import {
     ALL_GROUPS,
     entryFromFrozen,
 } from "@/components/match-question/model"
-import { bucketOf } from "./model"
+import { bucketOf } from "../model"
 import { errorMessage } from "@shared/lib/error-text"
-import type { BankQuestion } from "./model"
+import type { BankQuestion } from "../model"
 
 interface UsageItem {
     id: string
