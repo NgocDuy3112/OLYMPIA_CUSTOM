@@ -62,6 +62,14 @@ public static class MatchRoutes
 
             var patch = MatchSchemas.ParseUpdate(body);
             var row = await service.UpdateMatchAsync(tournamentId, matchId, patch);
+
+            if (patch.HasDiscord || patch.HasScheduledAt)
+            {
+                var audit = http.RequestServices.GetRequiredService<AuditService>();
+                await audit.AuditAsync(http, AuditTarget.Match(matchId), "match_config_updated",
+                    new { scheduledAt = patch.ScheduledAt, discord = patch.HasDiscord });
+            }
+
             return Results.Json(row, JsonApi.Options);
         });
 

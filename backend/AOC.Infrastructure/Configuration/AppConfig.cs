@@ -41,6 +41,9 @@ public sealed class AppConfig
         DiscordLog = new DiscordLogOptions(
             Optional("DISCORD_WEBHOOK_URL"),
             Optional("DISCORD_LOG_LEVEL") ?? "Warning");
+        DiscordBot = new DiscordBotOptions(
+            Optional("DISCORD_BOT_TOKEN"),
+            Optional("DISCORD_GUILD_ID"));
         Smtp = new SmtpOptions(
             Optional("SMTP_HOST"),
             ParseSmtpPort(Optional("SMTP_PORT")),
@@ -64,6 +67,7 @@ public sealed class AppConfig
     public S3Options S3 { get; }
     public LivekitOptions Livekit { get; }
     public DiscordLogOptions DiscordLog { get; }
+    public DiscordBotOptions DiscordBot { get; }
     public SmtpOptions Smtp { get; }
     public string? SeedAdminPassword { get; }
     public string? SeedAdminUsername { get; }

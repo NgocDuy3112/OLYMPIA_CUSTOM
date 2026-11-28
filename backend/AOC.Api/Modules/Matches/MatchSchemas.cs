@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AOC.Api.Http;
+using AOC.Api.Shared;
 using AOC.Domain.Contracts;
 
 namespace AOC.Api.Modules.Matches;
@@ -136,11 +137,13 @@ public static class MatchSchemas
         string? ScheduledAt,
         List<Seat>? Players,
         Dictionary<string, RoundConfig>? RoundConfigs,
+        MatchDiscord? Discord,
         bool HasStageId,
         bool HasLabel,
         bool HasScheduledAt,
         bool HasPlayers,
-        bool HasRoundConfigs);
+        bool HasRoundConfigs,
+        bool HasDiscord);
 
     public static UpdateMatchInput ParseUpdate(JsonElement input)
     {
@@ -196,12 +199,65 @@ public static class MatchSchemas
             }
         }
 
+        MatchDiscord? discord = null;
+        var hasDiscord = input.TryGetProperty("discord", out var dc);
+        if (hasDiscord && dc.ValueKind != JsonValueKind.Null)
+        {
+            if (dc.ValueKind != JsonValueKind.Object)
+                details.Add("/discord: Expected object");
+            else
+                discord = ParseDiscord(dc, details);
+        }
+
         if (details.Count > 0) throw Invalid(details);
-        return new UpdateMatchInput(stageId, label, scheduledAt, players, roundConfigs,
+        return new UpdateMatchInput(stageId, label, scheduledAt, players, roundConfigs, discord,
             input.TryGetProperty("stageId", out _),
             input.TryGetProperty("label", out _),
             input.TryGetProperty("scheduledAt", out _),
-            hasPlayers, hasRoundConfigs);
+            hasPlayers, hasRoundConfigs, hasDiscord);
+    }
+
+    /// <summary>
+    /// The operator-settable Discord channels for one match. The two bot-managed ids
+    /// (<c>announcementMessageId</c>, <c>liveBoardMessageId</c>) are deliberately not part of
+    /// the patch: a PATCH replaces the three channel ids and leaves the bot's message state
+    /// alone, so saving the form can never orphan a live board.
+    /// </summary>
+    private static readonly string[] DiscordChannelKeys =
+        ["announcementChannelId", "lobbyChannelId", "boothChannelId"];
+
+    private static MatchDiscord ParseDiscord(JsonElement input, List<string> details)
+    {
+        foreach (var property in input.EnumerateObject())
+        {
+            if (!DiscordChannelKeys.Contains(property.Name))
+            {
+                details.Add($"/discord/{property.Name}: Unknown key");
+                continue;
+            }
+
+            if (property.Value.ValueKind is JsonValueKind.Null) continue;
+            if (property.Value.ValueKind != JsonValueKind.String)
+            {
+                details.Add($"/discord/{property.Name}: Expected string or null");
+                continue;
+            }
+
+            if (!PlayerProfileRules.DiscordIdPattern.IsMatch(property.Value.GetString()!))
+                details.Add($"/discord/{property.Name}: Expected a Discord snowflake (15-30 digits)");
+        }
+
+        string? Channel(string key) =>
+            input.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
+
+        return new MatchDiscord
+        {
+            AnnouncementChannelId = Channel("announcementChannelId"),
+            LobbyChannelId = Channel("lobbyChannelId"),
+            BoothChannelId = Channel("boothChannelId")
+        };
     }
 
     public static string ParseTransition(JsonElement input)

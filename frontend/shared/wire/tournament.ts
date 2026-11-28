@@ -35,6 +35,19 @@ export interface MatchAssemblyEvent {
     at: string
 }
 
+/**
+ * `matches.discord` — per-match Discord wiring (`AOC.Domain.Contracts.MatchDiscord`).
+ * The three channel ids are what the operator sets on the match page; the two message ids
+ * are written by the bot only, so the form round-trips them untouched.
+ */
+export interface MatchDiscord {
+    announcementChannelId?: string | null
+    announcementMessageId?: string | null
+    liveBoardMessageId?: string | null
+    lobbyChannelId?: string | null
+    boothChannelId?: string | null
+}
+
 export interface MatchDetail {
     id: string
     tournamentId: string
@@ -52,7 +65,7 @@ export interface MatchDetail {
     controllerId: string | null
     controllerHeartbeatAt: string | null
     live: unknown
-    discord: unknown
+    discord: MatchDiscord | null
     createdAt: string
     updatedAt: string
     deletedAt: string | null

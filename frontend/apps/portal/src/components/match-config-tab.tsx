@@ -1,0 +1,187 @@
+import { useState, type FormEvent } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { api } from "@shared/lib/api"
+import { Button } from "@shared/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@shared/ui/field"
+import { Input } from "@shared/ui/input"
+import { ErrorPanel, ListSkeleton } from "@/components/page"
+import type { MatchDetail, MatchDiscord } from "@shared/wire/tournament"
+
+const MATCH_DETAIL_KEY = "match-detail"
+const SNOWFLAKE = /^[0-9]{15,30}$/
+
+const CHANNELS: { key: keyof MatchDiscord; label: string; hint: string }[] = [
+    {
+        key: "announcementChannelId",
+        label: "Kênh thông báo",
+        hint: "Nơi bot đăng thông báo trận (chưa gửi trong bản này — groundwork).",
+    },
+    { key: "lobbyChannelId", label: "Kênh sảnh chờ", hint: "Voice/text chờ trước giờ thi đấu." },
+    { key: "boothChannelId", label: "Kênh phòng thi", hint: "Voice của khu vực thi đấu." },
+]
+
+/** `matches.discord` + `scheduled_at` for one match (config combo: env credentials + match channels). */
+function useMatchDetail(tournamentId: string, matchId: string) {
+    return useQuery({
+        queryKey: [MATCH_DETAIL_KEY, tournamentId, matchId],
+        queryFn: () => api<MatchDetail>(`/portal/tournaments/${tournamentId}/matches/${matchId}`),
+    })
+}
+
+function useUpdateMatchConfig(tournamentId: string, matchId: string) {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: (body: { scheduledAt: string; discord: MatchDiscord }) =>
+            api<MatchDetail>(`/portal/tournaments/${tournamentId}/matches/${matchId}`, {
+                method: "PATCH",
+                body: JSON.stringify(body),
+            }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [MATCH_DETAIL_KEY, tournamentId, matchId] })
+            void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
+        },
+    })
+}
+
+/** `datetime-local` wants `YYYY-MM-DDTHH:mm` in the operator's zone; the API stores UTC. */
+function localInputValue(iso: string): string {
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return ""
+    const pad = (part: number) => String(part).padStart(2, "0")
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/**
+ * The form is its own component, keyed by `updatedAt`: a saved (or refetched) match remounts
+ * it with fresh initial state, so the fields never need an effect to sync with the query.
+ */
+function MatchConfigForm({ tournamentId, matchId, detail }: {
+    tournamentId: string
+    matchId: string
+    detail: MatchDetail
+}) {
+    const update = useUpdateMatchConfig(tournamentId, matchId)
+    const [scheduled, setScheduled] = useState(() => localInputValue(detail.scheduledAt))
+    const [channels, setChannels] = useState<Record<string, string>>(() => ({
+        announcementChannelId: detail.discord?.announcementChannelId ?? "",
+        lobbyChannelId: detail.discord?.lobbyChannelId ?? "",
+        boothChannelId: detail.discord?.boothChannelId ?? "",
+    }))
+    const [error, setError] = useState<string | null>(null)
+
+    const locked = detail.status !== "UPCOMING"
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault()
+        if (update.isPending) return
+
+        const bad = CHANNELS.filter((field) => {
+            const value = channels[field.key] ?? ""
+            return value.length > 0 && !SNOWFLAKE.test(value)
+        })
+        if (bad.length > 0) {
+            setError(`ID Discord phải là 15-30 chữ số: ${bad.map((field) => field.label).join(", ")}.`)
+            return
+        }
+        if (!scheduled) {
+            setError("Hãy chọn ngày giờ diễn ra trận.")
+            return
+        }
+        setError(null)
+
+        update.mutate({
+            // The API stores UTC; the input speaks the operator's wall clock.
+            scheduledAt: new Date(scheduled).toISOString(),
+            discord: {
+                announcementChannelId: channels.announcementChannelId || null,
+                lobbyChannelId: channels.lobbyChannelId || null,
+                boothChannelId: channels.boothChannelId || null,
+            },
+        })
+    }
+
+    let saved: string | null = null
+    if (update.isSuccess) saved = "Đã lưu cấu hình trận."
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Ngày giờ &amp; Discord</CardTitle>
+                <CardDescription>
+                    Giờ trận dùng cho lịch và (sau này) thông báo Discord. Kênh Discord áp cho bot của
+                    server; đổi giờ/kênh chỉ khi trận còn UPCOMING.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={submit} aria-busy={update.isPending}>
+                    <FieldGroup>
+                        <Field>
+                            <FieldLabel htmlFor="match-scheduled-at">Ngày giờ diễn ra trận</FieldLabel>
+                            <Input
+                                id="match-scheduled-at"
+                                type="datetime-local"
+                                required
+                                disabled={locked}
+                                value={scheduled}
+                                onChange={(event) => setScheduled(event.target.value)}
+                            />
+                            <FieldDescription>Giờ địa phương của bạn; lưu dưới dạng UTC.</FieldDescription>
+                        </Field>
+
+                        {CHANNELS.map((field) => (
+                            <Field key={field.key}>
+                                <FieldLabel htmlFor={`match-${field.key}`}>{field.label}</FieldLabel>
+                                <Input
+                                    id={`match-${field.key}`}
+                                    inputMode="numeric"
+                                    disabled={locked}
+                                    placeholder="123456789012345678"
+                                    value={channels[field.key] ?? ""}
+                                    onChange={(event) =>
+                                        setChannels((prev) => ({ ...prev, [field.key]: event.target.value }))
+                                    }
+                                />
+                                <FieldDescription>{field.hint}</FieldDescription>
+                            </Field>
+                        ))}
+
+                        {error && <FieldError>{error}</FieldError>}
+                        {update.isError && !error && <FieldError>{update.error.message}</FieldError>}
+                        {saved && (
+                            <p role="status" className="font-sans text-sm text-muted-foreground">
+                                {saved}
+                            </p>
+                        )}
+
+                        <Button type="submit" disabled={locked || update.isPending}>
+                            {update.isPending ? "Đang lưu…" : "Lưu cấu hình"}
+                        </Button>
+                        {locked && (
+                            <FieldDescription>
+                                Trận đã {detail.status} — cấu hình chỉ sửa được trước khi bắt đầu.
+                            </FieldDescription>
+                        )}
+                    </FieldGroup>
+                </form>
+            </CardContent>
+        </Card>
+    )
+}
+
+export function MatchConfigTab({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
+    const detail = useMatchDetail(tournamentId, matchId)
+
+    if (detail.isPending) return <ListSkeleton rows={4} />
+    if (detail.isError) return <ErrorPanel message={detail.error.message} />
+    if (!detail.data) return <ErrorPanel message="Không tải được cấu hình trận." />
+
+    return (
+        <MatchConfigForm
+            key={detail.data.updatedAt}
+            tournamentId={tournamentId}
+            matchId={matchId}
+            detail={detail.data}
+        />
+    )
+}

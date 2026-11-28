@@ -26,6 +26,12 @@ public static class LiveActionRun
         var next = applied.Record;
 
         await hub.PublishAsync(matchId.ToString());
+
+        // Post-commit voice rule for Về Đích Riêng. Fire-and-forget and fail-soft: the
+        // action has already been applied and published, so Discord can only ever be late.
+        http.RequestServices.GetService<AOC.Api.Modules.Discord.IDiscordVoice>()
+            ?.PostApply(matchId, next.RoundId, next, action);
+
         if (action.Describe(next.RoundId) is { } described)
             await audit.AuditAsync(http, actorId, AuditTarget.Match(matchId.ToString()),
                 described.Action, described.Details);

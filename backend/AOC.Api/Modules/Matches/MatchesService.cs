@@ -164,6 +164,22 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
             tracked.Players = JsonDefaults.Serialize(patch.Players);
         if (patch.HasRoundConfigs && patch.RoundConfigs is not null)
             tracked.RoundConfigs = JsonDefaults.Serialize(patch.RoundConfigs);
+        if (patch.HasDiscord)
+        {
+            // Replace the operator-settable channels; keep the ids the bot owns so saving
+            // the form never orphans an announcement or live-board message.
+            var current = tracked.Discord is { } raw
+                ? JsonDefaults.Deserialize<MatchDiscord>(raw) ?? new MatchDiscord()
+                : new MatchDiscord();
+            tracked.Discord = JsonDefaults.Serialize(new MatchDiscord
+            {
+                AnnouncementChannelId = patch.Discord?.AnnouncementChannelId,
+                LobbyChannelId = patch.Discord?.LobbyChannelId,
+                BoothChannelId = patch.Discord?.BoothChannelId,
+                AnnouncementMessageId = current.AnnouncementMessageId,
+                LiveBoardMessageId = current.LiveBoardMessageId
+            });
+        }
         tracked.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return tracked;
