@@ -85,7 +85,6 @@ function VeDichPickPlayer({ variant, ctx }: { variant: VeDichPlayerVariant; ctx:
                                 id: cell.id,
                                 label: String(cell.value),
                                 active: true,
-                                // A staged pick is not on stage yet — only the open question breathes.
                                 title: `Đã chọn câu ${cell.value} điểm`,
                             }))}
                         />
@@ -128,7 +127,7 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
                     type="button"
                     onClick={() => command({ type: "buzz", questionId })}
                     disabled={cmdBusy}
-                    className={`flex h-[3.3cqw] items-center gap-[0.8cqw] rounded-lg bg-destructive px-[2cqw] font-sans text-base font-bold uppercase text-destructive-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60`}
+                    className="flex h-[3.3cqw] items-center gap-[0.8cqw] rounded-lg bg-destructive px-[2cqw] font-sans text-base font-bold uppercase text-destructive-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60"
                     style={{ borderRadius: STRIP_R }}
                     title={COPY.buzz}
                 >
@@ -169,7 +168,7 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
                 media={openQ?.question?.media ?? null}
                 face={faceSlot}
             />
-            <>{actionSlot}</>
+            {actionSlot}
             <SubmissionLog entries={submissions} />
         </PlayerStage>
     )
@@ -200,19 +199,17 @@ function VeDichPlayChung({ ctx }: { ctx: VeDichChungPlayerCtx }) {
                 question={openQ?.question?.questionText ?? null}
                 media={openQ?.question?.media ?? null}
             />
-            <>
-                {openQ?.question && (
-                    <AnswerBand
-                        question={openQ.question}
-                        answered={v.me.answerState === "answered"}
-                        disabled={remaining <= 0}
-                        busy={answerBusy}
-                        error={flash}
-                        typedOnly
-                        onSubmit={(value) => submitAnswer(openQ.questionId, value)}
-                    />
-                )}
-            </>
+            {openQ?.question && (
+                <AnswerBand
+                    question={openQ.question}
+                    answered={v.me.answerState === "answered"}
+                    disabled={remaining <= 0}
+                    busy={answerBusy}
+                    error={flash}
+                    typedOnly
+                    onSubmit={(value) => submitAnswer(openQ.questionId, value)}
+                />
+            )}
             <SubmissionLog entries={submissions} />
         </PlayerStage>
     )
