@@ -149,7 +149,6 @@ export function VeDichPickStage({ variant, ctx }: { variant: "rieng" | "chung"; 
                                 label: String(cell.value),
                                 active: true,
                                 // A staged pick is not on stage yet — only the open question breathes.
-                                live: false,
                                 clickable: rieng ? picking : true,
                                 title: `Bỏ câu ${cell.value} điểm`,
                             }))}

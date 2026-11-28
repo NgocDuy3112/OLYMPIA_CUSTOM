@@ -193,15 +193,6 @@
   50% { transform: scale(1.06); }
 }
 
-/* A live item (question open, answer window running). */
-.stage-pulse {
-  animation: stage-pulse 2.4s ease-in-out infinite;
-}
-@keyframes stage-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 var(--glow-2), 0 0 12px 0 var(--glow-1); }
-  50% { box-shadow: 0 0 0 2px var(--glow-1), 0 0 26px 5px var(--glow-2); }
-}
-
 /* A decision lands: correct / incorrect. */
 .stage-flash-good {
   animation: stage-flash-good 900ms ease-out 1;
@@ -311,7 +302,6 @@
 @media (prefers-reduced-motion: reduce) {
   .icon-pop,
   .icon-throb,
-  .stage-pulse,
   .stage-flash-good,
   .stage-flash-bad,
   .stage-wash-in,

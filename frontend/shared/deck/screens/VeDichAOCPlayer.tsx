@@ -86,7 +86,6 @@ function VeDichPickPlayer({ variant, ctx }: { variant: VeDichPlayerVariant; ctx:
                                 label: String(cell.value),
                                 active: true,
                                 // A staged pick is not on stage yet — only the open question breathes.
-                                live: false,
                                 title: `Đã chọn câu ${cell.value} điểm`,
                             }))}
                         />

@@ -4,29 +4,25 @@ import { CHIP_H, CHIP_W, DECK_PAD, TYPE, pt } from "./geometry"
  * The Về đích question chip: a rectangle showing a question's value.
  * Shared by the console and the player deck so both stay identical.
  */
-export function QuestionChip({ value, tone = "gray", clickable, onClick, title, fixedWidth, live }: {
+export function QuestionChip({ value, tone = "gray", clickable, onClick, title, fixedWidth }: {
     value: string | number | null
     tone?: "purple" | "gray"
     clickable?: boolean
     onClick?: () => void
     title?: string
     fixedWidth?: boolean
-    /** The question is on stage right now — it breathes in the round's colour. */
-    live?: boolean
 }) {
     const toneClass = tone === "purple"
         ? "bg-primary text-primary-foreground ring-2 ring-(--warning)"
         : "bg-muted text-foreground ring-1 ring-border"
     const width = fixedWidth ? CHIP_W : "min-w-[7cqw] shrink-0"
-    let pulse = ""
-    if (live) pulse = " stage-pulse"
     return (
         <button
             type="button"
             onClick={clickable ? onClick : undefined}
             aria-disabled={clickable ? undefined : true}
             title={title}
-            className={`flex ${CHIP_H} ${width} items-center justify-center rounded-lg px-[1.4cqw] shadow-sm font-display leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${toneClass} ${clickable ? "cursor-pointer transition hover:brightness-95" : "cursor-default"}${pulse}`}
+            className={`flex ${CHIP_H} ${width} items-center justify-center rounded-lg px-[1.4cqw] shadow-sm font-display leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${toneClass} ${clickable ? "cursor-pointer transition hover:brightness-95" : "cursor-default"}`}
             style={DECK_PAD}
         >
             <span style={{ fontSize: pt(TYPE.score) }}>{value ?? ""}</span>
@@ -35,7 +31,7 @@ export function QuestionChip({ value, tone = "gray", clickable, onClick, title, 
 }
 
 export function QuestionChips({ chips, onSelect }: {
-    chips: Array<{ id: string; label: string; active: boolean; live?: boolean; clickable?: boolean; title?: string }>
+    chips: Array<{ id: string; label: string; active: boolean; clickable?: boolean; title?: string }>
     onSelect?: (id: string) => void
 }) {
     return (
@@ -53,7 +49,6 @@ export function QuestionChips({ chips, onSelect }: {
                         onClick={click}
                         title={chip.title}
                         fixedWidth
-                        live={chip.live ?? chip.active}
                     />
                 )
             })}

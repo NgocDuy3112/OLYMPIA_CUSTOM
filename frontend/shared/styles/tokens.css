@@ -83,7 +83,12 @@
 }
 
 .control-breathe {
-    animation: stage-pulse 2s ease-in-out infinite;
+    animation: control-breathe 2s ease-in-out infinite;
+}
+
+@keyframes control-breathe {
+    0%, 100% { box-shadow: 0 0 0 0 var(--glow-2), 0 0 12px 0 var(--glow-1); }
+    50% { box-shadow: 0 0 0 2px var(--glow-1), 0 0 26px 5px var(--glow-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {

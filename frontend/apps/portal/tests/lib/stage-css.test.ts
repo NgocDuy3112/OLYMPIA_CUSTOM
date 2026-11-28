@@ -41,14 +41,14 @@ describe("shared stage styles", () => {
     })
 
     it("the round-change sweep and the state effects are declared", () => {
-        for (const rule of [".stage-pulse", ".stage-flash-good", ".stage-flash-bad", ".stage-wash-in"]) {
+        for (const rule of [".stage-flash-good", ".stage-flash-bad", ".stage-wash-in"]) {
             expect(stageCss, rule).toContain(rule)
         }
     })
 
     it("motion is opt-out for users who ask for less", () => {
         const reduced = stageCss.slice(stageCss.indexOf("prefers-reduced-motion"))
-        for (const rule of [".stage-pulse", ".stage-wash-in", ".stage-wash"]) {
+        for (const rule of [".stage-wash-in", ".stage-wash"]) {
             expect(reduced, rule).toContain(rule)
         }
     })
