@@ -19,7 +19,7 @@ describe("KhoiDongRieng — S1, the oral run", () => {
             selectedPlayerId: null,
         })
 
-        expect(screen.queryByRole("button", { name: "Tính giờ" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Đếm giờ" })).toBeNull()
         expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Sai" })).toBeInTheDocument()
     })
@@ -34,7 +34,7 @@ describe("KhoiDongRieng — S1, the oral run", () => {
             selectedPlayerId: "u1",
         })
 
-        expect(screen.getByText("Tính giờ")).toBeInTheDocument()
+        expect(screen.getByText("Đếm giờ")).toBeInTheDocument()
         expectButtonsInOrder(["Đúng", "Sai", "Về sảnh"])
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(f.send).toHaveBeenCalledWith({ kind: "khoi-dong.recordOral", correct: true, spentS: 0, playerId: "u1" })
@@ -58,7 +58,7 @@ describe("KhoiDongRieng — S1, the oral run", () => {
         expect(screen.queryByText(/Lượt đã xong/)).toBeNull()
         expect(screen.queryByText(/Chưa chọn người chơi/)).toBeNull()
         expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
-        expect(screen.getByText("Tính giờ")).toBeInTheDocument()
+        expect(screen.getByText("Đếm giờ")).toBeInTheDocument()
     })
 
     const oralRun = {
@@ -116,7 +116,7 @@ describe("KhoiDongRieng — S1, the oral run", () => {
             baseCards: [{ id: "u1", name: "An", points: 10, ring: "selected" as const }],
         }, { ...oralRun, selectedPlayerId: "u1" })
 
-        await user.click(screen.getByRole("button", { name: "Tính giờ" }))
+        await user.click(screen.getByRole("button", { name: "Đếm giờ" }))
 
         expect(f.send).toHaveBeenCalledWith({ kind: "khoi-dong.startClock" })
     })
@@ -183,7 +183,7 @@ describe("KhoiDongChung — S2, the timed batch", () => {
         const f = facts({ stage: "phase2" }, { open: [q1] }, batch())
         const { rerender } = render(mod.render(f))
 
-        await user.click(screen.getByText("Bấm giờ", BUTTON))
+        await user.click(screen.getByText("Đếm giờ", BUTTON))
         expect(f.send).toHaveBeenCalledWith({ kind: "khoi-dong.startWindow" })
 
         rerender(mod.render(facts(
@@ -191,7 +191,7 @@ describe("KhoiDongChung — S2, the timed batch", () => {
             { open: [{ ...q1, deadlineAt: "2026-01-01T00:00:10.000Z" }] },
             batch({ windowOpen: true }),
         )))
-        expect(screen.queryByText("Bấm giờ", BUTTON)).toBeNull()
+        expect(screen.queryByText("Đếm giờ", BUTTON)).toBeNull()
     })
 
     it("marks the SELECTED card: Đúng/Sai send that player with the verdict", async () => {

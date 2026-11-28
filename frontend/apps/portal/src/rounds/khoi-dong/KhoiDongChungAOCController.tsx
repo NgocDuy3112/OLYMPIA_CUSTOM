@@ -2,6 +2,7 @@ import { ConsoleStage, QuestionCard, QuestionStepper, Rail, Timer } from "@/comp
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
 import type { KhoiDongConsole } from "@/lib/live"
 import type { ScreenCore } from "@/rounds/types"
+import { COPY } from "@shared/deck/copy"
 
 export type KhoiDongChungCtx = ScreenCore & {
     remaining: number | null
@@ -49,7 +50,7 @@ export function KhoiDongChungAOCController({ ctx }: { ctx: KhoiDongChungCtx }) {
             rail={<Rail cards={baseCards} onSelect={toggleSelect} onScoreClick={ctx.openRegrade} />}
             actions={[
                 {
-                    label: "Bấm giờ",
+                    label: COPY.startClock,
                     onClick: startWindow,
                 },
                 ...verdictActions({ canVerdict: gradeable().length > 0 && openNow !== null, onVerdict: judge }),

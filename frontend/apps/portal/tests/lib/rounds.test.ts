@@ -118,7 +118,7 @@ describe("endRoundPlanOf — what Kết thúc sends (one press ends the round)",
     })
 })
 
-describe("nextQuestionPlanOf — what Tính giờ sends (pick a NEW question)", () => {
+describe("nextQuestionPlanOf — what Đếm giờ sends (pick a NEW question)", () => {
     it("no open question → just open the clock", () => {
         expect(nextQuestionPlanOf("but-pha", input({ stage: "question" })))
             .toEqual([{ kind: "but-pha.openQuestion" }])

@@ -89,7 +89,7 @@ export function VeDichChungAOCController({ ctx }: { ctx: VeDichChungCtx }) {
             rail={<Rail cards={cards} onSelect={ctx.toggleSelect} onScoreClick={ctx.openRegrade} />}
             actions={[
                 {
-                    label: "Đếm giờ",
+                    label: COPY.startClock,
                     onClick: startClock,
                 },
                 {

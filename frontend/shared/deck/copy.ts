@@ -4,7 +4,7 @@ export const COPY = {
 
     backToLobby: "Về sảnh",
     endTurn: "Hết lượt",
-    startClock: "Tính giờ",
+    startClock: "Đếm giờ",
     judgeKeyword: "Đúng từ khoá",
 
     send: "Gửi",

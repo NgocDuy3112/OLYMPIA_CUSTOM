@@ -104,6 +104,10 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
             rail={<Rail cards={cards} onSelect={railSelect} onScoreClick={ctx.openRegrade} selectHint={armed} />}
             actions={[
                 {
+                    label: COPY.startClock,
+                    onClick: startClock,
+                },
+                {
                     label: COPY.powerStar,
                     onClick: stageStar,
                     content: starContent,
@@ -118,10 +122,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                     label: COPY.powerNone,
                     onClick: unstagePower,
                     empty: unstagePower === undefined,
-                },
-                {
-                    label: "Đếm giờ",
-                    onClick: startClock,
                 },
                 {
                     label: "Mở chuông",

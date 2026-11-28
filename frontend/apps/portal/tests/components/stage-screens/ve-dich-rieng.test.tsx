@@ -330,7 +330,7 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         expect(screen.queryByRole("button", { name: "Đếm giờ" })).toBeNull()
     })
 
-    it("Đếm giờ is live before the clock was ever started", () => {
+    it("Đếm giờ is live before the clock was ever started, and leads the strip", () => {
         renderRound(
             "ve-dich", { remaining: 0 },
             { open: [{ questionId: "q1", deadlineAt: null, question: null }] },
@@ -338,6 +338,9 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         )
 
         expect(screen.getByRole("button", { name: "Đếm giờ" })).toBeInTheDocument()
+        // One name, one place: the clock is the first thing the operator reaches.
+        const first = document.querySelector('button, [role="button"]')
+        expect(first?.textContent).toBe("Đếm giờ")
     })
 
     it("a played question stays on the strip but is no longer clickable", async () => {

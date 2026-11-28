@@ -20,8 +20,8 @@ describe("ButPha — S4", () => {
             { questionId: "q1", opened: true, clockStarted: false },
         )
 
-        expectButtonsInOrder(["Tính giờ", "Về sảnh"])
-        await user.click(screen.getByRole("button", { name: "Tính giờ" }))
+        expectButtonsInOrder(["Đếm giờ", "Về sảnh"])
+        await user.click(screen.getByRole("button", { name: "Đếm giờ" }))
         expect(f.send).toHaveBeenCalledWith({ kind: "but-pha.startClock" })
         await user.click(screen.getByRole("button", { name: "Về sảnh" }))
         expect(f.backToLobby).toHaveBeenCalledOnce()
