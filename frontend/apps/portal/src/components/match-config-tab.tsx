@@ -32,7 +32,7 @@ function useMatchDetail(tournamentId: string, matchId: string) {
 function useUpdateMatchConfig(tournamentId: string, matchId: string) {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: (body: { scheduledAt: string; discord: MatchDiscord }) =>
+        mutationFn: (body: { scheduledAt: string | null; discord: MatchDiscord }) =>
             api<MatchDetail>(`/portal/tournaments/${tournamentId}/matches/${matchId}`, {
                 method: "PATCH",
                 body: JSON.stringify(body),
@@ -105,16 +105,13 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
             setError(`ID Discord phải là 15-30 chữ số: ${bad.map((field) => field.label).join(", ")}.`)
             return
         }
-        if (!scheduled) {
-            setError("Hãy chọn ngày giờ diễn ra trận.")
-            return
-        }
         setError(null)
         setAnnounced(null)
 
+        // BACKLOG #24: an empty clock is a real answer, not a missing one — it clears the schedule.
         update.mutate({
             // The API stores UTC; the input speaks the operator's wall clock.
-            scheduledAt: new Date(scheduled).toISOString(),
+            scheduledAt: scheduled ? new Date(scheduled).toISOString() : null,
             discord: {
                 announcementChannelId: channels.announcementChannelId || null,
                 lobbyChannelId: channels.lobbyChannelId || null,
@@ -143,12 +140,14 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
                             <Input
                                 id="match-scheduled-at"
                                 type="datetime-local"
-                                required
                                 disabled={locked}
                                 value={scheduled}
                                 onChange={(event) => setScheduled(event.target.value)}
                             />
-                            <FieldDescription>Giờ địa phương của bạn; lưu dưới dạng UTC.</FieldDescription>
+                            <FieldDescription>
+                                Giờ địa phương của bạn; lưu dưới dạng UTC. Để trống nghĩa là trận
+                                chưa xếp lịch.
+                            </FieldDescription>
                         </Field>
 
                         {CHANNELS.map((field) => (

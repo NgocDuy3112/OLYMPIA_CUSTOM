@@ -123,7 +123,8 @@ export interface MyMatch {
     matchId: string
     label: string
     status: "UPCOMING" | "LIVE" | "FINISHED"
-    scheduledAt: string
+    // A match with no clock yet is a normal row (migration 0035), so this is nullable.
+    scheduledAt: string | null
     slug: string
     tournamentId: string
     tournamentName: string

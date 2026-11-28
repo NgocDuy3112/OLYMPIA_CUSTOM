@@ -173,9 +173,14 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         var tracked = await db.Matches.FirstAsync(m => m.Id == Guid.Parse(matchId));
         if (patch.StageId is not null) tracked.StageId = patch.StageId;
         if (patch.Label is not null) tracked.Label = patch.Label;
-        if (patch.ScheduledAt is not null)
-            tracked.ScheduledAt = DateTime.Parse(patch.ScheduledAt, null,
-                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
+        // A patch carrying `scheduledAt: null` clears the clock (BACKLOG #24). The `Has` flag, not
+        // the value, decides whether the patch owns the field.
+        if (patch.HasScheduledAt)
+            tracked.ScheduledAt = patch.ScheduledAt is { } scheduledAt
+                ? DateTime.Parse(scheduledAt, null,
+                    System.Globalization.DateTimeStyles.AdjustToUniversal
+                    | System.Globalization.DateTimeStyles.AssumeUniversal)
+                : null;
         if (patch.HasPlayers && patch.Players is not null)
             tracked.Players = JsonDefaults.Serialize(patch.Players);
         if (patch.HasRoundConfigs && patch.RoundConfigs is not null)

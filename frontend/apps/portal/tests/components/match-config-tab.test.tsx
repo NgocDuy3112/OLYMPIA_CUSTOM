@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { MatchConfigTab } from "@/components/match-config-tab"
@@ -185,5 +185,28 @@ describe("MatchConfigTab", () => {
 
         const input = (await screen.findByLabelText("Ngày giờ diễn ra trận")) as HTMLInputElement
         expect(input.value).toBe("")
+    })
+
+    it("clears the schedule when the clock is left empty (BACKLOG #24)", async () => {
+        const user = userEvent.setup()
+        const { fetchMock } = renderTab()
+
+        const clock = await screen.findByLabelText("Ngày giờ diễn ra trận")
+        fireEvent.change(clock, { target: { value: "" } })
+        await user.click(screen.getByRole("button", { name: "Lưu cấu hình" }))
+
+        await waitFor(() => {
+            const writes = fetchMock!.mock.calls.filter(
+                ([url, init]) => String(url) === PATH && (init as RequestInit | undefined)?.method === "PATCH"
+            )
+            expect(writes).toHaveLength(1)
+        })
+
+        const call = fetchMock!.mock.calls.find(
+            ([url, init]) => String(url) === PATH && (init as RequestInit | undefined)?.method === "PATCH"
+        )
+        const body = JSON.parse(String(call?.[1]?.body))
+        expect(body.scheduledAt).toBeNull()
+        expect(screen.queryByText(/Hãy chọn ngày giờ diễn ra trận/)).toBeNull()
     })
 })

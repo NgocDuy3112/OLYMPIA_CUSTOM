@@ -170,12 +170,17 @@ public static class MatchSchemas
         if (input.TryGetProperty("label", out _))
             label = Validate.RequiredString(input, "label", minLength: 1);
 
+        // A present `scheduledAt` of `null` clears the schedule (BACKLOG #24): the operator has to
+        // be able to unschedule a match. Only a non-null value goes through the date-time check.
         string? scheduledAt = null;
-        if (input.TryGetProperty("scheduledAt", out _))
+        if (input.TryGetProperty("scheduledAt", out var sa))
         {
-            scheduledAt = Validate.RequiredString(input, "scheduledAt");
-            if (!IsoDateTime.IsMatch(scheduledAt))
-                details.Add("/scheduledAt: Expected string with format 'date-time'");
+            if (sa.ValueKind != JsonValueKind.Null)
+            {
+                scheduledAt = Validate.RequiredString(input, "scheduledAt");
+                if (!IsoDateTime.IsMatch(scheduledAt))
+                    details.Add("/scheduledAt: Expected string with format 'date-time'");
+            }
         }
 
         List<Seat>? players = null;

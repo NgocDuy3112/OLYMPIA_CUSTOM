@@ -145,6 +145,71 @@ public class MatchDiscordConfigTests
         Assert.Null(input.ScheduledAt);
     }
 
+    // ---- BACKLOG #24: PATCH `scheduledAt: null` clears the schedule ----
+
+    [Fact]
+    public void Update_accepts_an_explicit_null_as_a_clear()
+    {
+        var patch = MatchSchemas.ParseUpdate(Body("""{ "scheduledAt": null }"""));
+
+        Assert.True(patch.HasScheduledAt);
+        Assert.Null(patch.ScheduledAt);
+    }
+
+    [Fact]
+    public void Update_does_not_own_the_clock_when_the_key_is_absent()
+    {
+        var patch = MatchSchemas.ParseUpdate(Body("""{ "label": "Tên mới" }"""));
+
+        Assert.False(patch.HasScheduledAt);
+    }
+
+    [Fact]
+    public void Update_still_validates_a_time_it_is_given()
+    {
+        var error = Assert.Throws<ApiException>(() => MatchSchemas.ParseUpdate(Body("""
+            { "scheduledAt": "" }
+            """)));
+
+        Assert.Contains("/scheduledAt", error.Message);
+    }
+
+    [DbFact]
+    public async Task An_upcoming_match_can_drop_its_clock()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.UPCOMING);
+        using var _ = harness;
+
+        var scheduled = MatchSchemas.ParseUpdate(Body("""{ "scheduledAt": "2026-12-01T12:30:00.000Z" }"""));
+        var withClock = await service.UpdateMatchAsync(tournamentId, matchId.ToString(), scheduled);
+        Assert.NotNull(withClock.ScheduledAt);
+
+        var cleared = MatchSchemas.ParseUpdate(Body("""{ "scheduledAt": null }"""));
+        var row = await service.UpdateMatchAsync(tournamentId, matchId.ToString(), cleared);
+
+        Assert.Null(row.ScheduledAt);
+        harness.Db.ChangeTracker.Clear();
+        var stored = await harness.Db.Matches.AsNoTracking().FirstAsync(m => m.Id == matchId);
+        Assert.Null(stored.ScheduledAt);
+    }
+
+    [DbFact]
+    public async Task A_patch_without_the_clock_leaves_it_alone()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.UPCOMING);
+        using var _ = harness;
+
+        var scheduled = MatchSchemas.ParseUpdate(Body("""{ "scheduledAt": "2026-12-01T12:30:00.000Z" }"""));
+        await service.UpdateMatchAsync(tournamentId, matchId.ToString(), scheduled);
+
+        var channelsOnly = MatchSchemas.ParseUpdate(Body("""
+            { "discord": { "lobbyChannelId": "444444444444444444" } }
+            """));
+        var row = await service.UpdateMatchAsync(tournamentId, matchId.ToString(), channelsOnly);
+
+        Assert.Equal(new DateTime(2026, 12, 1, 12, 30, 0, DateTimeKind.Utc), row.ScheduledAt);
+    }
+
     private static async Task<(McpToolHarness Harness, Guid MatchId, string TournamentId, MatchesService Service)>
         MatchWithStatusAsync(MatchStatus status)
     {
