@@ -234,6 +234,95 @@ describe("gameplay /settings — the password branch follows hasPassword", () =>
     })
 })
 
+describe("gameplay /settings — avatar upload", () => {
+    function imageFile(name = "me.png", type = "image/png"): File {
+        return new File([new Uint8Array([137, 80, 78, 71])], name, { type })
+    }
+
+    function hugeFile(): File {
+        const file = imageFile("huge.png")
+        Object.defineProperty(file, "size", { value: 3 * 1024 * 1024 })
+        return file
+    }
+
+    it("refuses the wrong file type in the browser and sends nothing", async () => {
+        const fetchMock = stubFetch({ [ME]: { body: playerMe } })
+        renderApp("/settings")
+
+        const picker = await screen.findByLabelText("Ảnh đại diện")
+        // The browser's own picker filters by `accept`; a drop or a bypassed picker
+        // does not, so the client-side check has to hold on its own.
+        await userEvent.upload(picker, new File(["hello"], "notes.txt", { type: "text/plain" }), {
+            applyAccept: false,
+        })
+
+        expect(screen.getByText(/phải là PNG, JPEG hoặc WebP/)).toBeTruthy()
+        expect(fetchMock.mock.calls.map(([input, init]) => `${init?.method ?? "GET"} ${String(input)}`)).toEqual([
+            "GET /api/auth/me",
+        ])
+    })
+
+    it("refuses a file over 2 MB before spending the round trip", async () => {
+        const fetchMock = stubFetch({ [ME]: { body: playerMe } })
+        renderApp("/settings")
+
+        await userEvent.upload(await screen.findByLabelText("Ảnh đại diện"), hugeFile())
+
+        expect(screen.getByText("Ảnh đại diện tối đa 2 MB.")).toBeTruthy()
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it("POSTs the file as multipart, invalidates ME_QUERY_KEY and says so", async () => {
+        const fetchMock = stubFetch({
+            [ME]: { body: playerMe },
+        })
+        const avatarUrl = "https://s3.example/aoc/avatars/u1/abc.png"
+        const { invalidate } = renderApp("/settings")
+
+        const picker = await screen.findByLabelText("Ảnh đại diện")
+        // The upload is the one request whose body is a FormData, not JSON.
+        fetchMock.mockImplementationOnce(async (_input: RequestInfo | URL, init?: RequestInit) => {
+            const form = init?.body as FormData
+            return {
+                ok: true,
+                status: 200,
+                statusText: "",
+                json: async () => ({ avatarUrl, size: form.get("file") instanceof File ? 4 : 0 }),
+            } as unknown as Response
+        })
+
+        await userEvent.upload(picker, imageFile())
+
+        const call = await waitFor(() => {
+            const found = fetchMock.mock.calls.find(
+                ([input, init]) => `${init?.method ?? "GET"} ${String(input)}` === "POST /api/auth/avatar"
+            )
+            expect(found).toBeTruthy()
+            return found!
+        })
+        const form = call[1]?.body as FormData
+        expect(form).toBeInstanceOf(FormData)
+        expect((form.get("file") as File).name).toBe("me.png")
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ME_QUERY_KEY })
+        expect((await screen.findByRole("status")).textContent).toBe("Đã cập nhật ảnh đại diện.")
+    })
+
+    it("shows the server's refusal beside the picker instead of swallowing it", async () => {
+        stubFetch({
+            [ME]: { body: playerMe },
+            "POST /api/auth/avatar": {
+                status: 400,
+                body: { statusCode: 400, error: "VALIDATION", message: "the avatar file is empty" },
+            },
+        })
+        renderApp("/settings")
+
+        await userEvent.upload(await screen.findByLabelText("Ảnh đại diện"), imageFile())
+
+        expect(await screen.findByText("the avatar file is empty")).toBeTruthy()
+    })
+})
+
 describe("the settings door", () => {
     it("sits in the lobby of a match that has not started", async () => {
         const M = "m1"

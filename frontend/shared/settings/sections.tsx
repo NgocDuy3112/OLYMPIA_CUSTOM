@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
-import { ApiError } from "@shared/lib/api"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { api, ApiError } from "@shared/lib/api"
+import { ME_QUERY_KEY } from "@shared/session"
 import { Badge } from "@shared/ui/badge"
 import { Button, buttonVariants } from "@shared/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@shared/ui/field"
@@ -12,6 +14,43 @@ import { useUpdateProfile } from "./use-update-profile"
 const DISPLAY_NAME_MAX = 100
 /** Mirrors `RosterRoutes.DiscordPattern` — the desk and this form accept one shape. */
 const DISCORD_PATTERN = /^[0-9]{15,30}$/
+
+/** Mirrors `MediaStorage.AvatarMaxBytes` and `AvatarService.Allowed` on the server. */
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024
+const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"] as const
+const AVATAR_ACCEPT = AVATAR_TYPES.join(",")
+
+/**
+ * `POST /api/auth/avatar` — multipart, one file, the session user only. `api()`
+ * already leaves the Content-Type to the browser for a `FormData` body and sends
+ * `credentials: "include"`, so no second fetch wrapper is needed here.
+ */
+function useUploadAvatar() {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: (file: File) => {
+            const form = new FormData()
+            form.append("file", file, file.name)
+            return api<{ avatarUrl: string }>("/api/auth/avatar", { method: "POST", body: form })
+        },
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY })
+        },
+    })
+}
+
+/**
+ * What the client can refuse before spending a 2 MB round trip. The server
+ * checks the same three things again — this is a courtesy, not the guard.
+ */
+function avatarRefusalOf(file: File): string | null {
+    if (!AVATAR_TYPES.includes(file.type as (typeof AVATAR_TYPES)[number])) {
+        return "Ảnh đại diện phải là PNG, JPEG hoặc WebP."
+    }
+    if (file.size > AVATAR_MAX_BYTES) return "Ảnh đại diện tối đa 2 MB."
+    if (file.size === 0) return "Tệp ảnh rỗng — chọn ảnh khác."
+    return null
+}
 
 function initialOf(name: string): string {
     const last = name.trim().split(/\s+/).at(-1) ?? ""
@@ -54,10 +93,25 @@ function Avatar({ me }: { me: SettingsMe }) {
 
 export function ProfileSection({ me }: { me: SettingsMe }) {
     const save = useUpdateProfile()
+    const avatar = useUploadAvatar()
     const [draft, setDraft] = useState({ base: me.displayName, value: me.displayName })
     // What we last saved, not a boolean: the refetch that follows a save is the
     // proof it landed, and the draft folds back onto it in the same render.
     const [savedName, setSavedName] = useState<string | null>(null)
+    const [avatarError, setAvatarError] = useState<string | null>(null)
+    const [avatarSaved, setAvatarSaved] = useState(false)
+
+    const onPickAvatar = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0]
+        // The same input must be able to send the same file twice (retry after a refusal).
+        event.target.value = ""
+        if (!file) return
+        setAvatarSaved(false)
+        const refusal = avatarRefusalOf(file)
+        setAvatarError(refusal)
+        if (refusal !== null) return
+        avatar.mutate(file, { onSuccess: () => setAvatarSaved(true) })
+    }
 
     if (draft.base !== me.displayName) setDraft({ base: me.displayName, value: me.displayName })
 
@@ -75,6 +129,7 @@ export function ProfileSection({ me }: { me: SettingsMe }) {
     }
     const serverError = errorTextOf(save.error, "Không lưu được tên hiển thị — thử lại.")
     const saved = savedName !== null && savedName === me.displayName
+    const avatarServerError = errorTextOf(avatar.error, "Không tải ảnh lên được — thử lại.")
 
     return (
         <form onSubmit={submit} aria-busy={save.isPending}>
@@ -86,9 +141,41 @@ export function ProfileSection({ me }: { me: SettingsMe }) {
                             {me.displayName}
                         </span>
                         <span className="font-sans text-sm text-muted-foreground">
-                            Ảnh đại diện đến từ tài khoản Google — tự tải ảnh lên sẽ có ở bản sau.
+                            PNG, JPEG hoặc WebP, tối đa 2 MB. Ảnh bạn tải lên được giữ nguyên kể cả
+                            khi đăng nhập Google lần sau.
                         </span>
                     </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                    <label
+                        htmlFor="settings-avatar"
+                        className="font-sans text-sm font-medium text-foreground"
+                    >
+                        Ảnh đại diện
+                    </label>
+                    <input
+                        id="settings-avatar"
+                        type="file"
+                        accept={AVATAR_ACCEPT}
+                        disabled={avatar.isPending}
+                        onChange={onPickAvatar}
+                        className="font-sans text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:py-1.5 file:font-sans file:text-sm file:font-medium file:text-foreground hover:file:bg-muted"
+                    />
+                    {avatar.isPending && (
+                        <span className="font-sans text-sm text-muted-foreground">
+                            Đang tải ảnh lên…
+                        </span>
+                    )}
+                    {avatarError !== null && <FieldError>{avatarError}</FieldError>}
+                    {avatarError === null && avatarServerError !== null && (
+                        <FieldError>{avatarServerError}</FieldError>
+                    )}
+                    {avatarSaved && (
+                        <span role="status" className="font-sans text-sm text-muted-foreground">
+                            Đã cập nhật ảnh đại diện.
+                        </span>
+                    )}
                 </div>
 
                 <Field>

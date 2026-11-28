@@ -74,6 +74,21 @@ public static class MediaStorage
 
     public static bool MediaStorageConfigured() => AppConfig.Instance.S3.Configured;
 
+    /// <summary>Can a Store call succeed right now? True in production with S3 configured, and
+    /// true under the test seam, which needs no bucket.</summary>
+    public static bool MediaStorageReady() => ObjectStore is not null || MediaStorageConfigured();
+
+    /// <summary>
+    /// Test seam for the object store: when set, every <c>Store*</c> call hands the composed key
+    /// and the bytes here instead of opening an S3 client. Production never sets it; it exists
+    /// so the upload routes can be exercised without a network hop (mirrors how the repo tests
+    /// the rest of the auth surface against a real DB but a fake transport).
+    /// </summary>
+    public static Func<MediaAttachment, string, Task<StoredMedia>>? ObjectStore { get; set; }
+
+    /// <summary>Avatar ceiling — 2 MB, the number the settings page also enforces client-side.</summary>
+    public const long AvatarMaxBytes = 2 * 1024 * 1024;
+
     public static string? Presign(string key, TimeSpan? lifetime = null)
     {
         var s3 = AppConfig.Instance.S3;
@@ -124,17 +139,34 @@ public static class MediaStorage
     }
 
     public static async Task<StoredMedia> StoreMediaAsync(MediaAttachment file)
+        => await PutAsync(file, $"media/{Guid.NewGuid()}/{SafeName(file.Filename)}");
+
+    /// <summary>
+    /// One avatar per user, written under a key that says whose it is: <c>avatars/{userId}/{guid}.{ext}</c>.
+    /// The original filename is deliberately dropped (no user text in the key) and the content
+    /// type is re-derived from the extension — a client that declares <c>text/html</c> next to a
+    /// <c>.png</c> name must not get an HTML object served off the bucket origin.
+    /// </summary>
+    public static Task<StoredMedia> StoreAvatarAsync(MediaAttachment file, Guid userId)
+    {
+        var extension = ExtensionOf(file.Filename);
+        var key = $"avatars/{userId}/{Guid.NewGuid():N}.{extension}";
+        return PutAsync(file with { ContentType = ContentTypeFor(file.Filename, null) }, key);
+    }
+
+    private static async Task<StoredMedia> PutAsync(MediaAttachment file, string key)
     {
         var type = KindFor(file.Filename, file.ContentType)
             ?? throw new InvalidOperationException(
                 $"\"{file.Filename}\" names no media type — expected an image/audio/video extension or MIME type");
+
+        if (ObjectStore is not null) return await ObjectStore(file, key);
 
         var s3 = AppConfig.Instance.S3;
         if (!s3.Configured)
             throw new InvalidOperationException(
                 "media storage is not configured (S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY)");
 
-        var key = $"media/{Guid.NewGuid()}/{SafeName(file.Filename)}";
         var request = new PutObjectRequest
         {
             BucketName = s3.Bucket,
