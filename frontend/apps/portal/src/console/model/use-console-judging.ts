@@ -27,6 +27,11 @@ interface JudgingScopeInput {
     openIds: readonly string[]
     answerRows: QuestionAnswerRow[]
     send: (action: LiveAction) => void
+    /**
+     * Seats this turn can grade. When given, a verdict press always lands on one
+     * of them, so a tick on a seat the engine ignores cannot swallow the press.
+     */
+    verdictSeats?: readonly string[]
 }
 
 export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
@@ -61,15 +66,26 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         return rows.find((r) => r.userId === userId)?.verdict ?? null
     }
 
+    const verdictTargets = (): string[] => {
+        const ticked = [...selectedIds]
+        const seats = input.verdictSeats
+        if (seats === undefined) {
+            if (ticked.length > 0) return ticked
+            if (target !== null) return [target]
+            return []
+        }
+        const gradeable = ticked.filter((id) => seats.includes(id))
+        if (gradeable.length > 0) return gradeable
+        // The rail may sit ticked on a seat with nothing to grade, or unticked: the
+        // press still grades the turn's subject instead of vanishing silently.
+        if (seats.length === 0) return []
+        return [seats[0]]
+    }
+
     const setVerdict = (correct: boolean) => {
         const qid = ids.judgingId ?? ids.resolvingId
         if (!qid) return
-        let targets: string[] = []
-        if (selectedIds.size > 0) {
-            targets = [...selectedIds]
-        } else {
-            if (target !== null) targets = [target]
-        }
+        const targets = verdictTargets()
         if (targets.length === 0) return
         setOverrides((o) => {
             const next = { ...o }

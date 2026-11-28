@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
+import { veDichVerdictSeatsOf } from "@/console/lib/judging"
 import type { LiveAction } from "@/lib/live-actions"
 import { COPY } from "@shared/deck/copy"
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board"
@@ -30,11 +31,12 @@ export function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengCtx }) {
     // "now" would leave the button dead — a clock running out pushes no view. A
     // question with no clock at all has nothing to wait for.
     const clockSpent = timerRemaining === null || timerRemaining <= 0
-    let needsVerdict = true
-    if (consoleVeDich?.answererId) needsVerdict = ctx.verdictOf(qid, consoleVeDich.answererId) === null
-    let buzzerMissing = false
-    if (consoleVeDich?.buzzerId) buzzerMissing = ctx.verdictOf(qid, consoleVeDich.buzzerId) === null
-    const turnOpen = needsVerdict || buzzerMissing
+    // The turn settles when every seat this round scores has a verdict — the
+    // answerer, plus whoever buzzed. Asking for a verdict the engine never reads
+    // (the answerer in an ASSIGN duel) keeps "Hết lượt" shut forever.
+    const seats = veDichVerdictSeatsOf(consoleVeDich).gradeable
+    const ungraded = seats.filter((id) => ctx.verdictOf(qid, id) === null)
+    const turnOpen = ungraded.length > 0
 
     const [assignArmed, setAssignArmed] = useState(false)
     const armed = assignArmed && caps.canStorePower

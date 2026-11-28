@@ -17,6 +17,7 @@ import { useConsolePlans } from "./model/use-console-plans"
 import { useConsoleAdjust } from "./model/use-console-adjust"
 import { navigatorStartPlan } from "./navigator-plan"
 import { railCardsOf } from "./lib/rail-cards"
+import { veDichVerdictSeatsOf } from "./lib/judging"
 import { lobbyViewOf } from "./lib/lobby-view"
 import { consoleFactsOf } from "./lib/facts"
 import { readinessOf } from "./lib/phase"
@@ -79,12 +80,20 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     const transition = useTransitionMatch(tournamentId)
     const [starting, setStarting] = useState(false)
     const [startError, setStartError] = useState<string | null>(null)
+
+    const consoleState = v?.console ?? null
+    let consoleGiaiMa: GiaiMaConsole | null = null
+    if (consoleState?.roundId === "giai-ma") consoleGiaiMa = consoleState.console
+    let consoleVeDich: VeDichConsole | null = null
+    if (consoleState?.roundId === "ve-dich") consoleVeDich = consoleState.console
+
     const judging = useConsoleJudging({
         roundId,
         questions,
         openIds: open.map((q) => q.questionId),
         answerRows: v?.projection.answers ?? [],
         send,
+        verdictSeats: veDichVerdictSeatsOf(consoleVeDich).gradeable,
     })
     const { rows, keywordRows, judgingId, resolvingId, keywordQuestionId, selectedIds, target } = judging
     const commits = useConsoleCommits({
@@ -98,12 +107,6 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         send,
         sendChain,
     })
-
-    const consoleState = v?.console ?? null
-    let consoleGiaiMa: GiaiMaConsole | null = null
-    if (consoleState?.roundId === "giai-ma") consoleGiaiMa = consoleState.console
-    let consoleVeDich: VeDichConsole | null = null
-    if (consoleState?.roundId === "ve-dich") consoleVeDich = consoleState.console
     let consoleKhoiDong: KhoiDongConsole | null = null
     if (consoleState?.roundId === "khoi-dong") consoleKhoiDong = consoleState.console
     let veDichPhase: 1 | 2 | null = null
