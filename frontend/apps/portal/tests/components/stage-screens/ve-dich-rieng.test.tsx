@@ -47,7 +47,9 @@ describe("VeDichRieng — the powers and the duel", () => {
         )
         await user.click(screen.getByRole("button", { name: "Chỉ định đối kháng" }))
         expect(f.send).not.toHaveBeenCalled()
-        expect(screen.getByText("chọn thẻ để chỉ định")).toBeInTheDocument()
+        // The screen no longer prints a "pick a card" hint: arming is visible on
+        // the rail itself, where the turn player's card leaves.
+        expect(screen.queryByText("chọn thẻ để chỉ định")).toBeNull()
     })
 
     it("the second click on a card names the player the question is handed to", async () => {

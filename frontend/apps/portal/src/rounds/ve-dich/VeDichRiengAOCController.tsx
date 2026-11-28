@@ -26,18 +26,7 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     const revealed = consoleVeDich?.revealed ?? false
     const qid = openNow ? openNow.questionId : ""
     const timerRemaining = timerRemainingOf(openNow, remaining)
-    // §7.4: the buzz window opens only once the question's clock has run out. The
-    // engine's capability says the window *can* open (a state); when the clock is
-    // spent is the countdown this screen already ticks. Waiting for the server to say
-    // "now" would leave the button dead — a clock running out pushes no view. A
-    // question with no clock at all has nothing to wait for.
     const clockSpent = timerRemaining === null || timerRemaining <= 0
-    // The engine is the only authority on whether the turn can be resolved, and its
-    // `canResolve` already waits for an oral window to close and for a duel race to
-    // settle. A recorded buzzer is the one extra hold: `ve-dich.resolve` carries its
-    // verdict, so an ungraded buzz would read as the rule's miss. The answerer never
-    // holds the turn — the engine treats a missing answerer verdict as "no answer",
-    // and demanding one keeps "Hết lượt" shut for a press the duel never reads.
     const buzzerId = consoleVeDich?.buzzerId ?? null
     const buzzerUngraded = buzzerId !== null && ctx.verdictOf(qid, buzzerId) === null
 
@@ -94,21 +83,13 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     let endTurn: (() => void) | undefined = undefined
     if (!buzzerUngraded && caps.canResolve) endTurn = () => ctx.hetLuot()
 
-    // Đúng/Sai are always visible and pressable now — the rail's tick decides
-    // WHO receives the verdict, not whether the buttons exist. canVerdict
-    // therefore only drives the hint below.
     let canVerdict = false
     if (openNow !== null) {
         if (ctx.selectedIds.size > 0 || ctx.target !== null) canVerdict = true
     }
     const judgeHint = openNow !== null && !canVerdict
 
-    // Mirror the chung screen: clicking a card must show which one is ticked.
-    // The console only lights a "selected" card while a question is being
-    // judged, and the rieng screen never is — so stamp the ring here. While
-    // ASSIGN is armed the click hands the question over instead of ticking.
-    // An armed ASSIGN cannot name the player whose turn it is — the engine
-    // rejects it (INVALID_TARGET), so that card leaves the rail while arming.
+
     let railCards = baseCards
     if (armed && turnPlayerId !== null) {
         railCards = baseCards.filter((card) => card.id !== turnPlayerId)
@@ -140,11 +121,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                     label: COPY.powerNone,
                     onClick: unstagePower,
                     empty: unstagePower === undefined,
-                },
-                {
-                    label: "chọn thẻ để chỉ định",
-                    muted: true,
-                    empty: !armed,
                 },
                 {
                     label: "Đếm giờ",
