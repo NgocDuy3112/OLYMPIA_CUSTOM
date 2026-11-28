@@ -4,7 +4,7 @@ import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
 import type { LiveAction } from "@/lib/live-actions"
 import { COPY } from "@shared/deck/copy"
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board"
-import { formatDurationMs, timerRemainingOf } from "@shared/lib/clock"
+import { timerRemainingOf } from "@shared/lib/clock"
 import { capsOf, type VeDichRiengCtx } from "./stage"
 
 export type { VeDichRiengCtx } from "./stage"
@@ -78,8 +78,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
             ctx.send({ kind: "ve-dich.pickBatch", playerId, questionIds: [] })
         }
     }
-    let buzzText = "—"
-    if (consoleVeDich?.buzzerMs != null) buzzText = formatDurationMs(consoleVeDich.buzzerMs)
     let endTurn: (() => void) | undefined = undefined
     if (!buzzerUngraded && caps.canResolve) endTurn = () => ctx.hetLuot()
 
@@ -129,11 +127,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                     label: "Mở chuông",
                     onClick: openBuzz,
                     title: openBuzzTitle,
-                },
-                {
-                    label: "Chuông",
-                    content: buzzText,
-                    muted: true,
                 },
                 ...verdictActions({
                     canVerdict,
