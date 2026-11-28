@@ -2,7 +2,9 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Http;
+using AOC.Api.Shared;
 using AOC.Infrastructure.Auth;
+using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
 using AOC.Infrastructure.Email;
@@ -11,7 +13,6 @@ namespace AOC.Api.Modules.Auth;
 
 public sealed class PasswordResetService(AOCDbContext db, IEmailService emailSender)
 {
-    private const int PasswordMin = 8;
     private const int MaxAttempts = 5;
     private const int CodeMinutes = 10;
 
@@ -65,8 +66,9 @@ public sealed class PasswordResetService(AOCDbContext db, IEmailService emailSen
     {
         var normalized = NormalizeEmail(email);
         if (!CodePattern.IsMatch(code)) throw InvalidCode();
-        if (newPassword.Length < PasswordMin)
-            throw ApiException.BadRequest($"Mật khẩu cần ít nhất {PasswordMin} ký tự.");
+        var min = PlayerProfileRules.PasswordMin(Surface.GAMEPLAY);
+        if (newPassword.Length < min)
+            throw ApiException.BadRequest($"Mật khẩu cần ít nhất {min} ký tự.");
 
         var now = DateTime.UtcNow;
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(
