@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
-import { veDichVerdictSeatsOf } from "@/console/lib/judging"
 import type { LiveAction } from "@/lib/live-actions"
 import { COPY } from "@shared/deck/copy"
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board"
@@ -33,12 +32,14 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     // "now" would leave the button dead — a clock running out pushes no view. A
     // question with no clock at all has nothing to wait for.
     const clockSpent = timerRemaining === null || timerRemaining <= 0
-    // The turn settles when every seat this round scores has a verdict — the
-    // answerer, plus whoever buzzed. Asking for a verdict the engine never reads
-    // (the answerer in an ASSIGN duel) keeps "Hết lượt" shut forever.
-    const seats = veDichVerdictSeatsOf(consoleVeDich).gradeable
-    const ungraded = seats.filter((id) => ctx.verdictOf(qid, id) === null)
-    const turnOpen = ungraded.length > 0
+    // The engine is the only authority on whether the turn can be resolved, and its
+    // `canResolve` already waits for an oral window to close and for a duel race to
+    // settle. A recorded buzzer is the one extra hold: `ve-dich.resolve` carries its
+    // verdict, so an ungraded buzz would read as the rule's miss. The answerer never
+    // holds the turn — the engine treats a missing answerer verdict as "no answer",
+    // and demanding one keeps "Hết lượt" shut for a press the duel never reads.
+    const buzzerId = consoleVeDich?.buzzerId ?? null
+    const buzzerUngraded = buzzerId !== null && ctx.verdictOf(qid, buzzerId) === null
 
     const [assignArmed, setAssignArmed] = useState(false)
     const armed = assignArmed && caps.canStorePower
@@ -91,7 +92,7 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     let buzzText = "—"
     if (consoleVeDich?.buzzerMs != null) buzzText = formatDurationMs(consoleVeDich.buzzerMs)
     let endTurn: (() => void) | undefined = undefined
-    if (!turnOpen && caps.canResolve) endTurn = () => ctx.hetLuot()
+    if (!buzzerUngraded && caps.canResolve) endTurn = () => ctx.hetLuot()
 
     // Đúng/Sai are always visible and pressable now — the rail's tick decides
     // WHO receives the verdict, not whether the buttons exist. canVerdict
