@@ -72,6 +72,7 @@ builder.Services.AddSingleton<AOC.Infrastructure.Audit.IAuditObserver>(
 builder.Services.AddScoped<AOC.Api.Modules.MatchCodes.ClaimAttemptLimiter>();
 
 builder.Services.AddScoped<AOC.Api.Modules.Auth.AuthService>();
+builder.Services.AddScoped<AOC.Api.Modules.Auth.PortalAccountService>();
 builder.Services.AddScoped<AOC.Api.Modules.Auth.GoogleAuthService>();
 builder.Services.AddScoped<AOC.Api.Modules.Admin.AdminService>();
 builder.Services.AddScoped<TournamentsService>();

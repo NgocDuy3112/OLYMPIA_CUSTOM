@@ -14,7 +14,7 @@ import { PortalShell } from "@/components/portal-shell"
 import { IconField } from "@shared/decors/icon-field"
 import { GlowWash } from "@shared/decors/glow-wash"
 import { ErrorBoundary } from "@shared/lib/error-boundary"
-import { ChangePasswordPage } from "@shared/results/ChangePasswordPage"
+import { PasswordPage } from "@/pages/PasswordPage"
 
 
 export default function App() {
@@ -61,7 +61,7 @@ export default function App() {
                 </RedirectIfSignedIn>
               }
             />
-            <Route path="/password" element={<ChangePasswordPage />} />
+            <Route path="/password" element={<PasswordPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

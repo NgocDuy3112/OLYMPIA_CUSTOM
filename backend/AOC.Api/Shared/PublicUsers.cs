@@ -11,5 +11,8 @@ public static class PublicUsers
         user.Role.ToString(),
         user.EmailVerified,
         user.TotpEnabledAt is not null,
-        user.AvatarUrl);
+        user.AvatarUrl,
+        user.Email,
+        user.PasswordHash is not null,
+        user.DiscordId);
 }

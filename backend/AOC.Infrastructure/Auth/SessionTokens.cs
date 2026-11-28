@@ -51,9 +51,7 @@ public sealed class SessionTokens
             IssuerSigningKey = new SymmetricSecurityKey(KeyBytes(secret)),
             ClockSkew = TimeSpan.FromMinutes(1)
         };
-        Handler.ValidateToken(token, parameters, out _);
-        var principal = Handler.ValidateToken(token, parameters, out _);
-        return principal;
+        return Handler.ValidateToken(token, parameters, out _);
     }
 
 

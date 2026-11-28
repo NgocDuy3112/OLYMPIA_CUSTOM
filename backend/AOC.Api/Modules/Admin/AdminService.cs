@@ -12,7 +12,7 @@ namespace AOC.Api.Modules.Admin;
 
 public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
 {
-    private const int MinPasswordLength = 12;
+    public const int MinPasswordLength = 12;
     private static readonly Regex UsernamePattern = new("^[a-zA-Z0-9._-]{3,50}$", RegexOptions.Compiled);
 
     public sealed record PublicOperator(

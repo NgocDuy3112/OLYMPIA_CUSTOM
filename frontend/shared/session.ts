@@ -1,22 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api, ApiError } from "@shared/lib/api"
+import { ME_QUERY_KEY, type Me } from "@shared/wire/me"
 
-export const ME_QUERY_KEY = ["me"] as const
-
-interface SessionUser {
-    id: string
-    username: string | null
-    displayName: string
-    role: "ADMIN" | "OPERATOR" | "PLAYER"
-    emailVerified: boolean
-    totpEnabled: boolean
-    avatarUrl: string | null
-}
+// The key is defined once in `@shared/wire/me` and re-exported here: the gameplay
+// app and the shared settings page import it from `@shared/session`.
+export { ME_QUERY_KEY }
+export type { Me }
 
 export function useMe() {
     return useQuery({
         queryKey: ME_QUERY_KEY,
-        queryFn: () => api<SessionUser>("/api/auth/me"),
+        queryFn: () => api<Me>("/api/auth/me"),
         retry: false,
         staleTime: 5 * 60_000,
     })
@@ -111,7 +105,10 @@ export function useResetPassword() {
 export function useChangePassword() {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: (input: { currentPassword: string; newPassword: string }) =>
+        // `currentPassword` is absent on the first-set path (invite accepted late, or a
+        // Google-only account): the route takes it as optional and skips the check when
+        // the account has no hash yet.
+        mutationFn: (input: { currentPassword?: string; newPassword: string }) =>
             api<{ ok: true; displayName: string }>("/api/auth/change-password", {
                 method: "POST",
                 body: JSON.stringify(input),

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.RateLimiting;
 using AOC.Api.Http;
 using AOC.Api.Shared;
+using AOC.Infrastructure.Auth;
 using AOC.Infrastructure.Configuration;
 
 namespace AOC.Api.Modules.Auth;
@@ -37,6 +38,31 @@ public static class AuthRoutes
             var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
             return Results.Json(PublicUsers.Of(user), JsonApi.Options);
         });
+
+        // The portal twin of POST /api/auth/change-password: a portal operator only holds a
+        // portal_session, so the gameplay route (RequireAuthAsync(GAMEPLAY)) can never serve them.
+        app.MapPost("/portal/auth/change-password", async (HttpContext http) =>
+        {
+            var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
+            var body = Validate.Object(await Validate.ReadJsonBodyAsync(http));
+            var currentPassword = Validate.OptionalString(body, "currentPassword", maxLength: 256);
+            var newPassword = Validate.RequiredString(body, "newPassword", maxLength: 256, minLength: 1);
+
+            var service = http.RequestServices.GetRequiredService<PortalAccountService>();
+            var changed = await service.ChangePasswordAsync(user, currentPassword, newPassword);
+
+            // Every older session dies with the bumped version; keep this one signed in on the
+            // portal surface only (the gameplay cookie, if any, is now stale by design).
+            var tokens = http.RequestServices.GetRequiredService<SessionTokens>();
+            Cookies.SetSession(http, Surface.PORTAL, tokens.SignSession(Surface.PORTAL,
+                new SessionTokenPayload(user.Id.ToString(), user.Role.ToString(), changed.TokenVersion)));
+
+            var audit = http.RequestServices.GetRequiredService<AOC.Infrastructure.Audit.AuditService>();
+            await audit.AuditAsync(http, AuditTarget.User(user.Id), "password_changed",
+                new { userId = user.Id, username = user.Username, surface = "portal" });
+
+            return Results.Json(new { ok = true, displayName = changed.DisplayName }, JsonApi.Options);
+        }).RequireRateLimiting("strict10").DisableAntiforgery();
 
         app.MapPost("/portal/auth/logout", (HttpContext http) =>
         {

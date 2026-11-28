@@ -7,5 +7,8 @@ public sealed record PublicUser(
     string Role,
     bool EmailVerified,
     bool TotpEnabled,
-    string? AvatarUrl
+    string? AvatarUrl,
+    string? Email,
+    bool HasPassword,
+    string? DiscordId
 );
