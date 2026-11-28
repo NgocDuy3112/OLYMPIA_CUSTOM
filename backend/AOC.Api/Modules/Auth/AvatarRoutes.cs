@@ -1,5 +1,5 @@
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.RateLimiting;
 using AOC.Api.Http;
 using AOC.Api.Shared;
 using AOC.Infrastructure.Audit;
@@ -9,15 +9,15 @@ using AOC.Infrastructure.Media;
 namespace AOC.Api.Modules.Auth;
 
 /// <summary>
-/// POST /api/auth/avatar — multipart upload of the player's own avatar. The player is always the
-/// session user (no id in the URL or the body), the file is validated and stored by
-/// <see cref="AvatarService"/>, and the audit event is the same <c>player_updated</c> the profile
-/// route writes, distinguished by <c>details.source = "self"</c> (design-review J5/J6).
+/// `/api/auth/avatar` — the player's own avatar, and only their own: no id travels in the URL or
+/// the body, the session decides. POST replaces (multipart, ≤ 2 MB, PNG/JPEG/WebP), DELETE clears
+/// and is idempotent. Both audit the same <c>player_updated</c> the profile route writes,
+/// distinguished by <c>details.source = "self"</c> (design-review J5/J6).
 /// </summary>
 public static class AvatarRoutes
 {
     /// <summary>Room for the multipart boundaries and part headers on top of the 2 MB file.</summary>
-    private const long FormOverheadBytes = 64 * 1024;
+    private const long FormOverheadBytes = RequestLimits.FormOverheadBytes;
 
     public static IEndpointRouteBuilder MapAvatarRoutes(this IEndpointRouteBuilder app)
     {
@@ -27,7 +27,7 @@ public static class AvatarRoutes
 
             // Refuse a body that cannot fit before reading it, then let the feature cap the read.
             AssertBodyFits((long?)http.Request.ContentLength);
-            SetBodyLimit(http, MediaStorage.AvatarMaxBytes + FormOverheadBytes);
+            RequestLimits.SetBodyLimit(http, MediaStorage.AvatarMaxBytes + FormOverheadBytes);
 
             if (!http.Request.HasFormContentType)
                 throw new ApiException(400, "VALIDATION", "the upload must be a multipart file");
@@ -47,14 +47,31 @@ public static class AvatarRoutes
             var url = await avatars.ReplaceAsync(
                 user.Id, new MediaAttachment(upload.FileName, upload.ContentType, content));
 
-            var audit = http.RequestServices.GetRequiredService<AuditService>();
-            await audit.AuditAsync(http, AuditTarget.User(user.Id), "player_updated",
-                new PlayerUpdatedAudit(user.Id, user.DisplayName, "self", ["avatarUrl"]));
+            await AuditAsync(http, user.Id, user.DisplayName);
 
             return Results.Json(new { avatarUrl = url }, JsonApi.Options);
         }).RequireRateLimiting("strict10");
 
+        app.MapDelete("/api/auth/avatar", async (HttpContext http) =>
+        {
+            var user = await http.RequireAuthAsync(Surface.GAMEPLAY);
+
+            var avatars = ActivatorUtilities.CreateInstance<AvatarService>(http.RequestServices);
+            await avatars.ClearAsync(user.Id);
+
+            await AuditAsync(http, user.Id, user.DisplayName);
+
+            return Results.Json(new { avatarUrl = (string?)null }, JsonApi.Options);
+        }).RequireRateLimiting("strict10");
+
         return app;
+    }
+
+    private static async Task AuditAsync(HttpContext http, Guid userId, string displayName)
+    {
+        var audit = http.RequestServices.GetRequiredService<AuditService>();
+        await audit.AuditAsync(http, AuditTarget.User(userId), "player_updated",
+            new PlayerUpdatedAudit(userId, displayName, "self", ["avatarUrl"]));
     }
 
     private static void AssertBodyFits(long? contentLength)
@@ -62,12 +79,6 @@ public static class AvatarRoutes
         if (contentLength is not { } length) return;
         if (length > MediaStorage.AvatarMaxBytes + FormOverheadBytes)
             throw new ApiException(413, "PAYLOAD_TOO_LARGE", "the avatar may be at most 2 MB");
-    }
-
-    private static void SetBodyLimit(HttpContext http, long bytes)
-    {
-        var feature = http.Features.Get<IHttpMaxRequestBodySizeFeature>();
-        if (feature is { IsReadOnly: false }) feature.MaxRequestBodySize = bytes;
     }
 
     /// <summary>Same action name as the Players desk, distinguished by <c>source</c>.</summary>

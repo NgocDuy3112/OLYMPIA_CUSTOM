@@ -580,13 +580,14 @@ public static class VeDichTurn
 
         if (open.Window.Mode == AnswerMode.Oral && state.Phase == 2)
             throw Err("ALREADY_OPEN", "the question is still open");
-        // An ASSIGN duel in flight is settled by locking the buzz window alone —
-        // "hết lượt" must not hand out the nobody-buzzed −50/−50 before the race has
-        // opened or while the two players are still racing.
+        // An ASSIGN duel settles itself: either somebody buzzes (then the buzzer is graded) or
+        // the question clock runs out (then it is the nobody-buzzed row). There is no lock action
+        // to end a race early, so "hết lượt" must not hand out the nobody-buzzed −50/−50 before
+        // the race has opened or while the two players are still racing.
         var pairRaceSettled = open.Window.HasStarted && !open.Window.IsOpen(nowIso);
         if (partner is not null && open.Window.Buzzer is null && !pairRaceSettled)
             throw Err("RACE_IN_PROGRESS",
-                "the assigned duel is not settled — wait for the race or lock the buzz window");
+                "the assigned duel is not settled — wait for a buzz or for the question clock to run out");
 
         if (partner is not null)
         {

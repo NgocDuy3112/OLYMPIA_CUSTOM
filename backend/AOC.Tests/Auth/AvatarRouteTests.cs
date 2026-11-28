@@ -37,15 +37,22 @@ public class AvatarRouteTests : IDisposable
 
     private string? storedKey;
     private string? storedContentType;
+    private readonly List<string> deleted = [];
+    private bool deleteThrows;
 
     public AvatarRouteTests()
     {
-        // Test seam, not production: no bucket, no network — the PUT is captured instead.
+        // Test seam, not production: no bucket, no network — the PUT/DELETE are captured instead.
         MediaStorage.ObjectStore = (file, key) =>
         {
             storedKey = key;
             storedContentType = file.ContentType;
             return Task.FromResult(new StoredMedia(UploadedUrl, MediaKind.image));
+        };
+        MediaStorage.ObjectDelete = key =>
+        {
+            deleted.Add(key);
+            return deleteThrows ? throw new InvalidOperationException("bucket said no") : Task.CompletedTask;
         };
     }
 
@@ -73,11 +80,12 @@ public class AvatarRouteTests : IDisposable
 
     private async Task<Seeded> SeedAsync() => new(BuildApp(), await CreatePlayerAsync());
 
-    private static RouteEndpoint EndpointOf(WebApplication app)
+    private static RouteEndpoint EndpointOf(WebApplication app, string method = "POST")
         => ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
-            .Single(endpoint => endpoint.RoutePattern.RawText == Pattern);
+            .Where(endpoint => endpoint.RoutePattern.RawText == Pattern)
+            .Single(endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Contains(method));
 
     private static byte[] Multipart(string filename, string contentType, byte[] content, bool withFile = true)
     {
@@ -105,10 +113,10 @@ public class AvatarRouteTests : IDisposable
     }
 
     private static DefaultHttpContext ContextFor(Seeded seeded, byte[] body, bool signedIn = true,
-        int? tokenVersion = null, string? contentType = null)
+        int? tokenVersion = null, string? contentType = null, string method = "POST")
     {
         var http = new DefaultHttpContext { RequestServices = seeded.App.Services };
-        http.Request.Method = "POST";
+        http.Request.Method = method;
         http.Request.Path = Pattern;
         http.Request.ContentType = contentType ?? $"multipart/form-data; boundary={Boundary}";
         http.Request.ContentLength = body.Length;
@@ -125,10 +133,11 @@ public class AvatarRouteTests : IDisposable
     }
 
     private static async Task<(int Status, JsonElement Body)> SendAsync(
-        Seeded seeded, byte[] body, bool signedIn = true, int? tokenVersion = null)
+        Seeded seeded, byte[] body, bool signedIn = true, int? tokenVersion = null,
+        string method = "POST")
     {
-        var http = ContextFor(seeded, body, signedIn, tokenVersion);
-        await EndpointOf(seeded.App).RequestDelegate!(http);
+        var http = ContextFor(seeded, body, signedIn, tokenVersion, contentType: null, method: method);
+        await EndpointOf(seeded.App, method).RequestDelegate!(http);
         http.Response.Body.Position = 0;
         using var document = await JsonDocument.ParseAsync(http.Response.Body);
         return (http.Response.StatusCode, document.RootElement.Clone());
@@ -277,6 +286,145 @@ public class AvatarRouteTests : IDisposable
         }
     }
 
+    [DbFact]
+    public async Task Upload_records_the_object_key_so_a_later_change_can_delete_it()
+    {
+        var seeded = await SeedAsync();
+        try
+        {
+            await SendAsync(seeded, Multipart("me.png", "image/png", Png));
+
+            var stored = await ReloadAsync(seeded.Player.Id);
+            Assert.NotNull(stored.AvatarKey);
+            Assert.Equal(storedKey, stored.AvatarKey);
+            Assert.StartsWith($"avatars/{seeded.Player.Id}/", stored.AvatarKey);
+        }
+        finally
+        {
+            await seeded.App.DisposeAsync();
+        }
+    }
+
+    [DbFact]
+    public async Task A_second_upload_deletes_the_previous_object()
+    {
+        var seeded = await SeedAsync();
+        try
+        {
+            await SendAsync(seeded, Multipart("me.png", "image/png", Png));
+            var firstKey = storedKey;
+
+            await SendAsync(seeded, Multipart("me.webp", "image/webp", Png));
+
+            Assert.NotNull(firstKey);
+            Assert.NotEqual(firstKey, storedKey);
+            Assert.Equal([firstKey!], deleted);
+            Assert.Equal(storedKey, (await ReloadAsync(seeded.Player.Id)).AvatarKey);
+        }
+        finally
+        {
+            await seeded.App.DisposeAsync();
+        }
+    }
+
+    [DbFact]
+    public async Task A_failing_bucket_delete_never_fails_the_upload()
+    {
+        var seeded = await SeedAsync();
+        try
+        {
+            await SendAsync(seeded, Multipart("me.png", "image/png", Png));
+            deleteThrows = true;
+
+            var (status, body) = await SendAsync(seeded, Multipart("me2.png", "image/png", Png));
+
+            Assert.Equal(200, status);
+            Assert.Equal(UploadedUrl, body.GetProperty("avatarUrl").GetString());
+            var stored = await ReloadAsync(seeded.Player.Id);
+            Assert.Equal(storedKey, stored.AvatarKey);
+            Assert.Single(deleted);
+        }
+        finally
+        {
+            await seeded.App.DisposeAsync();
+        }
+    }
+
+    [DbFact]
+    public async Task Delete_clears_the_row_removes_the_object_and_audits_self()
+    {
+        var seeded = await SeedAsync();
+        try
+        {
+            await SendAsync(seeded, Multipart("me.png", "image/png", Png));
+            var key = storedKey;
+            Assert.NotNull(key);
+
+            var (status, body) = await SendAsync(seeded, [], method: "DELETE");
+
+            Assert.Equal(200, status);
+            Assert.Equal(JsonValueKind.Null, body.GetProperty("avatarUrl").ValueKind);
+
+            var stored = await ReloadAsync(seeded.Player.Id);
+            Assert.Null(stored.AvatarUrl);
+            Assert.Null(stored.AvatarKey);
+            Assert.Equal([key!], deleted);
+
+            db.ChangeTracker.Clear();
+            var events = await db.AuditEvents.AsNoTracking()
+                .Where(e => e.TargetId == seeded.Player.Id && e.Action == "player_updated")
+                .ToListAsync();
+            var last = events.OrderBy(e => e.CreatedAt).Last();
+            Assert.Equal("self", last.Details!.Value.GetProperty("source").GetString());
+            Assert.Contains("avatarUrl", last.Details.Value.GetProperty("fields")
+                .EnumerateArray().Select(field => field.GetString()));
+        }
+        finally
+        {
+            await seeded.App.DisposeAsync();
+        }
+    }
+
+    [DbFact]
+    public async Task Delete_is_idempotent()
+    {
+        var seeded = await SeedAsync();
+        try
+        {
+            var first = await SendAsync(seeded, [], method: "DELETE");
+            var second = await SendAsync(seeded, [], method: "DELETE");
+
+            Assert.Equal(200, first.Status);
+            Assert.Equal(200, second.Status);
+            Assert.Empty(deleted);
+
+            var stored = await ReloadAsync(seeded.Player.Id);
+            Assert.Null(stored.AvatarUrl);
+            Assert.Null(stored.AvatarKey);
+        }
+        finally
+        {
+            await seeded.App.DisposeAsync();
+        }
+    }
+
+    [DbFact]
+    public async Task Delete_requires_a_gameplay_session()
+    {
+        var seeded = await SeedAsync();
+        try
+        {
+            var anonymous = await Assert.ThrowsAsync<ApiException>(() =>
+                SendAsync(seeded, [], signedIn: false, method: "DELETE"));
+            Assert.Equal(401, anonymous.Status);
+            Assert.Empty(deleted);
+        }
+        finally
+        {
+            await seeded.App.DisposeAsync();
+        }
+    }
+
     private WebApplication BuildApp()
     {
         var builder = WebApplication.CreateBuilder();
@@ -292,6 +440,7 @@ public class AvatarRouteTests : IDisposable
     public void Dispose()
     {
         MediaStorage.ObjectStore = null;
+        MediaStorage.ObjectDelete = null;
         if (created.Count > 0)
         {
             db.ChangeTracker.Clear();

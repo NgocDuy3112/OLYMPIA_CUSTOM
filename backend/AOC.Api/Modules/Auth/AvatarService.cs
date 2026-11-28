@@ -12,7 +12,7 @@ namespace AOC.Api.Modules.Auth;
 /// writes on a first sign-in. Uploading sets a non-null avatar, which is exactly the value the
 /// Google sync fills only when it is empty — so a self-chosen avatar survives the next sign-in.
 /// </summary>
-public sealed class AvatarService(AOCDbContext db)
+public sealed class AvatarService(AOCDbContext db, ILogger<AvatarService> logger)
 {
     /// <summary>
     /// What a browser may hand us, keyed by extension. No SVG: an SVG opened straight from the
@@ -60,10 +60,51 @@ public sealed class AvatarService(AOCDbContext db)
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId)
             ?? throw ApiException.NotFound("Account not found");
+        var previousKey = user.AvatarKey;
         user.AvatarUrl = stored.Url;
+        user.AvatarKey = stored.Key;
         user.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
 
+        // Delete AFTER the row is committed: if the bucket call fails the row is still consistent
+        // and the orphan is only garbage, never a broken avatar.
+        if (previousKey is not null && previousKey != stored.Key)
+            await DeleteQuietlyAsync(previousKey);
+
         return stored.Url;
+    }
+
+    /// <summary>
+    /// Clears the player's own avatar. Idempotent: clearing an already-empty avatar is a 200, not
+    /// an error, and the bucket object is only touched when the row still names one we wrote.
+    /// </summary>
+    public async Task ClearAsync(Guid userId)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw ApiException.NotFound("Account not found");
+
+        var key = user.AvatarKey;
+        user.AvatarUrl = null;
+        user.AvatarKey = null;
+        user.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        if (key is not null) await DeleteQuietlyAsync(key);
+    }
+
+    /// <summary>
+    /// Best-effort bucket delete, run after the row is already committed: a bucket hiccup leaves
+    /// one orphan object, never a failed request or a row that disagrees with the outside world.
+    /// </summary>
+    private async Task DeleteQuietlyAsync(string key)
+    {
+        try
+        {
+            await MediaStorage.DeleteObjectAsync(key);
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(error, "avatar object {Key} could not be deleted", key);
+        }
     }
 }

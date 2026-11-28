@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http.Features;
 using AOC.Api.Http;
 using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Media;
@@ -12,7 +11,7 @@ public static partial class QuestionRoutes
         app.MapPost("/portal/questions/media", async (HttpContext http) =>
         {
             await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
-            SetBodyLimit(http, ExcelImport.MediaMaxBytes);
+            RequestLimits.SetBodyLimit(http, ExcelImport.MediaMaxBytes);
 
             if (!http.Request.HasFormContentType)
                 throw new QuestionError(QuestionErrorCode.VALIDATION, "the upload must be a multipart file");
@@ -45,7 +44,7 @@ public static partial class QuestionRoutes
             async (HttpContext http) =>
         {
             var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
-            SetBodyLimit(http, ExcelImport.MediaMaxBytes);
+            RequestLimits.SetBodyLimit(http, ExcelImport.MediaMaxBytes);
             var tournamentId = Validate.RouteUuid(http, "tournamentId");
             var matchId = Validate.RouteUuid(http, "matchId");
 
@@ -65,11 +64,5 @@ public static partial class QuestionRoutes
         });
 
         return app;
-    }
-
-    private static void SetBodyLimit(HttpContext http, long bytes)
-    {
-        var feature = http.Features.Get<IHttpMaxRequestBodySizeFeature>();
-        if (feature is { IsReadOnly: false }) feature.MaxRequestBodySize = bytes;
     }
 }

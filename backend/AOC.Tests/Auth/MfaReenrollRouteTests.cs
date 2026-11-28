@@ -78,7 +78,8 @@ public class MfaReenrollRouteTests : IDisposable
         builder.Services.AddSingleton(new SessionTokens());
         builder.Services.AddSingleton(sp => new AuditService(db, NullLogger<AuditService>.Instance, []));
         builder.Services.AddSingleton(new PortalAccountService(db));
-        builder.Services.AddSingleton(sp => new AuthService(db, sp.GetRequiredService<SessionTokens>()));
+        builder.Services.AddSingleton(sp => new AuthService(
+            db, sp.GetRequiredService<SessionTokens>(), sp.GetRequiredService<AuditService>()));
 
         var app = builder.Build();
         app.MapAuthRoutes();

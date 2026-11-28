@@ -20,15 +20,15 @@ namespace AOC.Tests.Auth;
 
 /// <summary>
 /// C1 (design-review Q1/P7): the invite model replaced "the desk hands you a password and you
-/// must change it". The flag is gone from every guard, so no route may answer
-/// <c>PASSWORD_CHANGE_REQUIRED</c> any more — the column survives only until the migration.
+/// must change it". The flag is gone from every guard, and migration 0035 drops the column — no
+/// route may answer <c>PASSWORD_CHANGE_REQUIRED</c> any more.
 /// </summary>
 public class GuardsTests : IDisposable
 {
     private readonly AOCDbContext db = AuthTestDb.OpenDb();
     private readonly List<Guid> created = [];
 
-    private async Task<UserEntity> CreateUserAsync(bool mustChangePassword)
+    private async Task<UserEntity> CreateUserAsync()
     {
         await AuthTestDb.EnsureSchemaAsync();
         var suffix = Guid.NewGuid().ToString("N")[..8];
@@ -40,7 +40,6 @@ public class GuardsTests : IDisposable
             Username = $"guards-{suffix}",
             Email = $"guards-{suffix}@example.com",
             DisplayName = "Guards",
-            MustChangePassword = mustChangePassword,
             TokenVersion = 1,
             CreatedAt = now,
             UpdatedAt = now
@@ -57,6 +56,7 @@ public class GuardsTests : IDisposable
         builder.Services.AddSingleton(db);
         builder.Services.AddSingleton(new SessionTokens());
         builder.Services.AddSingleton(sp => new AuditService(db, NullLogger<AuditService>.Instance, []));
+        builder.Services.AddSingleton(new PlayerProfileService(db));
 
         var app = builder.Build();
         app.MapPlayerProfileRoutes();
@@ -83,24 +83,22 @@ public class GuardsTests : IDisposable
     }
 
     [DbFact]
-    public async Task The_dead_forced_change_flag_no_longer_blocks_a_guarded_route()
+    public async Task A_guarded_route_answers_normally_without_the_forced_change_flag()
     {
-        var stale = await CreateUserAsync(mustChangePassword: true);
+        var player = await CreateUserAsync();
         var app = BuildApp();
         try
         {
-            // Before C1 this answered 409 PASSWORD_CHANGE_REQUIRED and the client bounced to
-            // /password. The column still exists, so the row is exactly what an old account
-            // looks like — and it must simply work now.
-            var http = ContextFor(app, stale, """{"displayName":"Không còn bị chặn"}""");
+            // Before C1 this could answer 409 PASSWORD_CHANGE_REQUIRED and the client bounced to
+            // /password. The flag and its column are gone, so the route simply works.
+            var http = ContextFor(app, player, """{"displayName":"Không còn bị chặn"}""");
             await EndpointOf(app, "/api/auth/profile").RequestDelegate!(http);
 
             Assert.Equal(200, http.Response.StatusCode);
 
             db.ChangeTracker.Clear();
-            var stored = await db.Users.AsNoTracking().SingleAsync(u => u.Id == stale.Id);
+            var stored = await db.Users.AsNoTracking().SingleAsync(u => u.Id == player.Id);
             Assert.Equal("Không còn bị chặn", stored.DisplayName);
-            Assert.True(stored.MustChangePassword);
         }
         finally
         {

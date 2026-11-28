@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using AOC.Api.Http;
+using AOC.Infrastructure.Audit;
 using AOC.Api.Modules.Auth;
 using AOC.Infrastructure.Auth;
 using AOC.Infrastructure.Configuration;
@@ -12,6 +15,13 @@ namespace AOC.Tests.Auth;
 public class MfaMessageTests
 {
     private static readonly SessionTokens Tokens = new();
+
+    /// <summary>No request context is needed: the audit reads the IP/UA off it, and the tests that
+    /// care about the event assert on the persisted row instead.</summary>
+    private static readonly HttpContext Http = new DefaultHttpContext();
+
+    private static AuditService AuditFor(AOCDbContext db)
+        => new(db, NullLogger<AuditService>.Instance, []);
 
     private static async Task<(UserEntity User, string? Password)> CreateUserAsync(
         AOCDbContext db, bool withPassword = true, bool disabled = false,
@@ -84,10 +94,10 @@ public class MfaMessageTests
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var db = AuthTestDb.OpenDb();
-        var auth = new AuthService(db, Tokens);
+        var auth = new AuthService(db, Tokens, AuditFor(db));
 
         var ex = await CaptureAsync(() =>
-            auth.StartLoginAsync(Surface.PORTAL, $"ghost-{Guid.NewGuid():N}", "whatever"));
+            auth.StartLoginAsync(Surface.PORTAL, Http, $"ghost-{Guid.NewGuid():N}", "whatever"));
 
         Assert.Equal(401, ex.Status);
         Assert.Equal("Invalid username or password", ex.Message);
@@ -101,9 +111,9 @@ public class MfaMessageTests
         var (user, password) = await CreateUserAsync(db);
         try
         {
-            var auth = new AuthService(db, Tokens);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
             var ex = await CaptureAsync(() =>
-                auth.StartLoginAsync(Surface.PORTAL, user.Username, "definitely-wrong"));
+                auth.StartLoginAsync(Surface.PORTAL, Http, user.Username, "definitely-wrong"));
             _ = password;
 
             Assert.Equal(401, ex.Status);
@@ -123,9 +133,9 @@ public class MfaMessageTests
         var (user, _) = await CreateUserAsync(db, withPassword: false);
         try
         {
-            var auth = new AuthService(db, Tokens);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
             var ex = await CaptureAsync(() =>
-                auth.StartLoginAsync(Surface.PORTAL, user.Username, "anything"));
+                auth.StartLoginAsync(Surface.PORTAL, Http, user.Username, "anything"));
 
             Assert.Equal(401, ex.Status);
             Assert.Equal("Invalid username or password", ex.Message);
@@ -144,9 +154,9 @@ public class MfaMessageTests
         var (user, password) = await CreateUserAsync(db, disabled: true);
         try
         {
-            var auth = new AuthService(db, Tokens);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
             var ex = await CaptureAsync(() =>
-                auth.StartLoginAsync(Surface.PORTAL, user.Username, password!));
+                auth.StartLoginAsync(Surface.PORTAL, Http, user.Username, password!));
 
             Assert.Equal(403, ex.Status);
             Assert.Equal("Account disabled", ex.Message);
@@ -165,8 +175,8 @@ public class MfaMessageTests
         var (user, password) = await CreateUserAsync(db, totpEnabled: false);
         try
         {
-            var auth = new AuthService(db, Tokens);
-            var result = await auth.StartLoginAsync(Surface.PORTAL, user.Username, password!);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
+            var result = await auth.StartLoginAsync(Surface.PORTAL, Http, user.Username, password!);
 
             Assert.Equal("enroll", result.State);
             Assert.False(string.IsNullOrEmpty(result.PendingToken));
@@ -189,8 +199,8 @@ public class MfaMessageTests
         var (user, password) = await CreateUserAsync(db, totpEnabled: true);
         try
         {
-            var auth = new AuthService(db, Tokens);
-            var result = await auth.StartLoginAsync(Surface.PORTAL, user.Username, password!);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
+            var result = await auth.StartLoginAsync(Surface.PORTAL, Http, user.Username, password!);
 
             Assert.Equal("mfa", result.State);
             Assert.False(string.IsNullOrEmpty(result.PendingToken));
@@ -208,10 +218,10 @@ public class MfaMessageTests
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var db = AuthTestDb.OpenDb();
-        var auth = new AuthService(db, Tokens);
+        var auth = new AuthService(db, Tokens, AuditFor(db));
 
         var ex = await CaptureAsync(() =>
-            auth.FinishMfaAsync(Surface.PORTAL, "not-a-token", "123456"));
+            auth.FinishMfaAsync(Surface.PORTAL, Http, "not-a-token", "123456"));
 
         Assert.Equal(401, ex.Status);
         Assert.Equal("Login session expired, start again", ex.Message);
@@ -222,12 +232,12 @@ public class MfaMessageTests
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var db = AuthTestDb.OpenDb();
-        var auth = new AuthService(db, Tokens);
+        var auth = new AuthService(db, Tokens, AuditFor(db));
 
         var wrongPurpose = Tokens.SignPending(Surface.PORTAL,
             new PendingMfaToken(Guid.NewGuid().ToString(), "something-else"));
         var ex = await CaptureAsync(() =>
-            auth.FinishMfaAsync(Surface.PORTAL, wrongPurpose, "123456"));
+            auth.FinishMfaAsync(Surface.PORTAL, Http, wrongPurpose, "123456"));
 
         Assert.Equal(401, ex.Status);
         Assert.Equal("Invalid login session", ex.Message);
@@ -241,15 +251,15 @@ public class MfaMessageTests
         var (user, password) = await CreateUserAsync(db, totpEnabled: true);
         try
         {
-            var auth = new AuthService(db, Tokens);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
             var pending = (await auth.StartLoginAsync(
-                Surface.PORTAL, user.Username, password!)).PendingToken;
+                Surface.PORTAL, Http, user.Username, password!)).PendingToken;
 
             var wrongCode = new OtpNet.Totp(
                 System.Security.Cryptography.RandomNumberGenerator.GetBytes(20)).ComputeTotp();
 
             var ex = await CaptureAsync(() =>
-                auth.FinishMfaAsync(Surface.PORTAL, pending, wrongCode));
+                auth.FinishMfaAsync(Surface.PORTAL, Http, pending, wrongCode));
 
             Assert.Equal(401, ex.Status);
             Assert.Equal("That code didn't match", ex.Message);
@@ -268,18 +278,18 @@ public class MfaMessageTests
         var (user, password) = await CreateUserAsync(db, totpEnabled: true);
         try
         {
-            var auth = new AuthService(db, Tokens);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
             var pending = (await auth.StartLoginAsync(
-                Surface.PORTAL, user.Username, password!)).PendingToken;
+                Surface.PORTAL, Http, user.Username, password!)).PendingToken;
 
             var reloaded = await db.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
             var code = CurrentCode(reloaded.TotpSecret!);
 
-            var token = await auth.FinishMfaAsync(Surface.PORTAL, pending, code);
+            var token = await auth.FinishMfaAsync(Surface.PORTAL, Http, pending, code);
             Assert.False(string.IsNullOrEmpty(token));
 
             var ex = await CaptureAsync(() =>
-                auth.FinishMfaAsync(Surface.PORTAL, pending, code));
+                auth.FinishMfaAsync(Surface.PORTAL, Http, pending, code));
 
             Assert.Equal(401, ex.Status);
             Assert.Equal("This code was already used", ex.Message);
@@ -298,13 +308,13 @@ public class MfaMessageTests
         var (user, password) = await CreateUserAsync(db, totpEnabled: true);
         try
         {
-            var auth = new AuthService(db, Tokens);
+            var auth = new AuthService(db, Tokens, AuditFor(db));
             var pending = (await auth.StartLoginAsync(
-                Surface.PORTAL, user.Username, password!)).PendingToken;
+                Surface.PORTAL, Http, user.Username, password!)).PendingToken;
 
             var reloaded = await db.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
             var token = await auth.FinishMfaAsync(
-                Surface.PORTAL, pending, CurrentCode(reloaded.TotpSecret!));
+                Surface.PORTAL, Http, pending, CurrentCode(reloaded.TotpSecret!));
 
             Assert.Equal(3, token.Split('.').Length);
         }

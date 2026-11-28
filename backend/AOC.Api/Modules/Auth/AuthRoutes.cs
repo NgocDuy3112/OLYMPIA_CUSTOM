@@ -19,7 +19,7 @@ public static class AuthRoutes
             var username = Validate.RequiredString(body, "username", maxLength: 50, minLength: 1);
             var password = Validate.RequiredString(body, "password", maxLength: 256, minLength: 1);
             var auth = http.RequestServices.GetRequiredService<AuthService>();
-            return Results.Json(await auth.StartLoginAsync(Surface.PORTAL, username, password), JsonApi.Options);
+            return Results.Json(await auth.StartLoginAsync(Surface.PORTAL, http, username, password), JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();
 
         app.MapPost("/portal/auth/mfa", async (HttpContext http) =>
@@ -28,7 +28,7 @@ public static class AuthRoutes
             var pendingToken = Validate.RequiredString(body, "pendingToken", minLength: 1);
             var code = Validate.RequiredString(body, "code", pattern: CodePattern);
             var auth = http.RequestServices.GetRequiredService<AuthService>();
-            var token = await auth.FinishMfaAsync(Surface.PORTAL, pendingToken, code);
+            var token = await auth.FinishMfaAsync(Surface.PORTAL, http, pendingToken, code);
             Cookies.SetSession(http, Surface.PORTAL, token);
             return Results.Json(new { ok = true }, JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();

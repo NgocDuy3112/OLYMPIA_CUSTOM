@@ -29,7 +29,8 @@ var config = AppConfig.Instance;
 
 if (args.Contains("--seed-admin"))
 {
-    await AOC.Infrastructure.Seeding.AdminSeeder.RunAsync(config.DatabaseUrl);
+    await AOC.Infrastructure.Seeding.AdminSeeder.RunAsync(
+        config.DatabaseUrl, AOC.Api.Shared.PlayerProfileRules.PasswordMin(Surface.PORTAL));
     return;
 }
 
@@ -79,6 +80,7 @@ builder.Services.AddScoped<AOC.Api.Modules.MatchCodes.ClaimAttemptLimiter>();
 
 builder.Services.AddScoped<AOC.Api.Modules.Auth.AuthService>();
 builder.Services.AddScoped<AOC.Api.Modules.Auth.PortalAccountService>();
+builder.Services.AddScoped<AOC.Api.Modules.Auth.PlayerProfileService>();
 builder.Services.AddScoped<AOC.Api.Modules.Auth.GoogleAuthService>();
 builder.Services.AddScoped<AOC.Api.Modules.Admin.AdminService>();
 builder.Services.AddScoped<TournamentsService>();

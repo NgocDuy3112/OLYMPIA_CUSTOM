@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Http;
 using AOC.Api.Shared;
+using AOC.Infrastructure.Audit;
 using AOC.Infrastructure.Auth;
 using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;
@@ -67,8 +68,16 @@ public static class PlayerAccountRoutes
             var user = await db.Users.FirstOrDefaultAsync(u =>
                 (u.Email != null && u.Email.ToLower() == email) || u.Username.ToLower() == email);
             var invalid = () => ApiException.Unauthorized("Email hoặc mật khẩu không đúng.");
-            if (user is null || user.PasswordHash is null) throw invalid();
-            if (!await PasswordHasher.VerifyAsync(user.PasswordHash, password)) throw invalid();
+            // Unknown account: nothing to point an audit event at, so no event.
+            if (user is null) throw invalid();
+
+            if (user.PasswordHash is null || !await PasswordHasher.VerifyAsync(user.PasswordHash, password))
+            {
+                var failed = http.RequestServices.GetRequiredService<AuditService>();
+                await failed.AuditAsync(http, actorId: null, AuditTarget.User(user.Id), "auth_login_failed",
+                    new { surface = "GAMEPLAY", username = user.Username });
+                throw invalid();
+            }
             if (user.DisabledAt is not null) throw ApiException.Forbidden("Tài khoản đã bị vô hiệu.");
 
             Cookies.SetSession(http, Surface.GAMEPLAY, tokens.SignSession(Surface.GAMEPLAY,

@@ -294,6 +294,8 @@ public class PlayerProfileRouteTests : IDisposable
         builder.Services.AddSingleton(db);
         builder.Services.AddSingleton(new SessionTokens());
         builder.Services.AddScoped<AOC.Infrastructure.Audit.AuditService>();
+        // PlayerProfileRoutes resolves the service from DI (no more ActivatorUtilities).
+        builder.Services.AddSingleton(new PlayerProfileService(db));
 
         var app = builder.Build();
         app.MapPlayerProfileRoutes();

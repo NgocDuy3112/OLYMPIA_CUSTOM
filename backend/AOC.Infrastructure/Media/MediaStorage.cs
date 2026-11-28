@@ -86,6 +86,12 @@ public static class MediaStorage
     /// </summary>
     public static Func<MediaAttachment, string, Task<StoredMedia>>? ObjectStore { get; set; }
 
+    /// <summary>
+    /// Test seam for deletions, the mirror of <see cref="ObjectStore"/>: production leaves it null
+    /// and the real bucket answers; tests record the key (and may throw to prove fail-soft).
+    /// </summary>
+    public static Func<string, Task>? ObjectDelete { get; set; }
+
     /// <summary>Avatar ceiling — 2 MB, the number the settings page also enforces client-side.</summary>
     public const long AvatarMaxBytes = 2 * 1024 * 1024;
 
@@ -147,11 +153,35 @@ public static class MediaStorage
     /// type is re-derived from the extension — a client that declares <c>text/html</c> next to a
     /// <c>.png</c> name must not get an HTML object served off the bucket origin.
     /// </summary>
-    public static Task<StoredMedia> StoreAvatarAsync(MediaAttachment file, Guid userId)
+    public static async Task<StoredAvatar> StoreAvatarAsync(MediaAttachment file, Guid userId)
     {
         var extension = ExtensionOf(file.Filename);
         var key = $"avatars/{userId}/{Guid.NewGuid():N}.{extension}";
-        return PutAsync(file with { ContentType = ContentTypeFor(file.Filename, null) }, key);
+        var stored = await PutAsync(file with { ContentType = ContentTypeFor(file.Filename, null) }, key);
+        return new StoredAvatar(stored.Url, key);
+    }
+
+    /// <summary>
+    /// Best-effort delete of one object we wrote. Called after the row has been saved, so a
+    /// bucket hiccup must never fail the user-facing action: log and move on. S3 answers 204
+    /// for a key that is already gone, which is exactly what we want on a retry.
+    /// </summary>
+    public static async Task DeleteObjectAsync(string key)
+    {
+        if (ObjectDelete is not null)
+        {
+            await ObjectDelete(key);
+            return;
+        }
+
+        var s3 = AppConfig.Instance.S3;
+        if (!s3.Configured) return;
+
+        await S3().DeleteObjectAsync(new DeleteObjectRequest
+        {
+            BucketName = s3.Bucket!,
+            Key = key
+        });
     }
 
     private static async Task<StoredMedia> PutAsync(MediaAttachment file, string key)

@@ -8,16 +8,20 @@ namespace AOC.Infrastructure.Seeding;
 
 public static class AdminSeeder
 {
-    private const int MinPasswordLength = 12;
-
-    public static async Task<int> RunAsync(string connectionString)
+    /// <summary>
+    /// The password floor comes from the caller: `PlayerProfileRules` lives in `AOC.Api`, one layer
+    /// up, and this project must not reach into it. <c>Program.cs</c> passes
+    /// <c>PlayerProfileRules.PasswordMin(Surface.PORTAL)</c>, so the seed admin and an invited
+    /// operator share exactly one number.
+    /// </summary>
+    public static async Task<int> RunAsync(string connectionString, int minPasswordLength)
     {
         var config = AppConfig.Instance;
         var password = config.SeedAdminPassword
             ?? throw new InvalidOperationException("Missing required environment variable: SEED_ADMIN_PASSWORD");
-        if (password.Length < MinPasswordLength)
+        if (password.Length < minPasswordLength)
             throw new InvalidOperationException(
-                "SEED_ADMIN_PASSWORD must be at least 12 characters");
+                $"SEED_ADMIN_PASSWORD must be at least {minPasswordLength} characters");
         var username = config.SeedAdminUsername
             ?? throw new InvalidOperationException("Missing required environment variable: SEED_ADMIN_USERNAME");
 

@@ -20,7 +20,7 @@ public static class PlayerProfileRoutes
             var user = await http.RequireAuthAsync(Surface.GAMEPLAY);
             var body = Validate.Object(await Validate.ReadJsonBodyAsync(http));
 
-            var profiles = ActivatorUtilities.CreateInstance<PlayerProfileService>(http.RequestServices);
+            var profiles = http.RequestServices.GetRequiredService<PlayerProfileService>();
             var applied = await profiles.ApplyAsync(user.Id, body);
 
             var audit = http.RequestServices.GetRequiredService<AuditService>();

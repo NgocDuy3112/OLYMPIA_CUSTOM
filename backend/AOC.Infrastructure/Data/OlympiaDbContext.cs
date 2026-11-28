@@ -61,7 +61,7 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
             e.Property(x => x.DisplayName).IsRequired().HasMaxLength(100);
             e.Property(x => x.DiscordId).HasMaxLength(30);
             e.Property(x => x.EmailVerified).HasDefaultValue(false);
-            e.Property(x => x.MustChangePassword).HasDefaultValue(false);
+            e.Property(x => x.AvatarKey).HasMaxLength(300);
             e.Property(x => x.TokenVersion).HasDefaultValue(0);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");

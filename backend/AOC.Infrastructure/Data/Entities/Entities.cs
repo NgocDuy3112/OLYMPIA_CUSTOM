@@ -14,9 +14,11 @@ public class UserEntity
     public bool EmailVerified { get; set; }
     public string DisplayName { get; set; } = "";
     public string? AvatarUrl { get; set; }
+    /// <summary>Object key inside the media bucket for the avatar this app uploaded — null for a
+    /// Google-hosted avatar or one uploaded before the key was stored.</summary>
+    public string? AvatarKey { get; set; }
     public string? DiscordId { get; set; }
     public string? PasswordHash { get; set; }
-    public bool MustChangePassword { get; set; }
     public string? TotpSecret { get; set; }
     public DateTime? TotpEnabledAt { get; set; }
     public int? TotpLastUsedStep { get; set; }
