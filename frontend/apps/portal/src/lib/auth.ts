@@ -47,10 +47,10 @@ export function classifyMfaFailure(error: unknown): MfaFailure {
 
 export function loginErrorMessage(error: unknown): string {
     if (error instanceof ApiError) {
-        if (error.status === 429) return "Too many attempts. Try again in a minute."
+        if (error.status === 429) return "Thử quá nhiều lần — chờ một phút rồi thử lại."
         return error.message
     }
-    return "Something went wrong. Please try again."
+    return "Có lỗi xảy ra — thử lại."
 }
 
 

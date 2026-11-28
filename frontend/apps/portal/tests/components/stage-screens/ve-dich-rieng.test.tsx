@@ -465,6 +465,20 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         expect(f.send).not.toHaveBeenCalled()
     })
 
+    it("Chọn lại clears the staged batch for the turn player", async () => {
+        const user = userEvent.setup()
+        const f = renderRound(
+            "ve-dich", { send: vi.fn() }, { open: [], board: [] },
+            veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true }),
+        )
+
+        await user.click(screen.getByText("Chọn lại"))
+
+        expect(f.send).toHaveBeenCalledWith({
+            kind: "ve-dich.pickBatch", playerId: "u1", questionIds: [],
+        })
+    })
+
     it("Đúng/Sai are always pressable — no hint stands between the press", async () => {
         const user = userEvent.setup()
         const f = renderRound(

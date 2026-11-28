@@ -100,7 +100,7 @@ export function KeywordSetCard({
 
 
                 {hints.isPending && (
-                    <p className="text-sm text-muted-foreground">Loading hints…</p>
+                    <p className="text-sm text-muted-foreground">Đang tải gợi ý…</p>
                 )}
                 {hints.isError && (
                     <p role="alert" className="text-sm text-destructive">{errorMessage(hints.error)}</p>

@@ -2,7 +2,6 @@ import type { StripItem } from "@shared/deck/stage"
 import { COPY } from "@shared/deck/copy"
 
 export function verdictActions({ onVerdict }: {
-    canVerdict: boolean
     onVerdict: (correct: boolean) => void
 }): StripItem[] {
     // Both verdicts are always on the strip and always pressable: what is left to

@@ -88,14 +88,14 @@ export function LoginForm({
           if (failure === "expired") {
             setStep({
               kind: "credentials",
-              notice: "That took too long. Please sign in again.",
+              notice: "Phiên chờ đã hết hạn — đăng nhập lại.",
             })
             return
           }
 
-          let notice = "That code didn't work. Check the app and try again."
-          if (failure === "rate-limited") notice = "Too many attempts. Try again in a minute."
-          if (failure === "reused") notice = "That code was already used. Wait for the next one."
+          let notice = "Mã không đúng — kiểm tra ứng dụng rồi thử lại."
+          if (failure === "rate-limited") notice = "Thử quá nhiều lần — chờ một phút rồi thử lại."
+          if (failure === "reused") notice = "Mã này đã dùng rồi — chờ mã tiếp theo."
           setStep({
             ...step,
             notice,
@@ -105,20 +105,20 @@ export function LoginForm({
     )
   }
 
-  let loginLabel = "Continue"
-  if (login.isPending) loginLabel = "Signing in…"
+  let loginLabel = "Tiếp tục"
+  if (login.isPending) loginLabel = "Đang đăng nhập…"
 
   let stepSlot: ReactNode = (
             <form className="p-6 md:p-8" onSubmit={submitCredentials}>
               <FieldGroup>
                 <div className="flex flex-col items-center gap-2 text-center">
-                  <h1 className="text-2xl font-bold">Sign in</h1>
+                  <h1 className="text-2xl font-bold">Đăng nhập</h1>
                   <p className="text-balance text-muted-foreground">
-                    Operator access to AOC
+                    Dành cho ban điều hành AOC
                   </p>
                 </div>
                 <Field>
-                  <FieldLabel htmlFor="username">Username</FieldLabel>
+                  <FieldLabel htmlFor="username">Tên đăng nhập</FieldLabel>
                   <Input
                     id="username"
                     autoComplete="username"
@@ -130,7 +130,7 @@ export function LoginForm({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                  <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
                   <Input
                     id="password"
                     type="password"
@@ -153,12 +153,12 @@ export function LoginForm({
             </form>
   )
   if (step.kind !== "credentials") {
-    let titleText = "Two-factor code"
-    if (step.otpauthUri) titleText = "Set up your authenticator"
-    let hintText = "Enter the 6-digit code from your authenticator app."
-    if (step.otpauthUri) hintText = "Scan this with your authenticator app, then enter the 6-digit code it shows."
-    let verifyLabel = "Confirm"
-    if (verify.isPending) verifyLabel = "Verifying…"
+    let titleText = "Mã xác thực hai lớp"
+    if (step.otpauthUri) titleText = "Thiết lập ứng dụng xác thực"
+    let hintText = "Nhập mã 6 chữ số đang hiện trong ứng dụng xác thực."
+    if (step.otpauthUri) hintText = "Quét mã QR này bằng ứng dụng xác thực, rồi nhập mã 6 chữ số ứng dụng hiện ra."
+    let verifyLabel = "Xác nhận"
+    if (verify.isPending) verifyLabel = "Đang kiểm tra…"
     stepSlot = (
             <form className="p-6 md:p-8" onSubmit={submitCode}>
               <FieldGroup>
@@ -175,11 +175,11 @@ export function LoginForm({
                   <div className="flex flex-col items-center gap-3">
                     <QRCode
                       value={step.otpauthUri}
-                      title="Authenticator setup QR code"
+                      title="Mã QR thiết lập ứng dụng xác thực"
                     />
                     {secretFromUri(step.otpauthUri) && (
                       <FieldDescription className="text-center">
-                        Can&apos;t scan it? Enter this key manually:
+                        Không quét được? Nhập tay khoá này:
                         <code className="mt-1 block font-mono text-xs break-all">
                           {secretFromUri(step.otpauthUri)}
                         </code>
@@ -223,7 +223,7 @@ export function LoginForm({
                     variant="outline"
                     onClick={() => setStep({ kind: "credentials" })}
                   >
-                    Start over
+                    Làm lại từ đầu
                   </Button>
                 </Field>
               </FieldGroup>

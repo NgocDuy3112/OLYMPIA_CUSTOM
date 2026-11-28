@@ -16,7 +16,7 @@ export function QuestionsBoard({ model }: { model: QuestionsPageModel }) {
             {list.data && rows.length === 0 && (
                 <EmptyState
                     icon={FileText}
-                    title="No questions match"
+                    title="Không có câu nào khớp"
                     description={model.emptyDescription()}
                 />
             )}

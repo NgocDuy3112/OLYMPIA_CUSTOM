@@ -72,10 +72,7 @@ export function ButPhaAOCController({ ctx }: { ctx: ButPhaCtx }) {
                     label: COPY.startClock,
                     onClick: startClock,
                 },
-                ...verdictActions({
-                    canVerdict: (ctx.target !== null || ctx.selectedIds.size > 0) && openQ !== null,
-                    onVerdict: ctx.setVerdict,
-                }),
+                ...verdictActions({ onVerdict: ctx.setVerdict }),
                 {
                     label: "Đáp án thí sinh",
                     onClick: revealAnswer,

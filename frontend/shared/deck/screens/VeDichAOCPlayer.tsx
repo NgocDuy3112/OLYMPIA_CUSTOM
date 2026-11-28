@@ -186,7 +186,7 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
 }
 
 function VeDichPlayChung({ ctx }: { ctx: VeDichChungPlayerCtx }) {
-    const { v, remaining, myId, flash, answerBusy, submitAnswer } = ctx
+    const { v, remaining, myId, flash, answerBusy, submitAnswer, audience } = ctx
     const submissions: SubmissionEntry[] = []
     if (v.me.mySubmission) {
         submissions.push({ kind: "answer", answer: v.me.mySubmission.answer, elapsedS: v.me.mySubmission.elapsedS })
@@ -210,7 +210,10 @@ function VeDichPlayChung({ ctx }: { ctx: VeDichChungPlayerCtx }) {
                 question={openQ?.question?.questionText ?? null}
                 media={openQ?.question?.media ?? null}
             />
-            {openQ?.question && (
+            {/* The LED wall must never paint an answer box: the audience has nobody to
+                answer for, and until now only the `.audience` stylesheet kept the inputs
+                off the wall (review F9). The rieng screen gates the same way. */}
+            {openQ?.question && !audience && (
                 <AnswerBand
                     question={openQ.question}
                     answered={v.me.answerState === "answered"}

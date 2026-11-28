@@ -86,11 +86,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     let endTurn: (() => void) | undefined = undefined
     if (!buzzerUngraded && caps.canResolve) endTurn = () => ctx.hetLuot()
 
-    let canVerdict = false
-    if (openNow !== null) {
-        if (ctx.selectedIds.size > 0 || ctx.target !== null) canVerdict = true
-    }
-
     // A verdict lands on a local override that only the resolve reads back, so the
     // strip says out loud what is left to grade: pressing Đúng/Sai otherwise looks
     // exactly like a dead button. It is a fact, never a precondition — the only seat
@@ -145,10 +140,7 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                     onClick: openBuzz,
                     title: openBuzzTitle,
                 },
-                ...verdictActions({
-                    canVerdict,
-                    onVerdict: ctx.setVerdict,
-                }),
+                ...verdictActions({ onVerdict: ctx.setVerdict }),
                 {
                     label: "Chọn lại",
                     onClick: clearPicks,

@@ -53,7 +53,7 @@ export function KhoiDongChungAOCController({ ctx }: { ctx: KhoiDongChungCtx }) {
                     label: COPY.startClock,
                     onClick: startWindow,
                 },
-                ...verdictActions({ canVerdict: gradeable().length > 0 && openNow !== null, onVerdict: judge }),
+                ...verdictActions({ onVerdict: judge }),
                 {
                     label: "Đáp án thí sinh",
                     onClick: revealAnswer,

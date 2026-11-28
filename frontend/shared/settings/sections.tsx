@@ -40,6 +40,21 @@ function useUploadAvatar() {
 }
 
 /**
+ * `DELETE /api/auth/avatar` — clears the stored avatar (200 `{avatarUrl: null}`).
+ * A Google account gets one filled back in at its next sign-in, because the
+ * Google sync only fills an empty avatar; that is expected, not a bug.
+ */
+function useRemoveAvatar() {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: () => api<{ avatarUrl: null }>("/api/auth/avatar", { method: "DELETE" }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY })
+        },
+    })
+}
+
+/**
  * What the client can refuse before spending a 2 MB round trip. The server
  * checks the same three things again — this is a courtesy, not the guard.
  */
@@ -64,7 +79,7 @@ function initialOf(name: string): string {
 function errorTextOf(error: unknown, conflict: string): string | null {
     if (!error) return null
     if (error instanceof ApiError) {
-        if (error.status === 409 && error.code !== "PASSWORD_CHANGE_REQUIRED") return conflict
+        if (error.status === 409) return conflict
         return error.message
     }
     if (error instanceof Error) return error.message
@@ -94,12 +109,14 @@ function Avatar({ me }: { me: SettingsMe }) {
 export function ProfileSection({ me }: { me: SettingsMe }) {
     const save = useUpdateProfile()
     const avatar = useUploadAvatar()
+    const avatarRemove = useRemoveAvatar()
     const [draft, setDraft] = useState({ base: me.displayName, value: me.displayName })
     // What we last saved, not a boolean: the refetch that follows a save is the
     // proof it landed, and the draft folds back onto it in the same render.
     const [savedName, setSavedName] = useState<string | null>(null)
     const [avatarError, setAvatarError] = useState<string | null>(null)
     const [avatarSaved, setAvatarSaved] = useState(false)
+    const [avatarRemoved, setAvatarRemoved] = useState(false)
 
     const onPickAvatar = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0]
@@ -107,10 +124,18 @@ export function ProfileSection({ me }: { me: SettingsMe }) {
         event.target.value = ""
         if (!file) return
         setAvatarSaved(false)
+        setAvatarRemoved(false)
         const refusal = avatarRefusalOf(file)
         setAvatarError(refusal)
         if (refusal !== null) return
         avatar.mutate(file, { onSuccess: () => setAvatarSaved(true) })
+    }
+
+    const onRemoveAvatar = () => {
+        setAvatarSaved(false)
+        setAvatarRemoved(false)
+        setAvatarError(null)
+        avatarRemove.mutate(undefined, { onSuccess: () => setAvatarRemoved(true) })
     }
 
     if (draft.base !== me.displayName) setDraft({ base: me.displayName, value: me.displayName })
@@ -130,6 +155,7 @@ export function ProfileSection({ me }: { me: SettingsMe }) {
     const serverError = errorTextOf(save.error, "Không lưu được tên hiển thị — thử lại.")
     const saved = savedName !== null && savedName === me.displayName
     const avatarServerError = errorTextOf(avatar.error, "Không tải ảnh lên được — thử lại.")
+    const avatarRemoveError = errorTextOf(avatarRemove.error, "Không xoá được ảnh đại diện — thử lại.")
 
     return (
         <form onSubmit={submit} aria-busy={save.isPending}>
@@ -167,13 +193,31 @@ export function ProfileSection({ me }: { me: SettingsMe }) {
                             Đang tải ảnh lên…
                         </span>
                     )}
+                    {me.avatarUrl !== null && (
+                        <div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={onRemoveAvatar}
+                                disabled={avatarRemove.isPending}
+                            >
+                                {avatarRemove.isPending ? "Đang xoá…" : "Xoá ảnh đại diện"}
+                            </Button>
+                        </div>
+                    )}
                     {avatarError !== null && <FieldError>{avatarError}</FieldError>}
                     {avatarError === null && avatarServerError !== null && (
                         <FieldError>{avatarServerError}</FieldError>
                     )}
+                    {avatarRemoveError !== null && <FieldError>{avatarRemoveError}</FieldError>}
                     {avatarSaved && (
                         <span role="status" className="font-sans text-sm text-muted-foreground">
                             Đã cập nhật ảnh đại diện.
+                        </span>
+                    )}
+                    {avatarRemoved && (
+                        <span role="status" className="font-sans text-sm text-muted-foreground">
+                            Đã xoá ảnh đại diện.
                         </span>
                     )}
                 </div>

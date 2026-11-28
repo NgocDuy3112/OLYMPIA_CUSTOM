@@ -91,7 +91,7 @@ export function EditStagesDialog({
         (stage, index) =>
             stage.id.trim() && draft.findIndex((other) => other.id.trim() === stage.id.trim()) !== index
     )
-    let saveLabel = "Save stages"
+    let saveLabel = "Lưu các vòng"
     if (update.isPending) saveLabel = "Saving…"
 
     return (
@@ -99,12 +99,12 @@ export function EditStagesDialog({
             <DialogContent className="sm:max-w-2xl">
                 <div className="flex flex-col gap-6">
                     <DialogHeader>
-                        <DialogTitle>Stages</DialogTitle>
+                        <DialogTitle>Các vòng</DialogTitle>
                     </DialogHeader>
 
                     <div className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto">
                         {draft.length === 0 && (
-                            <p className="text-sm text-muted-foreground">No stages yet.</p>
+                            <p className="text-sm text-muted-foreground">Chưa có vòng nào.</p>
                         )}
 
                         {draft.map((stage, index) => (
@@ -114,11 +114,11 @@ export function EditStagesDialog({
                                 </span>
 
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-xs text-muted-foreground">Title</span>
+                                    <span className="text-xs text-muted-foreground">Tên vòng</span>
                                     <Input
                                         className="h-8 w-40"
                                         value={stage.title}
-                                        placeholder="Playoff"
+                                        placeholder="Vòng loại trực tiếp"
                                         onChange={(event) => {
                                             const title = event.target.value
                                             let nextId = stage.id
@@ -140,7 +140,7 @@ export function EditStagesDialog({
                                 </label>
 
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-xs text-muted-foreground">Start</span>
+                                    <span className="text-xs text-muted-foreground">Bắt đầu</span>
                                     <Input
                                         type="date"
                                         className="h-8 w-36"
@@ -154,7 +154,7 @@ export function EditStagesDialog({
                                         type="button"
                                         size="sm"
                                         variant="ghost"
-                                        aria-label="Move up"
+                                        aria-label="Chuyển lên"
                                         disabled={index === 0}
                                         onClick={() => move(index, -1)}
                                     >
@@ -164,7 +164,7 @@ export function EditStagesDialog({
                                         type="button"
                                         size="sm"
                                         variant="ghost"
-                                        aria-label="Move down"
+                                        aria-label="Chuyển xuống"
                                         disabled={index === draft.length - 1}
                                         onClick={() => move(index, 1)}
                                     >
@@ -176,7 +176,7 @@ export function EditStagesDialog({
                                         variant="ghost"
                                         onClick={() => remove(index)}
                                     >
-                                        Remove
+                                        Xoá
                                     </Button>
                                 </div>
                             </div>
@@ -185,15 +185,15 @@ export function EditStagesDialog({
 
                     <div>
                         <Button size="sm" variant="outline" onClick={add}>
-                            Add stage
+                            Thêm vòng
                         </Button>
                     </div>
 
                     {invalid && (
-                        <p className="text-sm text-destructive">Every stage needs an id.</p>
+                        <p className="text-sm text-destructive">Mỗi vòng cần một mã.</p>
                     )}
                     {duplicate && (
-                        <p className="text-sm text-destructive">Two stages share the same id.</p>
+                        <p className="text-sm text-destructive">Hai vòng trùng mã.</p>
                     )}
                     {update.isError && (
                         <p role="alert" className="text-sm text-destructive">{update.error.message}</p>
@@ -205,7 +205,7 @@ export function EditStagesDialog({
                             onClick={() => onOpenChange(false)}
                             disabled={update.isPending}
                         >
-                            Cancel
+                            Huỷ
                         </Button>
                         <Button onClick={save} disabled={invalid || duplicate || update.isPending}>
                             {saveLabel}

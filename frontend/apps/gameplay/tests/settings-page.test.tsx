@@ -323,6 +323,59 @@ describe("gameplay /settings — avatar upload", () => {
     })
 })
 
+describe("gameplay /settings — clearing the avatar", () => {
+    const withAvatar = { ...playerMe, avatarUrl: "https://s3.example/aoc/avatars/u1/old.png" }
+
+    it("offers the button only when there is an avatar to clear", async () => {
+        stubFetch({ [ME]: { body: playerMe } })
+        renderApp("/settings")
+
+        expect(await screen.findByLabelText("Ảnh đại diện")).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "Xoá ảnh đại diện" })).toBeNull()
+    })
+
+    it("DELETEs the avatar, invalidates ME_QUERY_KEY and says so", async () => {
+        let stored: string | null = withAvatar.avatarUrl
+        const fetchMock = stubFetch({
+            [ME]: { body: () => ({ ...playerMe, avatarUrl: stored }) },
+            "DELETE /api/auth/avatar": { body: () => ({ avatarUrl: stored }) },
+        })
+        const { invalidate } = renderApp("/settings")
+
+        const button = await screen.findByRole("button", { name: "Xoá ảnh đại diện" })
+        // The server clears the row before the answer is drawn; the refetch proves it.
+        fetchMock.mockImplementationOnce(async () => {
+            stored = null
+            return { ok: true, status: 200, statusText: "", json: async () => ({ avatarUrl: null }) } as unknown as Response
+        })
+        await userEvent.click(button)
+
+        expect(
+            fetchMock.mock.calls.map(([input, init]) => `${init?.method ?? "GET"} ${String(input)}`)
+        ).toContain("DELETE /api/auth/avatar")
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ME_QUERY_KEY })
+        expect((await screen.findByRole("status")).textContent).toBe("Đã xoá ảnh đại diện.")
+        await waitFor(() =>
+            expect(screen.queryByRole("button", { name: "Xoá ảnh đại diện" })).toBeNull()
+        )
+    })
+
+    it("shows a refused delete beside the button instead of swallowing it", async () => {
+        stubFetch({
+            [ME]: { body: withAvatar },
+            "DELETE /api/auth/avatar": {
+                status: 400,
+                body: { statusCode: 400, error: "VALIDATION", message: "no avatar to clear" },
+            },
+        })
+        renderApp("/settings")
+
+        await userEvent.click(await screen.findByRole("button", { name: "Xoá ảnh đại diện" }))
+
+        expect(await screen.findByText("no avatar to clear")).toBeTruthy()
+    })
+})
+
 describe("the settings door", () => {
     it("sits in the lobby of a match that has not started", async () => {
         const M = "m1"

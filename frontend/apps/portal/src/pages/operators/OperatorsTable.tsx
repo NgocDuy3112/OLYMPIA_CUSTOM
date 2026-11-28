@@ -19,10 +19,10 @@ export function OperatorsTable({ operators }: { operators: Operator[] }) {
                 {operators.map((operator) => {
                     let roleVariant: "default" | "outline" = "outline"
                     if (operator.role === "ADMIN") roleVariant = "default"
-                    let statusText = "Active"
+                    let statusText = "Đang hoạt động"
                     let statusVariant: "default" | "secondary" | "outline" = "outline"
                     if (operator.disabledAt) {
-                        statusText = "Disabled"
+                        statusText = "Đã khoá"
                         statusVariant = "secondary"
                     }
                     return (

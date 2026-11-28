@@ -40,6 +40,28 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
+describe("the LED never paints an answer box", () => {
+    it("ve-dich-chung shows the question without the typed-answer band", () => {
+        const deadlineAt = new Date(Date.now() + 15_000).toISOString()
+        render(
+            <AudienceScreen
+                view={view({
+                    roundId: "ve-dich",
+                    stage: "phase1",
+                    open: [{ questionId: "q1", deadlineAt, question }],
+                })}
+            />
+        )
+
+        // The question is on the wall …
+        expect(screen.getByText("Câu hỏi")).toBeInTheDocument()
+        // … but nobody can answer it from the wall: the band is gated in code, not
+        // merely hidden by the `.audience` stylesheet (review F9).
+        expect(screen.queryByRole("textbox")).toBeNull()
+        expect(screen.queryByRole("button")).toBeNull()
+    })
+})
+
 describe("audienceCtx — the LED takes its countdown from the caller", () => {
     it("carries the remaining time instead of a frozen zero", () => {
         const ctx = audienceCtx(view(), remaining({ remaining: 4_500, oralRemaining: 12_000 }))

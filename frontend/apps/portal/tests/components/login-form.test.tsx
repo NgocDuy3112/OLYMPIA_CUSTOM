@@ -18,9 +18,9 @@ function renderLoginForm() {
 }
 
 async function submitCredentials(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText("Username"), "ADMIN")
-    await user.type(screen.getByLabelText("Password"), "correct horse battery")
-    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.type(screen.getByLabelText("Tên đăng nhập"), "ADMIN")
+    await user.type(screen.getByLabelText("Mật khẩu"), "correct horse battery")
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }))
 }
 
 afterEach(() => {
@@ -35,8 +35,8 @@ describe("LoginForm", () => {
 
         await submitCredentials(user)
 
-        expect(await screen.findByText("Two-factor code")).toBeInTheDocument()
-        expect(screen.queryByText(/manually/i)).not.toBeInTheDocument()
+        expect(await screen.findByText("Mã xác thực hai lớp")).toBeInTheDocument()
+        expect(screen.queryByText(/Nhập tay/)).not.toBeInTheDocument()
     })
 
     it("shows a QR and the raw secret on first login", async () => {
@@ -54,8 +54,8 @@ describe("LoginForm", () => {
 
         await submitCredentials(user)
 
-        expect(await screen.findByText("Set up your authenticator")).toBeInTheDocument()
-        expect(screen.getByTitle("Authenticator setup QR code")).toBeInTheDocument()
+        expect(await screen.findByText("Thiết lập ứng dụng xác thực")).toBeInTheDocument()
+        expect(screen.getByTitle("Mã QR thiết lập ứng dụng xác thực")).toBeInTheDocument()
         expect(screen.getByText("JBSWY3DPEHPK3PXP")).toBeInTheDocument()
     })
 
@@ -69,7 +69,7 @@ describe("LoginForm", () => {
 
         await submitCredentials(user)
         await user.type(await screen.findByRole("textbox"), "123456")
-        await user.click(screen.getByRole("button", { name: "Confirm" }))
+        await user.click(screen.getByRole("button", { name: "Xác nhận" }))
 
         expect(await screen.findByText("dashboard")).toBeInTheDocument()
         expect(fetchMock).toHaveBeenCalledWith(
@@ -95,9 +95,9 @@ describe("LoginForm", () => {
         await submitCredentials(user)
         const otp = await screen.findByRole("textbox")
         await user.type(otp, "111111")
-        await user.click(screen.getByRole("button", { name: "Confirm" }))
+        await user.click(screen.getByRole("button", { name: "Xác nhận" }))
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(/already used/i)
+        expect(await screen.findByRole("alert")).toHaveTextContent(/đã dùng rồi/)
         expect(otp).toHaveValue("")
     })
 
@@ -114,11 +114,11 @@ describe("LoginForm", () => {
 
         await submitCredentials(user)
         await user.type(await screen.findByRole("textbox"), "333333")
-        await user.click(screen.getByRole("button", { name: "Confirm" }))
+        await user.click(screen.getByRole("button", { name: "Xác nhận" }))
 
         const alert = await screen.findByRole("alert")
-        expect(alert).toHaveTextContent(/didn't work/i)
-        expect(alert).not.toHaveTextContent(/already used/i)
+        expect(alert).toHaveTextContent(/Mã không đúng/)
+        expect(alert).not.toHaveTextContent(/đã dùng rồi/)
     })
 
     it("returns to the credentials step when the pending token expires", async () => {
@@ -134,10 +134,10 @@ describe("LoginForm", () => {
 
         await submitCredentials(user)
         await user.type(await screen.findByRole("textbox"), "222222")
-        await user.click(screen.getByRole("button", { name: "Confirm" }))
+        await user.click(screen.getByRole("button", { name: "Xác nhận" }))
 
-        expect(await screen.findByText("Sign in")).toBeInTheDocument()
-        expect(screen.getByRole("alert")).toHaveTextContent(/took too long/i)
+        expect(await screen.findByText("Đăng nhập")).toBeInTheDocument()
+        expect(screen.getByRole("alert")).toHaveTextContent(/hết hạn/)
     })
 
     it("shows the server's message for bad credentials", async () => {
@@ -169,6 +169,6 @@ describe("LoginForm", () => {
 
         await submitCredentials(user)
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(/too many attempts/i)
+        expect(await screen.findByRole("alert")).toHaveTextContent(/quá nhiều lần/)
     })
 })

@@ -13,7 +13,6 @@ export function KhoiDongRiengAOCController({ ctx }: { ctx: KhoiDongRiengCtx }) {
     const oral = v.projection.oral
     const counting = oral?.deadlineAt != null && (ctx.oralRemaining ?? 0) > 0
     const marked = v.projection.selectedPlayerId ?? null
-    const canVerdict = marked !== null && counting
     const mark = (id: string) => {
         ctx.send({ kind: "khoi-dong.setTurn", playerId: id })
     }
@@ -62,7 +61,7 @@ export function KhoiDongRiengAOCController({ ctx }: { ctx: KhoiDongRiengCtx }) {
                     label: COPY.startClock,
                     onClick: startClock,
                 },
-                ...verdictActions({ canVerdict, onVerdict: record }),
+                ...verdictActions({ onVerdict: record }),
                 {
                     label: "Hết lượt",
                     onClick: () => ctx.send({ kind: "khoi-dong.timeOutRun" }),

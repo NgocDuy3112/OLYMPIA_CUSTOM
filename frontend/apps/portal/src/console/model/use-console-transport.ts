@@ -3,7 +3,7 @@ import { fetchOperatorRtcToken, useAudioGate, useHostBroadcast, useMediaPolicy, 
 import { useLive, useLiveAction, type ConsoleQuestion, type LiveResponse, type Projection } from "@/lib/live"
 import type { LiveAction } from "@/lib/live-actions"
 import { collapseKeywordVerdicts, collapseVeDichJudges } from "@/lib/live-actions"
-import { errorMessage } from "@shared/lib/error-text"
+import { consoleRefusalOf } from "./console-refusal"
 import { useControllerHeartbeat } from "./use-controller-heartbeat"
 import { useConsoleAssistant, type AssistantSurface } from "./use-console-assistant"
 
@@ -80,14 +80,16 @@ export function useConsoleTransport(tournamentId: string, matchId: string): Cons
 
     const userSeats = (projection?.table ?? []).map((row) => row.id)
 
+    // A refused press reads in Vietnamese when the code is known (console-refusal.ts);
+    // an unknown code keeps the server's own sentence instead of a generic lie.
     let flash: string | null = null
     if (heartbeatError !== null) flash = heartbeatError
     else if (writer.isError) {
-        flash = errorMessage(writer.error)
+        flash = consoleRefusalOf(writer.error)
     } else if (chainWriter.isError) {
-        flash = errorMessage(chainWriter.error)
+        flash = consoleRefusalOf(chainWriter.error)
     } else if (scoreWriter.isError) {
-        flash = errorMessage(scoreWriter.error)
+        flash = consoleRefusalOf(scoreWriter.error)
     }
 
     return {
