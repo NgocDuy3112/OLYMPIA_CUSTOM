@@ -455,3 +455,5 @@ obj/
 
 # Bảng theo dõi công việc — local only, không track
 TODO.md
+/plans
+/tasks
