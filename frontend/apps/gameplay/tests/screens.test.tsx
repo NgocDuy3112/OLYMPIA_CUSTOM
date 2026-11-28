@@ -303,9 +303,10 @@ describe("player screens render from a plain fixture", () => {
         expect(getAllByText("Bấm chuông").length).toBeGreaterThan(0)
     })
 
-    it("về đích · lượt cá nhân — the buzz button lives exactly as long as the buzz window", () => {
-        // The server hands `canBuzz` when the window opens; the countdown is what says
-        // it is spent — a window running out is a client-side event, no view is pushed.
+    it("về đích · lượt cá nhân — the buzz button is the server's call, not the deck's clock", () => {
+        // A spent countdown is not the buzz window closing: the window is open until
+        // the server says it is not. A tablet whose clock is behind, or a frame that
+        // lands on the spent answer clock's zero, would otherwise hide a live window.
         const racing = view({
             roundId: "ve-dich",
             stage: "phase2",
@@ -317,8 +318,34 @@ describe("player screens render from a plain fixture", () => {
         expect(live.getAllByText("Bấm chuông").length).toBeGreaterThan(0)
         live.unmount()
 
-        const spent = render(<VeDichRiengAOCPlayer ctx={ctx({ v: racing, remaining: 0 })} />)
-        expect(spent.queryByText("Bấm chuông")).toBeNull()
+        const clockReadsZero = render(<VeDichRiengAOCPlayer ctx={ctx({ v: racing, remaining: 0 })} />)
+        expect(clockReadsZero.getAllByText("Bấm chuông").length).toBeGreaterThan(0)
+    })
+
+    it("về đích · lượt cá nhân — a refused buzz says so beside the button", () => {
+        const racing = view({
+            roundId: "ve-dich",
+            stage: "phase2",
+            open: [{ questionId: "q1", deadlineAt: null, question: null }],
+            me: { canBuzz: true, pickedTiles: [], hintVerdicts: {} } as PlayerView["me"],
+        })
+
+        const { getByRole, getAllByText } = render(
+            <VeDichRiengAOCPlayer ctx={ctx({ v: racing, flash: "Chuông đã đóng" })} />
+        )
+        expect(getAllByText("Bấm chuông").length).toBeGreaterThan(0)
+        expect(getByRole("alert").textContent).toBe("Chuông đã đóng")
+    })
+
+    it("về đích · lượt cá nhân — no canBuzz, no bell", () => {
+        const v = view({
+            roundId: "ve-dich",
+            stage: "phase2",
+            open: [openQ],
+            me: { canBuzz: false, pickedTiles: [], hintVerdicts: {} } as PlayerView["me"],
+        })
+        const { queryByText } = render(<VeDichRiengAOCPlayer ctx={ctx({ v })} />)
+        expect(queryByText("Bấm chuông")).toBeNull()
     })
 
     it("về đích · câu hỏi chung — the strip shows the whole turn, not just what waits", () => {
