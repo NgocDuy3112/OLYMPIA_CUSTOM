@@ -4,6 +4,7 @@ import { NOT_LIVE_HINT } from "@/lib/lobby-hint"
 import type { PlayerModel } from "@/hooks/use-player-model"
 import { StageShell } from "@shared/deck/stage-shell"
 import { Lobby } from "@shared/deck/lobby"
+import { SettingsLink } from "@shared/settings/SettingsLink"
 import { Gate } from "@shared/deck/player-deck"
 import { Card, CardContent } from "@shared/ui/card"
 import { loginLink } from "@shared/session"
@@ -63,6 +64,7 @@ export function PlayerGateScreen({ gate, model }: { gate: PlayerGate; model: Pla
                         data={model.lobby.data}
                         meId={model.myId}
                         hint={NOT_LIVE_HINT}
+                        belowHint={<SettingsLink tone="deck" />}
                     />
                 </StageShell>
             )
@@ -70,7 +72,10 @@ export function PlayerGateScreen({ gate, model }: { gate: PlayerGate; model: Pla
         return (
             <StageShell>
                 <Gate title="Trận chưa bắt đầu" body="Điều hành chưa mở trận — trang tự cập nhật khi trận sang LIVE.">
-                    <button onClick={model.retry} className={actionClass}>Thử lại</button>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button onClick={model.retry} className={actionClass}>Thử lại</button>
+                        <SettingsLink />
+                    </div>
                 </Gate>
             </StageShell>
         )

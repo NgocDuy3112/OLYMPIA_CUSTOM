@@ -73,37 +73,38 @@ export function PrivacyPage() {
 
                 <Section title="3. Tài khoản thí sinh">
                     <p>
-                        Thí sinh không tự đăng ký: ban điều hành tạo tài khoản — tên đăng nhập lấy từ
-                        tên của bạn (Ngọc Duy → <span className="font-mono">ngoc-duy</span>) cùng một
-                        mật khẩu đầu tiên do ban điều hành cấp, và đăng nhập Google là cửa còn lại.
-                        Phần quan trọng là đây: mật khẩu đầu tiên CHỈ có hiệu lực đến lần đăng nhập
-                        đầu của bạn — tại đó bạn phải đặt mật khẩu riêng, và từ sau đó không ai ở ban
-                        điều hành còn biết mật khẩu của bạn.
+                        Tài khoản thí sinh là tài khoản bạn tự tạo: đăng ký bằng email và mật khẩu do
+                        chính bạn đặt, hoặc đăng nhập bằng Google — hệ thống tạo tài khoản ngay ở lần
+                        đăng nhập đó. Ban tổ chức không tạo tài khoản và không cấp mật khẩu cho bạn;
+                        họ chỉ đưa tài khoản đã có của bạn vào danh sách của một giải để bạn vào thi.
                     </p>
                     <Bullets
                         items={[
                             <>
                                 <b>Chúng tôi lưu gì</b>: tên đăng nhập, tên hiển thị, băm mật khẩu theo
                                 Argon2 (mật khẩu gốc không bao giờ được lưu dưới bất kỳ hình thức nào),
-                                địa chỉ email nếu có, và ảnh đại diện khi bạn đăng nhập Google.
+                                địa chỉ email nếu có, ảnh đại diện khi bạn đăng nhập Google, và Discord ID
+                                nếu bạn tự nhập ở trang cài đặt tài khoản.
                             </>,
                             <>
-                                <b>Mật khẩu đầu tiên</b>: ban điều hành cấp và chỉ giữ được đến khi bạn
-                                tự đặt mật khẩu riêng ở lần đăng nhập đầu. Mọi phiên được tạo bằng mật
-                                khẩu đầu tiên đều bị khoá ngay lúc bạn đổi.
+                                <b>Mật khẩu</b>: do chính bạn đặt. Tài khoản đăng nhập bằng Google không có
+                                mật khẩu riêng cho đến khi bạn tự đặt một cái — từ đó bạn đăng nhập được
+                                bằng cả hai đường. Mỗi lần đặt hoặc đổi mật khẩu, mọi phiên khác của bạn bị
+                                đăng xuất.
                             </>,
                             <>
-                                <b>Địa chỉ email (nếu có)</b>: chỉ để đăng nhập Google tìm thấy đúng
-                                bạn. Hệ thống không gửi thư xác thực — không có liên kết nào để chờ.
+                                <b>Địa chỉ email (nếu có)</b>: dùng để đăng nhập, và để nhận mã đặt lại mật
+                                khẩu khi bạn quên. Hệ thống không gửi thư xác thực — không có liên kết nào
+                                để chờ.
                             </>,
                             <>
                                 <b>Cookie phiên</b>: sau khi đăng nhập, một cookie giữ phiên của bạn
                                 (không đọc được bằng JavaScript, tự hết hạn). Đăng xuất sẽ xoá nó ngay.
                             </>,
                             <>
-                                <b>Quên mật khẩu</b>: ban điều hành cấp lại một mật khẩu đầu — không phải
-                                mật khẩu cũ của bạn, vì họ chưa bao giờ biết nó — và bạn lại tự đặt mật
-                                khẩu riêng ngay lần đăng nhập sau.
+                                <b>Quên mật khẩu</b>: dùng mục “Quên mật khẩu” ở trang đăng nhập — mã đặt
+                                lại mật khẩu gửi tới email của bạn. Tài khoản đăng nhập bằng Google không
+                                cần mật khẩu: cứ đăng nhập lại bằng Google.
                             </>,
                         ]}
                     />

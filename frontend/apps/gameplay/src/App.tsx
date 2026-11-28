@@ -13,6 +13,7 @@ import { GlowWash } from "@shared/decors/glow-wash"
 import { ErrorBoundary } from "@shared/lib/error-boundary"
 import { ErrorPanel, PageLoading } from "@shared/ui/state"
 import { ChangePasswordPage } from "@shared/results/ChangePasswordPage"
+import { PlayerSettingsPage } from "@shared/settings/PlayerSettingsPage"
 
 interface TournamentContext { tournament: TournamentDetail }
 
@@ -82,6 +83,7 @@ function App() {
                     </Route>
                     <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="/password" element={<ChangePasswordPage />} />
+                    <Route path="/settings" element={<PlayerSettingsPage />} />
                     
                     <Route path="*" element={<NotFoundPage />} />
                 </Route>
