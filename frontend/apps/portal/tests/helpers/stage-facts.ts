@@ -20,7 +20,6 @@ function capabilitiesOf(
     const revealed = mc?.revealed ?? false
     const started = mc?.clockStarted === true
     const oral = mc?.openStage === "current"
-    const buzz = mc?.openStage === "buzz"
     const buzzer = mc?.buzzerId ?? null
     const counting = Boolean(open?.deadlineAt) && (remaining ?? 0) > 0
     const pending = mc?.pendingQuestionId ?? null
@@ -35,7 +34,6 @@ function capabilitiesOf(
         // Opening the buzz window is a state, not a clock reading: the console keeps
         // the button inert until its own countdown hits zero (§7.4 — no early buzz).
         canOpenBuzz: phase2 && hasOpen && oral && started,
-        canLockBuzz: hasOpen && buzz && buzzer === null && started,
         canCloseQuestion: mc?.phase === 1 && hasOpen && revealed && started,
         canResolve: hasOpen && !(phase2 && oral) && (!duel || buzzer !== null || (started && !counting)),
         canStorePower: phase2 && !hasOpen && pending !== null && hasPower

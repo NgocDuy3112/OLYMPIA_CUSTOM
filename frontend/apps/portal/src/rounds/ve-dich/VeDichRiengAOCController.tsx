@@ -88,8 +88,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
             ctx.send({ kind: "ve-dich.pickBatch", playerId, questionIds: [] })
         }
     }
-    let lockBuzz: (() => void) | undefined = undefined
-    if (caps.canLockBuzz) lockBuzz = () => ctx.send({ kind: "ve-dich.lockBuzz" })
     let buzzText = "—"
     if (consoleVeDich?.buzzerMs != null) buzzText = formatDurationMs(consoleVeDich.buzzerMs)
     let endTurn: (() => void) | undefined = undefined
@@ -155,10 +153,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                     label: "Mở chuông",
                     onClick: openBuzz,
                     title: openBuzzTitle,
-                },
-                {
-                    label: "Khoá chuông",
-                    onClick: lockBuzz,
                 },
                 {
                     label: "Chuông",

@@ -184,30 +184,12 @@ describe("VeDichRieng — the powers and the duel", () => {
         expect(screen.getByText("Mở chuông")).toBeInTheDocument()
     })
 
-    it("a live race can be ended: Khoá chuông sends the lock", async () => {
-        const user = userEvent.setup()
-        const f = renderRound("ve-dich", {}, opened, veDichMc({
+    it("a live race has no lock button — the race is ended by its own verdict", () => {
+        renderRound("ve-dich", {}, opened, veDichMc({
             phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: true,
         }))
-
-        await user.click(screen.getByText("Khoá chuông", BUTTON))
-        expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.lockBuzz" })
-    })
-
-    it("the lock is inert until the buzz window actually started", () => {
-        renderRound("ve-dich", {}, opened, veDichMc({
-            phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: false,
-        }))
         expect(screen.queryByText("Khoá chuông", BUTTON)).toBeNull()
-        expect(screen.getByText("Khoá chuông")).toBeInTheDocument()
-    })
-
-    it("the lock is inert once someone buzzed — the race is already settled", () => {
-        renderRound("ve-dich", {}, opened, veDichMc({
-            phase: 2, power: "ASSIGN", openStage: "buzz", clockStarted: true, buzzerId: "u2",
-        }))
-        expect(screen.queryByText("Khoá chuông", BUTTON)).toBeNull()
-        expect(screen.getByText("Khoá chuông")).toBeInTheDocument()
+        expect(screen.queryByText("Khoá chuông")).toBeNull()
     })
 
     it("Mở chuông waits for the question's clock — a running countdown keeps it inert", () => {
@@ -486,14 +468,13 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         const raced = { open: [{ questionId: "q1", deadlineAt: "2026-01-01T00:00:30.000Z", question: null }] }
         const expired = { open: [{ questionId: "q1", deadlineAt: "2026-01-01T00:00:00.000Z", question: null }] }
 
-        it("after Khoá chuông — nobody buzzed, the race is over", async () => {
+        it("nobody buzzed and the race clock ran out — the race is over", async () => {
             const user = userEvent.setup()
             const f = renderRound(
-                "ve-dich", { verdictOf: () => "CORRECT", hetLuot: vi.fn() },
-                { ...raced, capabilities: { canResolve: true } }, duel(),
+                "ve-dich", { verdictOf: () => "CORRECT", hetLuot: vi.fn(), remaining: 0 },
+                { ...expired, capabilities: { canResolve: true } }, duel(),
             )
 
-            expect(screen.getByRole("button", { name: "Khoá chuông" })).toBeInTheDocument()
             await user.click(screen.getByRole("button", { name: "Hết lượt" }))
             expect(f.hetLuot).toHaveBeenCalledOnce()
         })

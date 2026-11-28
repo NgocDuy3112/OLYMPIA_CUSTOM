@@ -68,7 +68,6 @@ export interface VeDichCapabilities {
     canReveal: boolean
     canStartClock: boolean
     canOpenBuzz: boolean
-    canLockBuzz: boolean
     canCloseQuestion: boolean
     canResolve: boolean
     canStorePower: boolean

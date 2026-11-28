@@ -43,7 +43,6 @@ export type LiveAction =
     | { kind: "ve-dich.reveal" }
     | { kind: "ve-dich.startClock" }
     | { kind: "ve-dich.closeCurrentAnswer" }
-    | { kind: "ve-dich.lockBuzz" }
     | { kind: "ve-dich.resolve"; answerer: boolean; buzzer?: boolean }
     | { kind: "ve-dich.advanceTurn" }
     | { kind: "ve-dich.setTurn"; playerId: string }
@@ -158,7 +157,6 @@ const REQUIRED_FIELDS: Record<LiveAction["kind"], Record<string, FieldSpec>> = {
     "ve-dich.reveal": {},
     "ve-dich.startClock": {},
     "ve-dich.closeCurrentAnswer": {},
-    "ve-dich.lockBuzz": {},
     "ve-dich.resolve": { answerer: "boolean" },
     "ve-dich.advanceTurn": {},
     "ve-dich.setTurn": { playerId: "string" },
