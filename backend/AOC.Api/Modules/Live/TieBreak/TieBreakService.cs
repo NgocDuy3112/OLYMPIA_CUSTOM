@@ -76,9 +76,6 @@ public sealed class TieBreakService(
     public Task<TieBreakState> OpenBuzzAsync(Guid matchId, int expectedVersion)
         => MutateAsync(matchId, expectedVersion, state => TieBreakTurn.OpenBuzz(state, Now()));
 
-    public Task<TieBreakState> LockBuzzAsync(Guid matchId, int expectedVersion)
-        => MutateAsync(matchId, expectedVersion, TieBreakTurn.LockBuzz);
-
     public Task<TieBreakState> JudgeAsync(Guid matchId, bool correct, int expectedVersion)
         => MutateAsync(matchId, expectedVersion, state => TieBreakTurn.Judge(state, correct));
 

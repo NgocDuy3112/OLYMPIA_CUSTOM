@@ -68,12 +68,6 @@ public static class TieBreakTurn
         return state with { Window = window, BuzzMs = times };
     }
 
-    public static TieBreakState LockBuzz(TieBreakState state)
-    {
-        if (state.Ended) throw Err("ENDED", "the tie-break has ended");
-        return state with { Window = state.Window.Lock() };
-    }
-
     public static TieBreakState Judge(TieBreakState state, bool correct)
     {
         if (state.Ended) throw Err("ENDED", "the tie-break has ended");

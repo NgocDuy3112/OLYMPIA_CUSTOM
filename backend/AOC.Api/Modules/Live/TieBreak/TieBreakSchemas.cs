@@ -21,12 +21,11 @@ public static class TieBreakSchemas
             "start" => new TieBreakAction.Start(
                 Validate.RequiredArray(body, "playerIds", minItems: 2).Select(PlayerId).ToList()),
             "open-buzz" => new TieBreakAction.OpenBuzz(),
-            "lock-buzz" => new TieBreakAction.LockBuzz(),
             "judge" => new TieBreakAction.Judge(CorrectOf(body)),
             "advance" => new TieBreakAction.Advance(),
             "end" => new TieBreakAction.End(),
             _ => throw ApiException.BadRequest(
-                "body/action: Expected one of start, open-buzz, lock-buzz, judge, advance, end")
+                "body/action: Expected one of start, open-buzz, judge, advance, end")
         };
     }
 

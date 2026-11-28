@@ -30,7 +30,6 @@ public static class TieBreakRoutes
                 TieBreakAction.Start start => await service.StartAsync(
                     scope.Match, start.PlayerIds, expectedVersion),
                 TieBreakAction.OpenBuzz => await service.OpenBuzzAsync(Guid.Parse(matchId), expectedVersion),
-                TieBreakAction.LockBuzz => await service.LockBuzzAsync(Guid.Parse(matchId), expectedVersion),
                 TieBreakAction.Judge judge => await service.JudgeAsync(
                     Guid.Parse(matchId), judge.Correct, expectedVersion),
                 TieBreakAction.Advance => await service.AdvanceAsync(Guid.Parse(matchId), expectedVersion),
@@ -92,7 +91,6 @@ public static class TieBreakRoutes
         {
             TieBreakAction.Start start => ("tiebreak_started", With(common, "players", start.PlayerIds)),
             TieBreakAction.OpenBuzz => ("tiebreak_opened", common),
-            TieBreakAction.LockBuzz => ("tiebreak_locked", common),
             TieBreakAction.Judge judge => ("tiebreak_judged", With(common, "correct", judge.Correct)),
             TieBreakAction.Advance => ("tiebreak_advanced", common),
             _ => ("tiebreak_ended", common)

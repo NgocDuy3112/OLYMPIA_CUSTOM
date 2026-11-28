@@ -85,7 +85,8 @@ public class TieBreakTests
     [Fact]
     public void LockedWindowRefusesBuzzes()
     {
-        var locked = TieBreakTurn.LockBuzz(Open());
+        var open = Open();
+        var locked = open with { Window = open.Window.Lock() };
         Assert.Equal("WINDOW_CLOSED", CodeOf(() => TieBreakTurn.Buzz(locked, "a", At(1))));
     }
 
