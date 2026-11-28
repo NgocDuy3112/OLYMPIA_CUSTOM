@@ -235,13 +235,27 @@ describe("VeDichRieng — a turn that scores two seats grades both, one press ea
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        expect(screen.getByText("Còn phải chấm: An, Bình")).toBeInTheDocument()
+        // A statement of fact, not a precondition: the answerer's verdict never holds
+        // Hết lượt — an ungraded seat simply resolves as "không trả lời".
+        expect(screen.getByText("Chưa chấm: An, Bình")).toBeInTheDocument()
 
         await user.click(screen.getByRole("button", { name: "Đúng" }))
-        expect(screen.getByText("Còn phải chấm: Bình")).toBeInTheDocument()
+        expect(screen.getByText("Chưa chấm: Bình")).toBeInTheDocument()
 
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByText("Đã chấm: An, Bình")).toBeInTheDocument()
+    })
+
+    it("the hint never claims to block the resolve", async () => {
+        const user = userEvent.setup()
+        render(<RiengHarness projection={opened} mc={buzzed()} />)
+
+        // The one gate is the buzzer; with the buzzer graded, Hết lượt is live even
+        // though the answerer is not — and the strip may not suggest otherwise.
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        expect(screen.getByRole("button", { name: "Hết lượt" })).toBeInTheDocument()
+        expect(screen.queryByText(/Còn phải chấm/)).toBeNull()
     })
 
     it("a duel nobody has buzzed says so instead of swallowing the press", async () => {

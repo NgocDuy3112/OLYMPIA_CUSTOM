@@ -199,7 +199,7 @@ describe("VeDichRieng — the powers and the duel", () => {
         // §7.4: no early buzz. The engine would refuse CLOCK_STILL_RUNNING, so the
         // button stays a label until the countdown this screen ticks reaches zero.
         expect(screen.queryByText("Mở chuông", BUTTON)).toBeNull()
-        expect(screen.getByText("Mở chuông")).toBeInTheDocument()
+        expect(screen.getByText("Mở chuông").getAttribute("title")).toBe("Chờ hết đồng hồ câu")
     })
 
     it("once the countdown hits zero Mở chuông opens the buzz window", async () => {
@@ -213,6 +213,44 @@ describe("VeDichRieng — the powers and the duel", () => {
 
         await user.click(screen.getByRole("button", { name: "Mở chuông" }))
         expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeCurrentAnswer" })
+    })
+
+    // An inert bell that says nothing is a button the operator has to guess about: a
+    // duel's window IS the question clock, an opened window stays open, and an
+    // unstarted clock has nothing to close yet.
+    describe("each inert Mở chuông names its own reason", () => {
+        const titleOfBell = () => screen.getByText("Mở chuông").getAttribute("title")
+
+        it("a duel opens its window off the question clock", () => {
+            renderRound("ve-dich", {}, opened, veDichMc({
+                phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: true,
+            }))
+
+            expect(titleOfBell()).toBe("Câu đối kháng: chuông mở theo đồng hồ câu")
+        })
+
+        it("the window is already open", () => {
+            renderRound("ve-dich", {}, opened, veDichMc({
+                phase: 2, openStage: "buzz", clockStarted: true, buzzerId: "u2",
+            }))
+
+            expect(titleOfBell()).toBe("Chuông đã mở")
+        })
+
+        it("the clock was never started", () => {
+            renderRound("ve-dich", {}, opened, veDichMc({ phase: 2, openStage: "current", clockStarted: false }))
+
+            expect(titleOfBell()).toBe("Bấm Đếm giờ trước")
+        })
+
+        it("no question is open", () => {
+            renderRound(
+                "ve-dich", {}, { open: [] },
+                veDichMc({ phase: 2, picksConfirmed: true, turnPlayerId: "u1" }),
+            )
+
+            expect(titleOfBell()).toBe("Mở câu hỏi trước")
+        })
     })
 })
 

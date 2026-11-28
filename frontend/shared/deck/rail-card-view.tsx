@@ -150,7 +150,7 @@ function Avatar({ card }: { card: RailCardData }) {
             {card.selfControls}
             {hasControls(card) && (
                 <PlayerCamControls
-                    playerId={card.id}
+                    name={card.name}
                     micOn={card.micOn}
                     audioMuted={card.audioMuted}
                     videoOff={card.videoHidden}

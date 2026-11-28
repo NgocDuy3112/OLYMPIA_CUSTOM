@@ -63,12 +63,18 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     let startClock: (() => void) | undefined = undefined
     if (caps.canStartClock) startClock = () => ctx.send({ kind: "ve-dich.startClock" })
 
+    // A bell that does nothing is not an answer the operator should have to guess at:
+    // every inert state names its own reason (rules §7.4 — the window opens only once
+    // the question's clock has run out, and a duel's window is the question clock).
     let openBuzz: (() => void) | undefined = undefined
     let openBuzzTitle: string | undefined = undefined
     if (caps.canOpenBuzz) {
         if (clockSpent) openBuzz = () => ctx.send({ kind: "ve-dich.closeCurrentAnswer" })
         else openBuzzTitle = "Chờ hết đồng hồ câu"
-    }
+    } else if (openNow === null) openBuzzTitle = "Mở câu hỏi trước"
+    else if (consoleVeDich?.assignedToId != null) openBuzzTitle = "Câu đối kháng: chuông mở theo đồng hồ câu"
+    else if (consoleVeDich?.openStage === "buzz") openBuzzTitle = "Chuông đã mở"
+    else openBuzzTitle = "Bấm Đếm giờ trước"
     let clearPicks: (() => void) | undefined = undefined
     if (caps.canOpenQuestion && pendingQuestionId !== null) {
         clearPicks = () => {
@@ -87,7 +93,10 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
 
     // A verdict lands on a local override that only the resolve reads back, so the
     // strip says out loud what is left to grade: pressing Đúng/Sai otherwise looks
-    // exactly like a dead button.
+    // exactly like a dead button. It is a fact, never a precondition — the only seat
+    // that holds Hết lượt is an ungraded buzzer (`buzzerUngraded` above), and an
+    // ungraded answerer resolves lawfully as "không trả lời" (−50%), so "còn phải"
+    // would be a lie.
     const gradeableSeats = veDichVerdictSeatsOf(consoleVeDich)
     const seatNames = (ids: string[]) => ids
         .map((id) => baseCards.find((card) => card.id === id)?.name ?? id)
@@ -96,7 +105,7 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     if (openNow !== null) {
         const pending = gradeableSeats.filter((id) => ctx.verdictOf(qid, id) === null)
         if (gradeableSeats.length === 0) verdictHint = "Lượt này chưa có ai để chấm"
-        else if (pending.length > 0) verdictHint = `Còn phải chấm: ${seatNames(pending)}`
+        else if (pending.length > 0) verdictHint = `Chưa chấm: ${seatNames(pending)}`
         else verdictHint = `Đã chấm: ${seatNames(gradeableSeats)}`
     }
 

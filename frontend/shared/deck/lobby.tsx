@@ -92,7 +92,7 @@ export function Lobby({
                                     {mine && <SelfCamControls />}
                                     {hasControls && !mine && (
                                         <PlayerCamControls
-                                            playerId={row.id}
+                                            name={row.displayName}
                                             micOn={row.micOn}
                                             audioMuted={row.audioMuted}
                                             videoOff={row.videoHidden}

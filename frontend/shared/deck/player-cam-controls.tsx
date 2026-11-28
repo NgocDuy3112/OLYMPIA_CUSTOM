@@ -12,7 +12,8 @@ const btnCls = (tone: keyof typeof TONE): string =>
 const ICON = "size-[1.05cqw]"
 
 export interface PlayerCamControlsProps {
-    playerId: string
+    /** Who these controls act on, as the operator/player reads them — never the raw id. */
+    name: string
     micOn?: boolean
     audioMuted?: boolean
     videoOff?: boolean
@@ -22,7 +23,7 @@ export interface PlayerCamControlsProps {
 }
 
 export function PlayerCamControls({
-    playerId,
+    name,
     micOn,
     audioMuted,
     videoOff,
@@ -71,7 +72,7 @@ export function PlayerCamControls({
     return (
         <div
             role="group"
-            aria-label={`Điều khiển thiết bị của người chơi ${playerId}`}
+            aria-label={`Điều khiển thiết bị của ${name}`}
             onClick={(event) => event.stopPropagation()}
             className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-[0.4cqw] rounded-b-lg bg-gradient-to-t from-black/65 via-black/35 to-transparent px-[0.4cqw] pb-[0.45cqw] pt-[1.2cqw]"
         >
