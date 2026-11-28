@@ -197,7 +197,7 @@ public sealed partial class LiveService
             };
         }
 
-        var tieBreakView = await tieBreak.ViewAsync(matchId, null);
+        var tieBreakView = await tieBreak.ViewAsync(matchId, live, null);
         if (tieBreakView is not null) projection["tiebreak"] = tieBreakView;
 
         return new ConsoleView(
@@ -305,7 +305,7 @@ public sealed partial class LiveService
         if (live.State.ValueKind != JsonValueKind.Object || !live.State.EnumerateObject().Any())
         {
             var pendingBoard = await ScoreTableAsync(match, live);
-            return await WithTieBreakAsync(matchId, userId, new Dictionary<string, object?>
+            return await WithTieBreakAsync(matchId, userId, live, new Dictionary<string, object?>
             {
                 ["matchId"] = matchId.ToString(),
                 ["roundId"] = live.RoundId,
@@ -320,7 +320,7 @@ public sealed partial class LiveService
         if (LiveFacts.IsWaitingState(live.State))
         {
             var waitingBoard = await ScoreTableAsync(match, live);
-            return await WithTieBreakAsync(matchId, userId, new Dictionary<string, object?>
+            return await WithTieBreakAsync(matchId, userId, live, new Dictionary<string, object?>
             {
                 ["matchId"] = matchId.ToString(),
                 ["roundId"] = live.RoundId,
@@ -334,7 +334,7 @@ public sealed partial class LiveService
 
         var state = LiveState.ParseRoundState(live.RoundId, live.State);
         var board = await ScoreTableAsync(match, live);
-        return await WithTieBreakAsync(matchId, userId, LiveView.BuildPlayerView(new LiveView.ViewInput(
+        return await WithTieBreakAsync(matchId, userId, live, LiveView.BuildPlayerView(new LiveView.ViewInput(
             matchId.ToString(),
             live.RoundId,
             live.Version,
@@ -366,9 +366,9 @@ public sealed partial class LiveService
     }
 
     private async Task<Dictionary<string, object?>> WithTieBreakAsync(
-        Guid matchId, Guid userId, Dictionary<string, object?> view)
+        Guid matchId, Guid userId, LiveReader.LiveSnapshot live, Dictionary<string, object?> view)
     {
-        var tieBreakView = await tieBreak.ViewAsync(matchId, userId);
+        var tieBreakView = await tieBreak.ViewAsync(matchId, live, userId);
         if (tieBreakView is not null) view["tiebreak"] = tieBreakView;
         return view;
     }

@@ -21,6 +21,15 @@ public sealed class TieBreakService(
     public async Task<TieBreakView?> ViewAsync(Guid matchId, Guid? meId)
     {
         var live = await reader.ReadLiveAsync(matchId);
+        return await ViewAsync(matchId, live, meId);
+    }
+
+    /// <summary>
+    /// Builds the tie-break view from a snapshot the caller already read, so a
+    /// caller that holds one does not read <c>match_live</c> a second time.
+    /// </summary>
+    public async Task<TieBreakView?> ViewAsync(Guid matchId, LiveReader.LiveSnapshot? live, Guid? meId)
+    {
         if (live?.TieBreak is not { } state) return null;
 
         var questionIds = state.QuestionIds.Select(Guid.Parse).Distinct().ToList();
