@@ -115,21 +115,34 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
     }
     let actionSlot: ReactNode = null
     if (openQ) {
-        // Who may buzz is the server's call: `canBuzz` is true exactly while this
-        // player is eligible and the window is open. The screen never re-derives that
-        // from its own countdown — the deck's clock is only a rendering of the same
-        // deadline, and it reads 0 while the window is still open (the frame that
-        // opens the window lands on the spent answer clock's zero, a tablet whose
-        // clock is not synced yet reads 0, and a 250 ms tick expires early). A press
-        // the server refuses is pinned next to the button instead of swallowed.
-        if (v.me.canBuzz === true) {
+        // The bell is stage furniture: it sits on screen for the whole question so
+        // a 5-second window is never a surprise, and the server's `canBuzz` decides
+        // whether it is pressable — never the deck's countdown, which renders the
+        // deadline and reads 0 while the window is still open (the frame that opens
+        // the window lands on the spent answer clock's zero, an unsynced tablet
+        // runs ahead, a 250 ms tick expires early). A press the server refuses is
+        // pinned next to the button instead of swallowed. A typed answer still
+        // takes the slot when the window is one; the LED wall is a spectator and
+        // gets no controls.
+        if (v.me.canAnswer && openQ.question) {
+            actionSlot = (
+                <AnswerBand
+                    question={openQ.question}
+                    answered={v.me.answerState === "answered"}
+                    disabled={remaining <= 0}
+                    busy={answerBusy}
+                    error={flash}
+                    onSubmit={(value) => submitAnswer(qid, value)}
+                />
+            )
+        } else if (!audience) {
             const questionId = openQ.questionId
             actionSlot = (
                 <div className="flex w-full items-center gap-[1.2cqw]">
                     <button
                         type="button"
                         onClick={() => command({ type: "buzz", questionId })}
-                        disabled={cmdBusy}
+                        disabled={v.me.canBuzz !== true || cmdBusy}
                         className="flex h-[3.3cqw] items-center gap-[0.8cqw] rounded-lg bg-destructive px-[2cqw] font-sans text-base font-bold uppercase text-destructive-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60"
                         style={{ borderRadius: STRIP_R }}
                         title={COPY.buzz}
@@ -147,21 +160,6 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
                     )}
                 </div>
             )
-        } else {
-            if (v.me.canAnswer) {
-                if (openQ.question) {
-                    actionSlot = (
-                        <AnswerBand
-                            question={openQ.question}
-                            answered={v.me.answerState === "answered"}
-                            disabled={remaining <= 0}
-                            busy={answerBusy}
-                            error={flash}
-                            onSubmit={(value) => submitAnswer(qid, value)}
-                        />
-                    )
-                }
-            }
         }
     }
     return (

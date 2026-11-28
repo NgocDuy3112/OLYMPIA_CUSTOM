@@ -299,8 +299,8 @@ describe("player screens render from a plain fixture", () => {
 
     it("về đích · lượt cá nhân — the buzz button is this player's", () => {
         const v = view({ roundId: "ve-dich", stage: "phase2", open: [openQ], me: { canBuzz: true, buzzWindowOpen: true, pickedTiles: [], hintVerdicts: {} } as PlayerView["me"] })
-        const { getAllByText } = render(<VeDichRiengAOCPlayer ctx={ctx({ v })} />)
-        expect(getAllByText("Bấm chuông").length).toBeGreaterThan(0)
+        const { getByRole } = render(<VeDichRiengAOCPlayer ctx={ctx({ v })} />)
+        expect((getByRole("button", { name: "Bấm chuông" }) as HTMLButtonElement).disabled).toBe(false)
     })
 
     it("về đích · lượt cá nhân — the buzz button is the server's call, not the deck's clock", () => {
@@ -315,11 +315,11 @@ describe("player screens render from a plain fixture", () => {
         })
 
         const live = render(<VeDichRiengAOCPlayer ctx={ctx({ v: racing, remaining: 4_000 })} />)
-        expect(live.getAllByText("Bấm chuông").length).toBeGreaterThan(0)
+        expect((live.getByRole("button", { name: "Bấm chuông" }) as HTMLButtonElement).disabled).toBe(false)
         live.unmount()
 
         const clockReadsZero = render(<VeDichRiengAOCPlayer ctx={ctx({ v: racing, remaining: 0 })} />)
-        expect(clockReadsZero.getAllByText("Bấm chuông").length).toBeGreaterThan(0)
+        expect((clockReadsZero.getByRole("button", { name: "Bấm chuông" }) as HTMLButtonElement).disabled).toBe(false)
     })
 
     it("về đích · lượt cá nhân — a refused buzz says so beside the button", () => {
@@ -337,15 +337,18 @@ describe("player screens render from a plain fixture", () => {
         expect(getByRole("alert").textContent).toBe("Chuông đã đóng")
     })
 
-    it("về đích · lượt cá nhân — no canBuzz, no bell", () => {
+    it("về đích · lượt cá nhân — no canBuzz: the bell sits there, disabled", () => {
         const v = view({
             roundId: "ve-dich",
             stage: "phase2",
             open: [openQ],
             me: { canBuzz: false, pickedTiles: [], hintVerdicts: {} } as PlayerView["me"],
         })
-        const { queryByText } = render(<VeDichRiengAOCPlayer ctx={ctx({ v })} />)
-        expect(queryByText("Bấm chuông")).toBeNull()
+        const { getByRole } = render(<VeDichRiengAOCPlayer ctx={ctx({ v })} />)
+        // The button is stage furniture for the whole question — the server's
+        // canBuzz is what arms it, so the answerer (and anyone early or late)
+        // sees it disabled rather than watching it pop in for 5 seconds.
+        expect((getByRole("button", { name: "Bấm chuông" }) as HTMLButtonElement).disabled).toBe(true)
     })
 
     it("về đích · câu hỏi chung — the strip shows the whole turn, not just what waits", () => {
