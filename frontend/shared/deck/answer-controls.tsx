@@ -60,7 +60,7 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
 
     if (isMc) {
         return (
-            <div className={`flex w-full items-center gap-[1cqw]${disabled ? "" : " control-breathe"}`} aria-busy={busy === true}>
+            <div className="flex w-full items-center gap-[1cqw]" aria-busy={busy === true}>
                 {options.map((option, i) => (
                     <button
                         key={option.id}
@@ -94,7 +94,7 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
     if (error) textPlaceholder = "Bấm nút Gửi để thử lại"
 
     return (
-        <div className={`flex w-full items-center gap-[1cqw]${disabled ? "" : " control-breathe"}`} aria-busy={busy === true}>
+        <div className="flex w-full items-center gap-[1cqw]" aria-busy={busy === true}>
             <input
                 type="text"
                 value={state.text}
