@@ -11,7 +11,6 @@ export type { AnswerEligibility, AnswerMode, AnswerWindow, TieBreakPlayer, TieBr
 export type TieBreakPostAction =
     | "start"
     | "open-buzz"
-    | "lock-buzz"
     | "judge"
     | "advance"
     | "end"

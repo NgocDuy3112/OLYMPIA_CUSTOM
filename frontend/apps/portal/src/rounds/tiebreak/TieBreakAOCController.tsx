@@ -101,16 +101,6 @@ export function TieBreakAOCController({ ctx }: { ctx: TieBreakCtx }) {
             }
         }
     }
-    let lockClick: (() => void) | undefined = undefined
-    if (view !== null) {
-        if (!view.ended) {
-            if (view.windowOpen) {
-                const expectedVersion = view.version
-                lockClick = () => send({ action: "lock-buzz", expectedVersion })
-            }
-        }
-    }
-
     let judgeRight: (() => void) | undefined = undefined
     let judgeWrong: (() => void) | undefined = undefined
     if (view !== null) {
@@ -185,7 +175,6 @@ export function TieBreakAOCController({ ctx }: { ctx: TieBreakCtx }) {
             actions={[
                 { label: "Bắt đầu", onClick: startClick },
                 { label: "Mở chuông", onClick: openClick },
-                { label: "Khóa chuông", onClick: lockClick },
                 { label: "Đúng", onClick: judgeRight },
                 { label: "Sai", onClick: judgeWrong },
                 { label: "Câu tiếp", onClick: advanceClick },
