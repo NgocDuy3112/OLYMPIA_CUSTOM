@@ -158,7 +158,13 @@ public class MatchEntity
     public Guid Id { get; set; }
     public Guid TournamentId { get; set; }
     public string StageId { get; set; } = "";
-    public DateTime ScheduledAt { get; set; }
+
+    /// <summary>
+    /// Q2: a match can exist before anyone decides when it runs (nullable column). Null means
+    /// "not scheduled yet" — the portal shows it at the end of the list, and the announcement
+    /// simply leaves the time line out.
+    /// </summary>
+    public DateTime? ScheduledAt { get; set; }
     public string Label { get; set; } = "";
     public MatchStatus Status { get; set; } = MatchStatus.UPCOMING;
     public MatchKind Kind { get; set; } = MatchKind.STANDARD;

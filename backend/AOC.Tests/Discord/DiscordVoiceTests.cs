@@ -41,16 +41,19 @@ public class DiscordVoiceTests : IDisposable
     private sealed record Seeded(Guid MatchId, Guid AnswererId, string AnswererDiscord,
         string RivalDiscord, Guid UnlinkedId, DiscordVoice Voice, DiscordRestClient Client);
 
-    private Func<DiscordCall, CancellationToken, Task> Sender(bool throwing = false) => (call, _) =>
+    private Func<DiscordCall, CancellationToken, Task<string?>> Sender(bool throwing = false) => (call, _) =>
     {
         calls.Add(call);
-        return throwing ? throw new HttpRequestException("discord said no") : Task.CompletedTask;
+        if (throwing) throw new HttpRequestException("discord said no");
+        return Task.FromResult<string?>(call.Method == HttpMethod.Post ? "999" : null);
     };
 
-    private DiscordVoice VoiceWith(Func<DiscordCall, CancellationToken, Task> send)
+    private DiscordVoice VoiceWith(Func<DiscordCall, CancellationToken, Task<string?>> send)
     {
+        // One context per scope, like the host: the mute and the timer's unmute are dispatched
+        // concurrently, and two dispatches sharing one DbContext would kill each other.
         var services = new ServiceCollection();
-        services.AddSingleton(db);
+        services.AddScoped(_ => AuthTestDb.OpenDb());
         var provider = services.BuildServiceProvider();
         var client = new DiscordRestClient(new DiscordBotOptions("bot-token", GuildId), send);
         return new DiscordVoice(provider.GetRequiredService<IServiceScopeFactory>(), client,
@@ -284,7 +287,7 @@ public class DiscordVoiceTests : IDisposable
         db = await DatabaseAsync();
         var client = new DiscordRestClient(new DiscordBotOptions(null, null), Sender());
         var services = new ServiceCollection();
-        services.AddSingleton(db);
+        services.AddScoped(_ => AuthTestDb.OpenDb());
         var voice = new DiscordVoice(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             client, NullLogger<DiscordVoice>.Instance);
@@ -292,6 +295,180 @@ public class DiscordVoiceTests : IDisposable
         voice.PostApply(Guid.NewGuid(), "ve-dich", Record(Guid.NewGuid(), JsonDefaults.EmptyObject),
             new LiveAction.VeDichStartClock());
         voice.OnBuzz(Guid.NewGuid());
+
+        await Task.Delay(150);
+        Assert.Empty(calls);
+    }
+
+    /// <summary>
+    /// The reveal that opens an ASSIGN duel: `BuzzPair`, the race starts now and runs for the
+    /// question's clock. No `startClock` follows — this reveal IS the start.
+    /// </summary>
+    private static JsonElement RevealedDuel(Guid pairA, Guid pairB, DateTime? closesAt = null,
+        int? seconds = 30)
+    {
+        var now = DateTime.UtcNow;
+        var question = new VeDichQuestion { Id = Guid.NewGuid().ToString(), Value = 30 };
+        var state = new VeDichState
+        {
+            Phase = 2,
+            Players =
+            [
+                new VeDichPlayerState { Id = pairA.ToString(), Powers = PowerSet.Fresh() },
+                new VeDichPlayerState { Id = pairB.ToString(), Powers = PowerSet.Fresh() }
+            ],
+            SelectedPlayerId = pairA.ToString(),
+            PendingPicks = [question],
+            Open = new OpenQuestion
+            {
+                Question = question,
+                Answerer = pairA.ToString(),
+                Revealed = true,
+                Window = new AnswerWindow
+                {
+                    Mode = AnswerMode.Buzz,
+                    Eligibility = AnswerEligibility.Pair,
+                    PairA = pairA.ToString(),
+                    PairB = pairB.ToString(),
+                    OpenedAt = now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                    // The state validator requires `seconds` on every Buzz window; a deadline is
+                    // the derived field and only appears once the clock has actually opened.
+                    Seconds = seconds,
+                    ClosesAt = closesAt?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+                }
+            }
+        };
+        return JsonSerializer.SerializeToElement(state, JsonApi.Options);
+    }
+
+    /// <summary>The same reveal, but a normal oral question: `startClock` mutes, not the reveal.</summary>
+    private static JsonElement RevealedOral(Guid answerer)
+    {
+        var now = DateTime.UtcNow;
+        var question = new VeDichQuestion { Id = Guid.NewGuid().ToString(), Value = 20 };
+        var state = new VeDichState
+        {
+            Phase = 2,
+            Players = [new VeDichPlayerState { Id = answerer.ToString(), Powers = PowerSet.Fresh() }],
+            SelectedPlayerId = answerer.ToString(),
+            PendingPicks = [question],
+            Open = new OpenQuestion
+            {
+                Question = question,
+                Answerer = answerer.ToString(),
+                Revealed = true,
+                Window = AnswerWindow.OralCurrentTurn(answerer.ToString())
+                    .OpenFor(now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"), 30)
+            }
+        };
+        return JsonSerializer.SerializeToElement(state, JsonApi.Options);
+    }
+
+    [Fact]
+    public void The_race_delay_comes_from_the_window_deadline()
+    {
+        var closesAt = DateTime.UtcNow.AddSeconds(30);
+        var record = Record(Guid.NewGuid(),
+            RevealedDuel(Guid.NewGuid(), Guid.NewGuid(), closesAt: closesAt, seconds: 30));
+
+        var race = DiscordVoice.DuelRace(record);
+
+        Assert.NotNull(race);
+        var remaining = race!.Value.Delay;
+        Assert.InRange(remaining, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(31));
+    }
+
+    [Fact]
+    public void An_oral_reveal_is_not_a_race()
+    {
+        var record = Record(Guid.NewGuid(), RevealedOral(Guid.NewGuid()));
+        Assert.Null(DiscordVoice.DuelRace(record));
+    }
+
+    [DbFact]
+    public async Task Revealing_a_duel_mutes_everyone_but_the_two_duelists()
+    {
+        var seeded = await SeedAsync();
+        try
+        {
+            seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+                Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 30)),
+                new LiveAction.VeDichReveal());
+
+            // Seats are [answerer, rival, unlinked]; the rival is the only one outside the duel,
+            // so the two Discord-linked calls are "mute the rival" and "make the duelist audible".
+            await WaitForAsync(() => calls.Count >= 2);
+
+            Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
+            // The duelists are made audible explicitly, even the one Discord has no id for.
+            Assert.DoesNotContain(calls, call =>
+                call.Path == MemberPath(seeded.AnswererDiscord) && IsMute(call));
+            Assert.Contains(calls, call =>
+                call.Path == MemberPath(seeded.AnswererDiscord) && !IsMute(call));
+            Assert.Equal(2, calls.Count);
+        }
+        finally
+        {
+            await seeded.Client.SetMemberAsync("0", false, false, CancellationToken.None);
+        }
+    }
+
+    [DbFact]
+    public async Task A_duel_reveal_schedules_the_unmute_at_the_race_deadline()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId,
+                closesAt: DateTime.UtcNow.AddMilliseconds(200))),
+            new LiveAction.VeDichReveal());
+
+        // Mute (rival + duelist audible) then unmute all (rival + duelist) — the timer is what
+        // brings the second pair, and it is derived from the window's own deadline.
+        await WaitForAsync(() => calls.Count >= 4);
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
+    }
+
+    [DbFact]
+    public async Task A_duel_reveal_without_a_deadline_falls_back_to_its_opening_length()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 1)),
+            new LiveAction.VeDichReveal());
+
+        // The fallback is the window's own length: mute twice, then unmute twice.
+        await WaitForAsync(() => calls.Count >= 4);
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
+    }
+
+    [DbFact]
+    public async Task A_buzz_during_the_race_drops_the_duel_timer()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId,
+                closesAt: DateTime.UtcNow.AddMilliseconds(150))),
+            new LiveAction.VeDichReveal());
+
+        seeded.Voice.OnBuzz(seeded.MatchId);
+
+        await WaitForAsync(() => calls.Count >= 4);
+        var afterBuzz = calls.Count;
+
+        // The race clock would have fired inside this window; a buzz must have dropped it.
+        await Task.Delay(400);
+        Assert.Equal(afterBuzz, calls.Count);
+    }
+
+    [DbFact]
+    public async Task A_normal_oral_reveal_touches_nothing()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
+            new LiveAction.VeDichReveal());
 
         await Task.Delay(150);
         Assert.Empty(calls);

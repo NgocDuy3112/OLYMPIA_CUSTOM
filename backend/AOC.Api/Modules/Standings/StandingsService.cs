@@ -15,7 +15,9 @@ public sealed class StandingsService(AOCDbContext db)
             from m in db.Matches.AsNoTracking()
             join r in db.MatchResults.AsNoTracking() on m.Id equals r.MatchId
             where m.TournamentId == tournamentId && m.Kind == MatchKind.STANDARD && m.DeletedAt == null
-            orderby m.ScheduledAt, m.Slot
+            // Q2: an unscheduled match (scheduled_at NULL) is not "first" — PostgreSQL
+            // sorts NULLs first, which would reorder every stage that has one.
+            orderby m.ScheduledAt == null, m.ScheduledAt, m.Slot
             select new { m.Id, m.StageId, m.Slot, r.Results }
         ).ToListAsync();
 

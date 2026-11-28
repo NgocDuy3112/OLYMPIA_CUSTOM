@@ -84,9 +84,7 @@ public static partial class LiveRoutes
                 var result = await submit.SubmitVeDichCommandAsync(
                     Guid.Parse(matchId), user.Id, "buzz");
                 // Post-commit: a buzz makes every contestant audible again (voice rule).
-                // Resolved, not required: a partial host without the bot simply has no voice.
-                http.RequestServices.GetService<AOC.Api.Modules.Discord.IDiscordVoice>()
-                    ?.OnBuzz(Guid.Parse(matchId));
+                AOC.Api.Modules.Discord.DiscordHooks.Buzz(http, Guid.Parse(matchId));
                 return Results.Json(result, JsonApi.Options);
             }
 

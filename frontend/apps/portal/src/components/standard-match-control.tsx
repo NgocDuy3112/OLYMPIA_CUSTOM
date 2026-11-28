@@ -44,9 +44,11 @@ export function StandardMatchControl({
         })
     }
 
-    const when = new Date(match.scheduledAt).toLocaleString("en-GB", {
-        day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
-    })
+    const when = match.scheduledAt === null
+        ? "chưa xếp giờ"
+        : new Date(match.scheduledAt).toLocaleString("en-GB", {
+            day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+        })
 
     let resultSlot: ReactNode = (
         <>

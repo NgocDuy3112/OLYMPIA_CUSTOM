@@ -51,7 +51,8 @@ public static class MatchSchemas
         string StageId,
         int? Slot,
         string Label,
-        string ScheduledAt,
+        /// <summary>Q2: optional — a match may be created before its time is known.</summary>
+        string? ScheduledAt,
         List<Seat>? Players,
         Dictionary<string, RoundConfig>? RoundConfigs,
         List<AssemblyEntry>? Questions);
@@ -66,19 +67,30 @@ public static class MatchSchemas
 
         string stageId;
         string label;
-        string scheduledAt;
         try
         {
             stageId = Validate.RequiredString(input, "stageId", minLength: 1);
             label = Validate.RequiredString(input, "label", minLength: 1);
-            scheduledAt = Validate.RequiredString(input, "scheduledAt");
-            if (!IsoDateTime.IsMatch(scheduledAt))
-                details.Add("/scheduledAt: Expected string with format 'date-time'");
         }
         catch (ApiException ex)
         {
             details.Add(ex.Message);
             throw Invalid(details);
+        }
+
+        // Q2: absent / null / empty means "not scheduled yet"; a value still has to be ISO.
+        string? scheduledAt = null;
+        if (input.TryGetProperty("scheduledAt", out var scheduledEl)
+            && scheduledEl.ValueKind != JsonValueKind.Null)
+        {
+            if (scheduledEl.ValueKind != JsonValueKind.String)
+                details.Add("/scheduledAt: Expected string with format 'date-time'");
+            else if (scheduledEl.GetString() is { Length: > 0 } rawScheduled)
+            {
+                scheduledAt = rawScheduled;
+                if (!IsoDateTime.IsMatch(rawScheduled))
+                    details.Add("/scheduledAt: Expected string with format 'date-time'");
+            }
         }
 
         var slot = Validate.OptionalInt(input, "slot", min: 1);

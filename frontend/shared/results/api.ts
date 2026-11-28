@@ -61,7 +61,8 @@ export interface Match {
     stageId: string
     slot: number | null
     status: "UPCOMING" | "LIVE" | "FINISHED"
-    scheduledAt: string
+    /** Null = not scheduled yet (Q2). */
+    scheduledAt: string | null
     round: string
     players: MatchPlayer[]
     results?: MatchResult[]

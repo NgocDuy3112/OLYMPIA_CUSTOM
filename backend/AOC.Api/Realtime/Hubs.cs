@@ -259,6 +259,9 @@ public sealed class PlayerLiveHub(
                 {
                     var result = await submit.SubmitBuzzAsync(
                         Guid.Parse(MatchId), user.Id, SubmitService.ReadPressedAt(data));
+                    // Same post-commit voice rule as the REST command path: this hub is the
+                    // route a player's browser actually uses during a match.
+                    AOC.Api.Modules.Discord.DiscordHooks.Buzz(http, Guid.Parse(MatchId));
                     await PushAsync(Protocol.Ack("buzz", result, requestId));
                     break;
                 }

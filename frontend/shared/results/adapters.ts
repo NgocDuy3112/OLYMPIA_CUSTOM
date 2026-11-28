@@ -17,11 +17,13 @@ const timeFormatter = new Intl.DateTimeFormat("en-GB", {
     hourCycle: "h23",
 })
 
-export function showDate(iso: string): string {
+export function showDate(iso: string | null): string {
+    if (iso === null) return "—"
     return dateFormatter.format(new Date(iso))
 }
 
-export function showTime(iso: string): string {
+export function showTime(iso: string | null): string {
+    if (iso === null) return ""
     return timeFormatter.format(new Date(iso))
 }
 

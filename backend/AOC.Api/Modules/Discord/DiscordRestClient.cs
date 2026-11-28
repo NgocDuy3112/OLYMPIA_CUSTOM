@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using AOC.Infrastructure.Configuration;
 
 namespace AOC.Api.Modules.Discord;
@@ -22,14 +23,15 @@ public sealed class DiscordRestClient
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
 
     private readonly DiscordBotOptions options;
-    private readonly Func<DiscordCall, CancellationToken, Task> send;
+    /// <summary>Returns the created object's id when Discord hands one back (a message), else null.</summary>
+    private readonly Func<DiscordCall, CancellationToken, Task<string?>> send;
 
     public DiscordRestClient(DiscordBotOptions options)
         : this(options, (call, token) => SendAsync(options, call, token))
     {
     }
 
-    public DiscordRestClient(DiscordBotOptions options, Func<DiscordCall, CancellationToken, Task> send)
+    public DiscordRestClient(DiscordBotOptions options, Func<DiscordCall, CancellationToken, Task<string?>> send)
     {
         this.options = options;
         this.send = send;
@@ -52,7 +54,22 @@ public sealed class DiscordRestClient
             new { mute, deaf }), cancellationToken);
     }
 
-    private static async Task SendAsync(DiscordBotOptions options, DiscordCall call,
+    /// <summary>
+    /// Post a message into a channel (Q1: the operator presses "Gửi thông báo"). Returns the
+    /// created message's id so the caller can remember it on the match row; a missing id is
+    /// reported as <c>null</c> rather than guessed.
+    /// </summary>
+    public async Task<string?> SendMessageAsync(string channelId, string content,
+        CancellationToken cancellationToken)
+    {
+        if (!Enabled) return null;
+
+        return await send(new DiscordCall(HttpMethod.Post,
+            $"/api/v10/channels/{channelId}/messages",
+            new { content }), cancellationToken);
+    }
+
+    private static async Task<string?> SendAsync(DiscordBotOptions options, DiscordCall call,
         CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(call.Method, "https://discord.com" + call.Path);
@@ -60,5 +77,20 @@ public sealed class DiscordRestClient
         if (call.Body is not null) request.Content = JsonContent.Create(call.Body);
         using var response = await Http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
+
+        var raw = await response.Content.ReadAsStringAsync(cancellationToken);
+        try
+        {
+            using var document = JsonDocument.Parse(raw);
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("id", out var id)
+                && id.ValueKind == JsonValueKind.String)
+                return id.GetString();
+        }
+        catch (JsonException)
+        {
+            // A PATCH member call answers JSON too, but no id is needed there.
+        }
+        return null;
     }
 }

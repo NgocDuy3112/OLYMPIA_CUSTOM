@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text.Json;
 using AOC.Api.Modules.Live;
 using AOC.Domain.Contracts;
@@ -21,6 +22,15 @@ public interface IDiscordVoice
 
     /// <summary>A player just buzzed: everyone back to audible, pending timer dropped.</summary>
     void OnBuzz(Guid matchId);
+
+    /// <summary>False when the bot has no token/guild: the announce endpoint refuses instead of lying.</summary>
+    bool Enabled { get; }
+
+    /// <summary>
+    /// Post a channel message and hand back its id (Q1's manual announcement). Awaited, unlike
+    /// the voice hooks, because the operator is waiting for the send to be remembered on the row.
+    /// </summary>
+    Task<string?> SendMessageAsync(string channelId, string content, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -54,6 +64,9 @@ public sealed class DiscordVoice(
     /// <summary>The window opened by <c>ve-dich.closeCurrentAnswer</c> — <c>BuzzWindowS = 5</c>.</summary>
     public static readonly TimeSpan BuzzWindow = TimeSpan.FromSeconds(5);
 
+    /// <summary>A race never runs longer than the longest question clock; a longer delay is a bad row.</summary>
+    private static readonly TimeSpan MaxRaceDelay = TimeSpan.FromMinutes(2);
+
     private sealed class MatchVoice
     {
         public CancellationTokenSource? Timer;
@@ -72,6 +85,18 @@ public sealed class DiscordVoice(
                 if (AnswererOf(record) is { } answerer)
                     Dispatch($"mute others of {matchId}", token =>
                         MuteOthersAsync(matchId, answerer, token));
+                break;
+
+            // An ASSIGN duel's race opens at the reveal (BuzzPair window): only the two duelists
+            // may talk, and the race clock — not a 5 s window — decides when everyone is back.
+            case LiveAction.VeDichReveal:
+                if (DuelRaceOf(record) is { } race)
+                {
+                    var keep = new HashSet<string>(StringComparer.Ordinal) { race.PairA, race.PairB };
+                    Dispatch($"mute everyone but the duelists of {matchId}", token =>
+                        MuteAllButAsync(matchId, keep, token));
+                    ScheduleUnmute(matchId, race.Delay);
+                }
                 break;
 
             case LiveAction.VeDichCloseCurrentAnswer:
@@ -96,6 +121,12 @@ public sealed class DiscordVoice(
                 break;
         }
     }
+
+    public bool Enabled => client.Enabled;
+
+    public Task<string?> SendMessageAsync(string channelId, string content,
+        CancellationToken cancellationToken)
+        => client.SendMessageAsync(channelId, content, cancellationToken);
 
     public void OnBuzz(Guid matchId)
     {
@@ -172,23 +203,35 @@ public sealed class DiscordVoice(
         return linked.Select(row => (row.Id.ToString(), row.DiscordId!)).ToList();
     }
 
-    public async Task MuteOthersAsync(Guid matchId, string? keepAudibleUserId,
+    public Task MuteOthersAsync(Guid matchId, string? keepAudibleUserId,
+        CancellationToken cancellationToken)
+        => MuteAllButAsync(matchId,
+            keepAudibleUserId is null
+                ? new HashSet<string>(StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal) { keepAudibleUserId },
+            cancellationToken);
+
+    /// <summary>
+    /// Mute + deafen everyone seated except <paramref name="keepAudible"/> — one player on a
+    /// normal question (<c>startClock</c>), two on an ASSIGN duel (<c>reveal</c>).
+    /// </summary>
+    public async Task MuteAllButAsync(Guid matchId, IReadOnlySet<string> keepAudible,
         CancellationToken cancellationToken)
     {
         var seated = await SeatedAsync(matchId, cancellationToken);
 
         foreach (var member in seated)
         {
-            if (member.UserId == keepAudibleUserId) continue;
+            if (keepAudible.Contains(member.UserId)) continue;
             await SafeAsync(() => client.SetMemberAsync(member.DiscordId, mute: true, deaf: true,
                 cancellationToken), matchId, member.DiscordId);
         }
 
-        // The speaker is made audible explicitly: a mute left over from an earlier question
-        // (or from a restart) must not silence the person answering.
+        // Whoever may speak is made audible explicitly: a mute left over from an earlier
+        // question (or from a restart) must not silence the person answering.
         foreach (var member in seated)
         {
-            if (member.UserId != keepAudibleUserId) continue;
+            if (!keepAudible.Contains(member.UserId)) continue;
             await SafeAsync(() => client.SetMemberAsync(member.DiscordId, mute: false, deaf: false,
                 cancellationToken), matchId, member.DiscordId);
         }
@@ -238,6 +281,59 @@ public sealed class DiscordVoice(
             logger.LogWarning(error,
                 "discord voice call failed for match {MatchId} member {DiscordId}", matchId, discordId);
         }
+    }
+
+    /// <summary>
+    /// Test seam: what the reveal hook decided (the pair and how long the race runs), so the
+    /// deadline math can be pinned without waiting on a timer.
+    /// </summary>
+    public static (string PairA, string PairB, TimeSpan Delay)? DuelRace(
+        LiveRecord<JsonElement> record) => DuelRaceOf(record);
+
+    /// <summary>
+    /// The two duelists and how long the race still runs, when the reveal just opened an
+    /// ASSIGN duel (<c>BuzzPair</c>). Every other reveal answers <c>null</c>: a normal
+    /// question mutes on "Đếm giờ", which is the action that starts the spoken answer.
+    /// </summary>
+    private static (string PairA, string PairB, TimeSpan Delay)? DuelRaceOf(LiveRecord<JsonElement> record)
+    {
+        VeDichState state;
+        try
+        {
+            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState parsed) return null;
+            state = parsed;
+        }
+        catch
+        {
+            return null;
+        }
+
+        var window = state.Open?.Window;
+        if (window is null) return null;
+        if (window.Mode != AnswerMode.Buzz || window.Eligibility != AnswerEligibility.Pair) return null;
+        if (window.PairA is not { Length: > 0 } pairA || window.PairB is not { Length: > 0 } pairB) return null;
+
+        return (pairA, pairB, RaceDelay(window));
+    }
+
+    /// <summary>
+    /// Time left in the race: the window's own deadline when it has one, else its opening
+    /// length, else the buzz window. Clamped so a bad timestamp can never park a timer for
+    /// hours on a match that only runs minutes.
+    /// </summary>
+    private static TimeSpan RaceDelay(AnswerWindow window)
+    {
+        if (window.ClosesAt is { Length: > 0 } closesAt
+            && DateTimeOffset.TryParse(closesAt, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var deadline))
+        {
+            var remaining = deadline - DateTimeOffset.UtcNow;
+            if (remaining > TimeSpan.Zero) return remaining < MaxRaceDelay ? remaining : MaxRaceDelay;
+            return TimeSpan.Zero;
+        }
+
+        if (window.Seconds is > 0 and var seconds) return TimeSpan.FromSeconds(seconds);
+        return BuzzWindow;
     }
 
     private static string? AnswererOf(LiveRecord<JsonElement> record)

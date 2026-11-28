@@ -10,6 +10,7 @@ const M = "22222222-2222-2222-2222-222222222222"
 const PATH = `/portal/tournaments/${T}/matches/${M}`
 const DETAIL = `GET ${PATH}`
 const PATCH = `PATCH ${PATH}`
+const ANNOUNCE = `POST ${PATH}/announce`
 
 const detail = (overrides: Record<string, unknown> = {}) => ({
     id: M,
@@ -103,13 +104,86 @@ describe("MatchConfigTab", () => {
         expect(Number.isNaN(Date.parse(body.scheduledAt))).toBe(false)
     })
 
-    it("locks the form once the match is no longer upcoming", async () => {
+    it("keeps the clock and the channels editable while the match is LIVE", async () => {
+        // Q2: the schedule and the Discord wiring do not shape the competition, so an
+        // operator can still fix them once the match has started.
         renderWithProviders(<MatchConfigTab tournamentId={T} matchId={M} />, {
-            routes: { [DETAIL]: { body: detail({ status: "LIVE" }) } },
+            routes: { [DETAIL]: { body: detail({ status: "LIVE" }) }, [PATCH]: { body: detail({ status: "LIVE" }) } },
+        })
+
+        const announcement = (await screen.findByLabelText("Kênh thông báo")) as HTMLInputElement
+        expect(announcement.disabled).toBe(false)
+        expect((screen.getByLabelText("Ngày giờ diễn ra trận") as HTMLInputElement).disabled).toBe(false)
+        expect((screen.getByRole("button", { name: "Lưu cấu hình" }) as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it("locks the form once the match is FINISHED", async () => {
+        renderWithProviders(<MatchConfigTab tournamentId={T} matchId={M} />, {
+            routes: { [DETAIL]: { body: detail({ status: "FINISHED" }) } },
         })
 
         const announcement = (await screen.findByLabelText("Kênh thông báo")) as HTMLInputElement
         expect(announcement.disabled).toBe(true)
         expect((screen.getByRole("button", { name: "Lưu cấu hình" }) as HTMLButtonElement).disabled).toBe(true)
+    })
+
+    it("offers no announcement until a channel is saved", async () => {
+        renderWithProviders(<MatchConfigTab tournamentId={T} matchId={M} />, {
+            routes: { [DETAIL]: { body: detail({ discord: null }) } },
+        })
+
+        const button = (await screen.findByRole("button", { name: "Gửi thông báo" })) as HTMLButtonElement
+        expect(button.disabled).toBe(true)
+        expect(screen.getByText(/Điền và lưu "Kênh thông báo"/)).toBeTruthy()
+    })
+
+    it("announces on a click and reports it", async () => {
+        const user = userEvent.setup()
+        const { fetchMock } = renderWithProviders(<MatchConfigTab tournamentId={T} matchId={M} />, {
+            routes: {
+                [DETAIL]: { body: detail() },
+                [ANNOUNCE]: {
+                    body: {
+                        channelId: "111111111111111111",
+                        messageId: "777777777777777777",
+                        content: "AOC — Vòng 1",
+                        scheduledAt: "2026-12-01T12:30:00.000Z",
+                    },
+                },
+            },
+        })
+
+        await user.click(await screen.findByRole("button", { name: "Gửi thông báo" }))
+
+        expect(await screen.findByRole("status")).toHaveTextContent("Đã gửi thông báo.")
+        const calls = fetchMock!.mock.calls.filter(([url]) => String(url) === `${PATH}/announce`)
+        expect(calls).toHaveLength(1)
+        expect((calls[0]?.[1] as RequestInit | undefined)?.method).toBe("POST")
+    })
+
+    it("shows the server's reason when Discord refuses", async () => {
+        const user = userEvent.setup()
+        renderWithProviders(<MatchConfigTab tournamentId={T} matchId={M} />, {
+            routes: {
+                [DETAIL]: { body: detail() },
+                [ANNOUNCE]: {
+                    status: 400,
+                    body: { message: "Chưa cấu hình Discord bot (DISCORD_BOT_TOKEN / DISCORD_GUILD_ID)." },
+                },
+            },
+        })
+
+        await user.click(await screen.findByRole("button", { name: "Gửi thông báo" }))
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Chưa cấu hình Discord bot")
+    })
+
+    it("renders a match with no scheduled time without inventing one", async () => {
+        renderWithProviders(<MatchConfigTab tournamentId={T} matchId={M} />, {
+            routes: { [DETAIL]: { body: detail({ scheduledAt: null }) } },
+        })
+
+        const input = (await screen.findByLabelText("Ngày giờ diễn ra trận")) as HTMLInputElement
+        expect(input.value).toBe("")
     })
 })

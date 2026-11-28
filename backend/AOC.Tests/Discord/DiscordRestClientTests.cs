@@ -15,10 +15,13 @@ public class DiscordRestClientTests
     {
         public List<DiscordCall> Calls { get; } = [];
 
-        public Func<DiscordCall, CancellationToken, Task> Send => (call, _) =>
+        /// <summary>What Discord would answer with: a message id for a POST that created one.</summary>
+        public string? MessageId { get; set; }
+
+        public Func<DiscordCall, CancellationToken, Task<string?>> Send => (call, _) =>
         {
             Calls.Add(call);
-            return Task.CompletedTask;
+            return Task.FromResult(call.Method == HttpMethod.Post ? MessageId : null);
         };
     }
 
@@ -61,6 +64,36 @@ public class DiscordRestClientTests
         Assert.False(client.Enabled);
         await client.SetMemberAsync("123456789012345678", true, true, CancellationToken.None);
 
+        Assert.Empty(recorder.Calls);
+    }
+
+    [Fact]
+    public async Task A_message_post_targets_the_channel_and_returns_its_id()
+    {
+        var recorder = new Recorder { MessageId = "777888999000111222" };
+        var client = new DiscordRestClient(
+            new DiscordBotOptions("bot-token", "999888777666555444"), recorder.Send);
+
+        var id = await client.SendMessageAsync("111222333444555666", "AOC — Vòng 1",
+            CancellationToken.None);
+
+        var call = Assert.Single(recorder.Calls);
+        Assert.Equal(HttpMethod.Post, call.Method);
+        Assert.Equal("/api/v10/channels/111222333444555666/messages", call.Path);
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(call.Body));
+        Assert.Equal("AOC — Vòng 1", body.RootElement.GetProperty("content").GetString());
+        Assert.Equal("777888999000111222", id);
+    }
+
+    [Fact]
+    public async Task Without_a_token_a_message_is_not_sent_and_has_no_id()
+    {
+        var recorder = new Recorder { MessageId = "777888999000111222" };
+        var client = new DiscordRestClient(new DiscordBotOptions(null, null), recorder.Send);
+
+        var id = await client.SendMessageAsync("111222333444555666", "hello", CancellationToken.None);
+
+        Assert.Null(id);
         Assert.Empty(recorder.Calls);
     }
 }

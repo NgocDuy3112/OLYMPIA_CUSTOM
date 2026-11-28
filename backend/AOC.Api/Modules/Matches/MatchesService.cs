@@ -105,8 +105,11 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
             StageId = input.StageId,
             Slot = input.Slot,
             Label = input.Label,
-            ScheduledAt = DateTime.Parse(input.ScheduledAt, null,
-                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal),
+            ScheduledAt = input.ScheduledAt is { Length: > 0 } scheduled
+                ? DateTime.Parse(scheduled, null,
+                    System.Globalization.DateTimeStyles.AdjustToUniversal
+                    | System.Globalization.DateTimeStyles.AssumeUniversal)
+                : null,
             Status = MatchStatus.UPCOMING,
             Players = JsonDefaults.Serialize(input.Players ?? []),
             RoundConfigs = JsonDefaults.Serialize(roundConfigs),
@@ -132,8 +135,11 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         }
 
         var total = await query.CountAsync();
+        // A match with no time yet keeps its place at the end instead of the top
+        // (PostgreSQL orders NULLs first, which would float every unscheduled row up).
         var items = await query
-            .OrderBy(m => m.ScheduledAt)
+            .OrderBy(m => m.ScheduledAt == null)
+            .ThenBy(m => m.ScheduledAt)
             .ThenBy(m => m.Id)
             .Skip(page.Offset)
             .Take(page.Limit)
@@ -146,7 +152,17 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
     public async Task<MatchEntity> UpdateMatchAsync(string tournamentId, string matchId, MatchSchemas.UpdateMatchInput patch)
     {
         var existing = await GetMatchAsync(tournamentId, matchId);
-        if (existing.Status != MatchStatus.UPCOMING)
+
+        // Q2: a live match still needs its clock and its Discord channels fixed. Only the fields
+        // that shape the competition (seats, questions, rules, name, stage) freeze at LIVE, and
+        // a mixed payload freezes with them: a patch carrying `label` AND `scheduledAt` is refused.
+        var editsCompetition = patch.HasStageId || patch.HasLabel || patch.HasPlayers
+            || patch.HasRoundConfigs;
+        var editsConfig = patch.HasDiscord || patch.HasScheduledAt;
+        if (existing.Status == MatchStatus.FINISHED && editsConfig)
+            throw new MatchError(MatchErrorCode.IMMUTABLE,
+                $"match {matchId} is {existing.Status} and can no longer be edited");
+        if (existing.Status != MatchStatus.UPCOMING && editsCompetition)
             throw new MatchError(MatchErrorCode.IMMUTABLE,
                 $"match {matchId} is {existing.Status} and can no longer be edited");
 
@@ -183,6 +199,77 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         tracked.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return tracked;
+    }
+
+    /// <summary>Vietnam is UTC+7 all year — no DST, so a fixed offset is exact, not a guess.</summary>
+    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
+
+    public sealed record MatchAnnouncement(
+        string ChannelId, string MessageId, string Content, DateTime? ScheduledAt);
+
+    /// <summary>
+    /// Q1: the operator presses "Gửi thông báo" and the bot posts one message. The text is a
+    /// pure function of the row so the preview and the send can never differ.
+    /// </summary>
+    public static string AnnouncementContent(MatchEntity match)
+    {
+        var lines = new List<string> { $"AOC — {match.Label}" };
+        if (match.ScheduledAt is { } scheduled)
+        {
+            var local = scheduled.ToUniversalTime().Add(VietnamOffset);
+            lines.Add($"Bắt đầu: {local:HH:mm dd/MM} (giờ VN)");
+        }
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// Post the announcement and remember the message id (keeping the channel and the ids the
+    /// bot owns). Awaited, unlike the voice hooks: the operator is waiting on this one, and a
+    /// failure has to reach them instead of turning into a silent success.
+    /// </summary>
+    public async Task<MatchAnnouncement> AnnounceAsync(MatchEntity match,
+        Discord.IDiscordVoice voice, CancellationToken cancellationToken)
+    {
+        var discord = match.Discord is { } raw
+            ? JsonDefaults.Deserialize<MatchDiscord>(raw) ?? new MatchDiscord()
+            : new MatchDiscord();
+
+        var channelId = discord.AnnouncementChannelId;
+        if (string.IsNullOrWhiteSpace(channelId))
+            throw new MatchError(MatchErrorCode.VALIDATION,
+                "Trận này chưa có kênh thông báo — điền \"Kênh thông báo\" rồi lưu cấu hình trước.");
+        if (!voice.Enabled)
+            throw new MatchError(MatchErrorCode.VALIDATION,
+                "Chưa cấu hình Discord bot (DISCORD_BOT_TOKEN / DISCORD_GUILD_ID).");
+
+        var content = AnnouncementContent(match);
+        string? messageId;
+        try
+        {
+            messageId = await voice.SendMessageAsync(channelId, content, cancellationToken);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            throw new MatchError(MatchErrorCode.VALIDATION,
+                $"Discord không nhận tin nhắn: {error.Message}");
+        }
+        if (string.IsNullOrEmpty(messageId))
+            throw new MatchError(MatchErrorCode.VALIDATION,
+                "Discord không trả về id tin nhắn — kiểm tra quyền của bot rồi thử lại.");
+
+        var tracked = await db.Matches.FirstAsync(m => m.Id == match.Id, cancellationToken);
+        tracked.Discord = JsonDefaults.Serialize(new MatchDiscord
+        {
+            AnnouncementChannelId = channelId,
+            AnnouncementMessageId = messageId,
+            LiveBoardMessageId = discord.LiveBoardMessageId,
+            LobbyChannelId = discord.LobbyChannelId,
+            BoothChannelId = discord.BoothChannelId
+        });
+        tracked.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new MatchAnnouncement(channelId, messageId, content, match.ScheduledAt);
     }
 
     public async Task<MatchEntity> EjectSeatAsync(string tournamentId, string matchId, string userId)

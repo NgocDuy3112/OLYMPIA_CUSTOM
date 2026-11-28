@@ -113,6 +113,166 @@ public class MatchDiscordConfigTests
         Assert.Equal("666666666666666666", discord.LiveBoardMessageId);
     }
 
+    // ---- Q2: the time is optional at create, and the config survives a LIVE match ----
+
+    [Fact]
+    public void Create_parses_without_a_scheduled_time()
+    {
+        var input = MatchSchemas.ParseCreate(Body("""
+            { "stageId": "phase-1", "label": "Trận 1" }
+            """));
+
+        Assert.Null(input.ScheduledAt);
+    }
+
+    [Fact]
+    public void Create_still_validates_a_scheduled_time_it_is_given()
+    {
+        var error = Assert.Throws<ApiException>(() => MatchSchemas.ParseCreate(Body("""
+            { "stageId": "phase-1", "label": "Trận 1", "scheduledAt": "tomorrow 8pm" }
+            """)));
+
+        Assert.Contains("/scheduledAt: Expected string with format 'date-time'", error.Message);
+    }
+
+    [Fact]
+    public void Create_treats_an_explicit_null_as_no_time()
+    {
+        var input = MatchSchemas.ParseCreate(Body("""
+            { "stageId": "phase-1", "label": "Trận 1", "scheduledAt": null }
+            """));
+
+        Assert.Null(input.ScheduledAt);
+    }
+
+    private static async Task<(McpToolHarness Harness, Guid MatchId, string TournamentId, MatchesService Service)>
+        MatchWithStatusAsync(MatchStatus status)
+    {
+        var harness = McpToolHarness.Open();
+        var ownerId = await harness.SeedUserAsync(UserRole.ADMIN);
+        var tournamentId = await harness.SeedTournamentAsync(ownerId, Visibility.PRIVATE, "but-pha");
+        var matchId = await harness.SeedMatchAsync(tournamentId, status);
+        var service = new MatchesService(harness.Db, new MatchAssemblyService(harness.Db));
+        return (harness, matchId, tournamentId.ToString(), service);
+    }
+
+    [DbFact]
+    public async Task A_live_match_still_takes_a_new_clock()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.LIVE);
+        using var _ = harness;
+
+        var patch = MatchSchemas.ParseUpdate(Body("""{ "scheduledAt": "2026-12-01T12:30:00.000Z" }"""));
+        var row = await service.UpdateMatchAsync(tournamentId, matchId.ToString(), patch);
+
+        Assert.Equal(new DateTime(2026, 12, 1, 12, 30, 0, DateTimeKind.Utc), row.ScheduledAt);
+    }
+
+    [DbFact]
+    public async Task A_live_match_still_takes_new_channels()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.LIVE);
+        using var _ = harness;
+
+        var patch = MatchSchemas.ParseUpdate(Body("""
+            { "discord": { "announcementChannelId": "111111111111111111" } }
+            """));
+        var row = await service.UpdateMatchAsync(tournamentId, matchId.ToString(), patch);
+
+        var discord = JsonDefaults.Deserialize<MatchDiscord>(row.Discord!.Value)!;
+        Assert.Equal("111111111111111111", discord.AnnouncementChannelId);
+    }
+
+    [DbFact]
+    public async Task A_live_match_refuses_a_competition_field()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.LIVE);
+        using var _ = harness;
+
+        var patch = MatchSchemas.ParseUpdate(Body("""{ "label": "Đổi tên giữa trận" }"""));
+        var error = await Assert.ThrowsAsync<MatchError>(() =>
+            service.UpdateMatchAsync(tournamentId, matchId.ToString(), patch));
+
+        Assert.Equal(MatchErrorCode.IMMUTABLE, error.Code);
+    }
+
+    [DbFact]
+    public async Task A_mixed_patch_is_refused_when_any_field_is_immutable()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.LIVE);
+        using var _ = harness;
+
+        // A patch carrying `label` AND `scheduledAt` is still a competition edit: the safe
+        // answer is "no", not "apply half of it".
+        var patch = MatchSchemas.ParseUpdate(Body("""
+            { "label": "Đổi tên", "scheduledAt": "2026-12-01T12:30:00.000Z" }
+            """));
+        var error = await Assert.ThrowsAsync<MatchError>(() =>
+            service.UpdateMatchAsync(tournamentId, matchId.ToString(), patch));
+
+        Assert.Equal(MatchErrorCode.IMMUTABLE, error.Code);
+    }
+
+    [DbFact]
+    public async Task A_finished_match_takes_no_more_config()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.FINISHED);
+        using var _ = harness;
+
+        var patch = MatchSchemas.ParseUpdate(Body("""{ "scheduledAt": "2026-12-01T12:30:00.000Z" }"""));
+        var error = await Assert.ThrowsAsync<MatchError>(() =>
+            service.UpdateMatchAsync(tournamentId, matchId.ToString(), patch));
+
+        Assert.Equal(MatchErrorCode.IMMUTABLE, error.Code);
+    }
+
+    [DbFact]
+    public async Task An_upcoming_match_takes_the_whole_patch()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.UPCOMING);
+        using var _ = harness;
+
+        var patch = MatchSchemas.ParseUpdate(Body("""
+            { "label": "Tên mới", "scheduledAt": "2026-12-01T12:30:00.000Z" }
+            """));
+        var row = await service.UpdateMatchAsync(tournamentId, matchId.ToString(), patch);
+
+        Assert.Equal("Tên mới", row.Label);
+        Assert.NotNull(row.ScheduledAt);
+    }
+
+    [DbFact]
+    public async Task The_match_list_puts_unscheduled_matches_last()
+    {
+        var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.UPCOMING);
+        using var _ = harness;
+
+        var later = await harness.Db.Matches.FirstAsync(m => m.Id == matchId);
+        later.ScheduledAt = new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc);
+        harness.Db.Matches.Add(new Infrastructure.Data.Entities.MatchEntity
+        {
+            Id = Guid.NewGuid(),
+            TournamentId = later.TournamentId,
+            StageId = later.StageId,
+            Label = "chưa xếp giờ",
+            ScheduledAt = null,
+            Status = MatchStatus.UPCOMING,
+            Kind = MatchKind.STANDARD,
+            Players = JsonDefaults.Serialize(Array.Empty<Seat>()),
+            RoundConfigs = JsonDefaults.EmptyObject,
+            Questions = JsonDefaults.Serialize(Array.Empty<object>()),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+        await harness.Db.SaveChangesAsync();
+
+        var page = await service.ListMatchesAsync(tournamentId, null, Pagination.ParsePage(
+            new Dictionary<string, string>()));
+
+        Assert.Equal("chưa xếp giờ", page.Items[^1].Label);
+        Assert.All(page.Items[..^1], item => Assert.NotNull(item.ScheduledAt));
+    }
+
     [DbFact]
     public async Task Scheduled_time_and_discord_round_trip_through_the_wire_dto()
     {

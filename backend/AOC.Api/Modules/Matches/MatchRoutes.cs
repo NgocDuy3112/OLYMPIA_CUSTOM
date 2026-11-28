@@ -73,6 +73,25 @@ public static class MatchRoutes
             return Results.Json(row, JsonApi.Options);
         });
 
+        // Q1: a manual announcement. Same guard as the config PATCH, because it is the same
+        // operator action — and a real result, because "sent" must not be a guess.
+        app.MapPost("/portal/tournaments/{tournamentId}/matches/{matchId}/announce", async (HttpContext http) =>
+        {
+            var tournamentId = Validate.RouteUuid(http, "tournamentId");
+            var matchId = Validate.RouteUuid(http, "matchId");
+            var scope = await MatchEndpoints.RequireAsync(http, tournamentId, matchId, write: true);
+            var service = http.RequestServices.GetRequiredService<MatchesService>();
+            var voice = http.RequestServices.GetRequiredService<AOC.Api.Modules.Discord.IDiscordVoice>();
+
+            var sent = await service.AnnounceAsync(scope.Scope.Match, voice, http.RequestAborted);
+
+            var audit = http.RequestServices.GetRequiredService<AuditService>();
+            await audit.AuditAsync(http, AuditTarget.Match(matchId), "match_announced",
+                new MatchAnnouncedAudit(sent.ChannelId, sent.MessageId, sent.ScheduledAt));
+
+            return Results.Json(sent, JsonApi.Options);
+        }).RequireRateLimiting("strict10");
+
         app.MapDelete("/portal/tournaments/{tournamentId}/matches/{matchId}/players/{userId}", async (HttpContext http) =>
         {
             var tournamentId = Validate.RouteUuid(http, "tournamentId");
@@ -107,4 +126,6 @@ public static class MatchRoutes
     }
 
     private sealed record SeatEjectedAudit(string TournamentId, string SeatEjected);
+
+    private sealed record MatchAnnouncedAudit(string ChannelId, string MessageId, DateTime? ScheduledAt);
 }

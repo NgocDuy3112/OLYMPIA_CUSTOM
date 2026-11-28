@@ -15,7 +15,7 @@ const CHANNELS: { key: keyof MatchDiscord; label: string; hint: string }[] = [
     {
         key: "announcementChannelId",
         label: "Kênh thông báo",
-        hint: "Nơi bot đăng thông báo trận (chưa gửi trong bản này — groundwork).",
+        hint: "Nơi bot đăng thông báo trận — nút \"Gửi thông báo\" bên dưới dùng kênh này.",
     },
     { key: "lobbyChannelId", label: "Kênh sảnh chờ", hint: "Voice/text chờ trước giờ thi đấu." },
     { key: "boothChannelId", label: "Kênh phòng thi", hint: "Voice của khu vực thi đấu." },
@@ -44,8 +44,24 @@ function useUpdateMatchConfig(tournamentId: string, matchId: string) {
     })
 }
 
+/**
+ * Q1: the announcement is a button, not a background job — the operator decides when the
+ * message goes out. The server has already refused the cases it can spot (no channel, no bot),
+ * but the button is disabled for the one it can see: an empty announcement channel.
+ */
+function useAnnounceMatch(tournamentId: string, matchId: string) {
+    return useMutation({
+        mutationFn: () =>
+            api<{ channelId: string; messageId: string; content: string; scheduledAt: string | null }>(
+                `/portal/tournaments/${tournamentId}/matches/${matchId}/announce`,
+                { method: "POST" }
+            ),
+    })
+}
+
 /** `datetime-local` wants `YYYY-MM-DDTHH:mm` in the operator's zone; the API stores UTC. */
-function localInputValue(iso: string): string {
+function localInputValue(iso: string | null): string {
+    if (iso === null) return ""
     const date = new Date(iso)
     if (Number.isNaN(date.getTime())) return ""
     const pad = (part: number) => String(part).padStart(2, "0")
@@ -62,6 +78,7 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
     detail: MatchDetail
 }) {
     const update = useUpdateMatchConfig(tournamentId, matchId)
+    const announce = useAnnounceMatch(tournamentId, matchId)
     const [scheduled, setScheduled] = useState(() => localInputValue(detail.scheduledAt))
     const [channels, setChannels] = useState<Record<string, string>>(() => ({
         announcementChannelId: detail.discord?.announcementChannelId ?? "",
@@ -69,8 +86,12 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
         boothChannelId: detail.discord?.boothChannelId ?? "",
     }))
     const [error, setError] = useState<string | null>(null)
+    const [announced, setAnnounced] = useState<string | null>(null)
 
-    const locked = detail.status !== "UPCOMING"
+    // Q2: the clock and the Discord channels stay editable while the match runs — they do not
+    // shape the competition. Only a finished match is closed for good.
+    const locked = detail.status === "FINISHED"
+    const announcementChannel = channels.announcementChannelId || ""
 
     const submit = (event: FormEvent) => {
         event.preventDefault()
@@ -89,6 +110,7 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
             return
         }
         setError(null)
+        setAnnounced(null)
 
         update.mutate({
             // The API stores UTC; the input speaks the operator's wall clock.
@@ -109,8 +131,8 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
             <CardHeader>
                 <CardTitle>Ngày giờ &amp; Discord</CardTitle>
                 <CardDescription>
-                    Giờ trận dùng cho lịch và (sau này) thông báo Discord. Kênh Discord áp cho bot của
-                    server; đổi giờ/kênh chỉ khi trận còn UPCOMING.
+                    Giờ trận dùng cho lịch và cho thông báo Discord. Kênh Discord áp cho bot của
+                    server; đổi giờ/kênh được cả khi trận đang LIVE, chỉ khoá khi đã FINISHED.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -146,6 +168,48 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
                             </Field>
                         ))}
 
+                        <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3">
+                            <span className="text-sm font-medium">Thông báo Discord</span>
+                            <FieldDescription>
+                                Gửi một tin nhắn vào kênh thông báo: tên trận, kèm giờ diễn ra nếu đã
+                                xếp lịch.
+                            </FieldDescription>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={!announcementChannel || announce.isPending || locked}
+                                onClick={() =>
+                                    announce.mutate(undefined, {
+                                        onSuccess: (sent) => {
+                                            setError(null)
+                                            setAnnounced(
+                                                sent.scheduledAt === null
+                                                    ? "Đã gửi thông báo (trận chưa xếp giờ)."
+                                                    : "Đã gửi thông báo."
+                                            )
+                                        },
+                                    })
+                                }
+                            >
+                                {announce.isPending ? "Đang gửi…" : "Gửi thông báo"}
+                            </Button>
+                            {!announcementChannel && (
+                                <FieldDescription>
+                                    Điền và lưu "Kênh thông báo" trước khi gửi.
+                                </FieldDescription>
+                            )}
+                            {announce.isError && (
+                                <p role="alert" className="text-sm text-destructive">
+                                    {announce.error.message}
+                                </p>
+                            )}
+                            {announced && (
+                                <p role="status" className="text-sm text-muted-foreground">
+                                    {announced}
+                                </p>
+                            )}
+                        </div>
+
                         {error && <FieldError>{error}</FieldError>}
                         {update.isError && !error && <FieldError>{update.error.message}</FieldError>}
                         {saved && (
@@ -159,7 +223,7 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
                         </Button>
                         {locked && (
                             <FieldDescription>
-                                Trận đã {detail.status} — cấu hình chỉ sửa được trước khi bắt đầu.
+                                Trận đã {detail.status} — không sửa được cấu hình nữa.
                             </FieldDescription>
                         )}
                     </FieldGroup>

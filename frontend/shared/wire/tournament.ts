@@ -16,7 +16,8 @@ export interface MatchSummary {
     slot: number | null
     label: string
     status: MatchStatus
-    scheduledAt: string
+    /** Null = not scheduled yet (Q2): the match exists, nobody has set a time. */
+    scheduledAt: string | null
     players: MatchSeat[]
     questions: MatchQuestion[]
     assemblyRevision: number
@@ -52,7 +53,7 @@ export interface MatchDetail {
     id: string
     tournamentId: string
     stageId: string
-    scheduledAt: string
+    scheduledAt: string | null
     label: string
     status: MatchStatus
     kind: MatchKind
