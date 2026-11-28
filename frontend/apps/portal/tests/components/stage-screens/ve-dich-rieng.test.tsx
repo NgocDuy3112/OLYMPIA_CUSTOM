@@ -429,7 +429,7 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         expect(f.send).not.toHaveBeenCalled()
     })
 
-    it("Đúng/Sai are always pressable — the hint only names the missing pick", async () => {
+    it("Đúng/Sai are always pressable — no hint stands between the press", async () => {
         const user = userEvent.setup()
         const f = renderRound(
             "ve-dich",
@@ -438,14 +438,14 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
             veDichMc({ phase: 2, openStage: "buzz" }),
         )
 
-        expect(screen.getByText("chọn thẻ để chấm")).toBeInTheDocument()
+        expect(screen.queryByText("chọn thẻ để chấm")).toBeNull()
         expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Sai" })).toBeInTheDocument()
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(f.setVerdict).toHaveBeenCalledWith(true)
     })
 
-    it("a ticked card clears the hint and keeps Đúng/Sai live", () => {
+    it("a ticked card leaves Đúng/Sai live", () => {
         renderRound(
             "ve-dich",
             { selectedIds: new Set(["u1"]), baseCards: [{ id: "u1", name: "An", points: 10 }] },
@@ -453,7 +453,6 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
             veDichMc({ phase: 2, openStage: "buzz" }),
         )
 
-        expect(screen.queryByText("chọn thẻ để chấm")).toBeNull()
         expect(screen.getByRole("button", { name: "Đúng" })).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Sai" })).toBeInTheDocument()
     })

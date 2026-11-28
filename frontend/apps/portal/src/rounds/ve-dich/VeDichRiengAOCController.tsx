@@ -87,7 +87,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     if (openNow !== null) {
         if (ctx.selectedIds.size > 0 || ctx.target !== null) canVerdict = true
     }
-    const judgeHint = openNow !== null && !canVerdict
 
 
     let railCards = baseCards
@@ -135,11 +134,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                     label: "Chuông",
                     content: buzzText,
                     muted: true,
-                },
-                {
-                    label: "chọn thẻ để chấm",
-                    muted: true,
-                    empty: !judgeHint,
                 },
                 ...verdictActions({
                     canVerdict,
