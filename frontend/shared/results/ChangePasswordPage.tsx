@@ -3,7 +3,7 @@ import { Card, CardContent } from "@shared/ui/card"
 import { ApiError } from "@shared/lib/api"
 import { isUnauthorized, loginLink, useChangePassword, useMe } from "@shared/session"
 import { authNextTarget } from "@shared/results/links"
-import { PasswordForm } from "@shared/results/PasswordForm"
+import { PasswordForm } from "@shared/settings/PasswordForm"
 
 /** Player floor. The operator floor is 12 — see `apps/portal/src/pages/PasswordPage.tsx`. */
 export const PASSWORD_MIN = 8

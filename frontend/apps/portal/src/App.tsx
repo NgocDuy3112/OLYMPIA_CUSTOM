@@ -15,6 +15,7 @@ import { IconField } from "@shared/decors/icon-field"
 import { GlowWash } from "@shared/decors/glow-wash"
 import { ErrorBoundary } from "@shared/lib/error-boundary"
 import { PasswordPage } from "@/pages/PasswordPage"
+import { AccountPage } from "@/pages/AccountPage"
 
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
               <Route path="/mcp-keys" element={<McpKeysPage />} />
               <Route path="/operators" element={<OperatorsPage />} />
               <Route path="/audit" element={<AuditPage />} />
+              <Route path="/account" element={<AccountPage />} />
             </Route>
 
             <Route

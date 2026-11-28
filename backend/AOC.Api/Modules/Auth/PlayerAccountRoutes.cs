@@ -12,11 +12,10 @@ namespace AOC.Api.Modules.Auth;
 
 public static class PlayerAccountRoutes
 {
-    private const int PasswordMin = 8;
-
     public static IEndpointRouteBuilder MapPlayerAccountRoutes(this IEndpointRouteBuilder app)
     {
         app.MapPlayerProfileRoutes();
+        app.MapAvatarRoutes();
 
         app.MapPost("/api/auth/register", async (HttpContext http) =>
         {
@@ -77,6 +76,8 @@ public static class PlayerAccountRoutes
             return Results.Json(new { ok = true, displayName = user.DisplayName }, JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();
 
+        // The rules live in PasswordChangeService, which the portal twin shares (design-review §J4);
+        // what stays here is the surface: the guard above, the gameplay cookie, this audit line.
         app.MapPost("/api/auth/change-password", async (HttpContext http) =>
         {
             var user = await http.RequireAuthAsync(Surface.GAMEPLAY);
@@ -84,39 +85,22 @@ public static class PlayerAccountRoutes
             var currentPassword = Validate.OptionalString(body, "currentPassword", maxLength: 256);
             var newPassword = Validate.RequiredString(body, "newPassword", maxLength: 256, minLength: 1);
 
-            if (newPassword.Length < PasswordMin)
-                throw ApiException.BadRequest($"Mật khẩu cần ít nhất {PasswordMin} ký tự.");
-
             var db = http.RequestServices.GetRequiredService<AOCDbContext>();
             var tokens = http.RequestServices.GetRequiredService<SessionTokens>();
 
-            var tracked = await db.Users.FirstAsync(u => u.Id == user.Id);
+            var changed = await new PasswordChangeService(db)
+                .ChangeAsync(user, Surface.GAMEPLAY, currentPassword, newPassword);
 
-            if (tracked.PasswordHash is not null)
-            {
-                if (currentPassword is null)
-                    throw ApiException.BadRequest("Hãy nhập mật khẩu hiện tại.");
-                if (!await PasswordHasher.VerifyAsync(tracked.PasswordHash, currentPassword))
-                    throw ApiException.Unauthorized("Mật khẩu hiện tại không đúng.");
-                if (currentPassword == newPassword)
-                    throw ApiException.BadRequest("Mật khẩu mới phải khác mật khẩu hiện tại.");
-            }
-
-            var tokenVersion = tracked.TokenVersion + 1;
-            tracked.PasswordHash = await PasswordHasher.HashAsync(newPassword);
-            tracked.MustChangePassword = false;
-            tracked.TokenVersion = tokenVersion;
-            tracked.UpdatedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync();
-
+            // Every older session dies with the bumped version; keep this one signed in on the
+            // surface it came from (the portal cookie, if any, is now stale by design).
             Cookies.SetSession(http, Surface.GAMEPLAY, tokens.SignSession(Surface.GAMEPLAY,
-                new SessionTokenPayload(user.Id.ToString(), user.Role.ToString(), tokenVersion)));
+                new SessionTokenPayload(user.Id.ToString(), user.Role.ToString(), changed.TokenVersion)));
 
             var audit = http.RequestServices.GetRequiredService<AOC.Infrastructure.Audit.AuditService>();
             await audit.AuditAsync(http, AuditTarget.User(user.Id), "password_changed",
                 new { userId = user.Id, username = user.Username, surface = "gameplay" });
 
-            return Results.Json(new { ok = true, displayName = user.DisplayName }, JsonApi.Options);
+            return Results.Json(new { ok = true, displayName = changed.DisplayName }, JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();
 
         app.MapPost("/api/auth/forgot-password", async (HttpContext http) =>

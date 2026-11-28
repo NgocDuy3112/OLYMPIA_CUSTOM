@@ -3,7 +3,7 @@ import { Card, CardContent } from "@shared/ui/card"
 import { ApiError } from "@shared/lib/api"
 import { loginLink } from "@shared/session"
 import { authNextTarget } from "@shared/results/links"
-import { PasswordForm } from "@shared/results/PasswordForm"
+import { PasswordForm } from "@shared/settings/PasswordForm"
 import { isUnauthorized, useChangePassword, useMe } from "@/lib/session"
 
 /**

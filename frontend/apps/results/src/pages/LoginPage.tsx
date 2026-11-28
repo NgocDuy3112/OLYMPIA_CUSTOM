@@ -63,11 +63,7 @@ export function LoginPage() {
             login.mutate(
                 { email, password },
                 {
-                    onSuccess: (result) => {
-                        if (result.mustChangePassword) {
-                            navigate(`/password?next=${encodeURIComponent(next)}`)
-                            return
-                        }
+                    onSuccess: () => {
                         const target = authNextTarget(next)
                         if (target.startsWith("http")) window.location.assign(target)
                         else navigate(target)

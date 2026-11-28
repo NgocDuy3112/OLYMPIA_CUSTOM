@@ -133,6 +133,21 @@ export function InviteOperatorDialog({ open, onClose }: { open: boolean; onClose
                                 maxLength={100}
                             />
                         </div>
+                        <div className="grid gap-2">
+                            <label className="text-sm font-medium" htmlFor="op-email">Email (optional)</label>
+                            <Input
+                                id="op-email"
+                                type="email"
+                                autoComplete="off"
+                                value={form.fields.email}
+                                onChange={(event) => form.setEmail(event.target.value)}
+                                placeholder="duy@example.com"
+                                maxLength={255}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Only used to recover the account — no verification email exists yet.
+                            </p>
+                        </div>
                         {form.fields.error && <p role="alert" className="text-sm text-destructive">{form.fields.error}</p>}
                     </div>
 

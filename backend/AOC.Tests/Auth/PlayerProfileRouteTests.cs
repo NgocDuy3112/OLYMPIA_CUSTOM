@@ -270,31 +270,6 @@ public class PlayerProfileRouteTests : IDisposable
     }
 
     [DbFact]
-    public async Task Patch_is_not_exempt_from_the_set_password_gate()
-    {
-        // Guards.PasswordChangeExempt matches /api/auth/me by segment prefix, which is why the
-        // write does not live under it: the profile route must answer 409 until a first
-        // password is set, exactly like every other service call.
-        var player = await CreatePlayerAsync();
-        player.MustChangePassword = true;
-        await db.SaveChangesAsync();
-        var seeded = new Seeded(BuildApp(), player);
-        try
-        {
-            var rejected = await Assert.ThrowsAsync<ApiException>(() =>
-                SendAsync(seeded, """{"displayName":"Too early"}"""));
-
-            Assert.Equal(409, rejected.Status);
-            Assert.Equal("PASSWORD_CHANGE_REQUIRED", rejected.Error);
-            Assert.Equal(player.DisplayName, (await ReloadAsync(player.Id)).DisplayName);
-        }
-        finally
-        {
-            await seeded.App.DisposeAsync();
-        }
-    }
-
-    [DbFact]
     public async Task Patch_requires_a_gameplay_session()
     {
         var seeded = await SeedAsync();

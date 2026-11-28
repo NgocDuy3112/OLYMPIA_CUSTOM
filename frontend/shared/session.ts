@@ -58,7 +58,7 @@ export function usePasswordLogin() {
     const queryClient = useQueryClient()
     return useMutation({
         mutationFn: (input: { email: string; password: string }) =>
-            api<{ ok: true; displayName: string; mustChangePassword?: boolean }>(
+            api<{ ok: true; displayName: string }>(
                 "/api/auth/login",
                 { method: "POST", body: JSON.stringify(input) }
             ),

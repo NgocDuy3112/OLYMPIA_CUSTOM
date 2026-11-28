@@ -10,16 +10,21 @@ export interface Operator {
     role: "ADMIN" | "OPERATOR"
     disabledAt: string | null
     createdAt: string
+    /** Nullable: operators created before Q3 — and every invite-only account — have none. */
+    email: string | null
 }
 
 export const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/
 const MIN_PASSWORD_LENGTH = 12
+/** Mirrors `PlayerProfileRules.EmailPattern` on the server (client-side first pass only). */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 interface InviteFields {
     username: string
     displayName: string
+    email: string
     password: string
     confirmPassword: string
     error: string | null
@@ -28,6 +33,7 @@ interface InviteFields {
 const EMPTY_FIELDS: InviteFields = {
     username: "",
     displayName: "",
+    email: "",
     password: "",
     confirmPassword: "",
     error: null,
@@ -37,6 +43,7 @@ export interface InviteForm {
     fields: InviteFields
     setUsername: (value: string) => void
     setDisplayName: (value: string) => void
+    setEmail: (value: string) => void
     setPassword: (value: string) => void
     setConfirmPassword: (value: string) => void
     inviteToken: string | null
@@ -64,8 +71,9 @@ export function useInviteOperatorForm(): InviteForm {
 
     const create = useMutation({
         mutationFn: () => {
-            const patch: { displayName?: string } = {}
+            const patch: { displayName?: string; email?: string } = {}
             if (fields.displayName.trim()) patch.displayName = fields.displayName.trim()
+            if (fields.email.trim()) patch.email = fields.email.trim()
             return api<{ inviteToken: string }>("/portal/operators", {
                 method: "POST",
                 body: JSON.stringify({
@@ -96,9 +104,11 @@ export function useInviteOperatorForm(): InviteForm {
     const inviteToken = create.data?.inviteToken ?? null
 
     const usernameOk = USERNAME_PATTERN.test(fields.username.trim())
+    const emailOk = !fields.email.trim() || EMAIL_PATTERN.test(fields.email.trim())
     let createReason: string | null = null
     if (!usernameOk) createReason = "3–50 chars: letters, digits, dot, dash, underscore"
     if (!fields.username.trim()) createReason = "A username is required"
+    if (!emailOk) createReason = "That email address does not look right"
 
     let createLabel = "Create operator"
     if (create.isPending) createLabel = "Creating…"
@@ -111,6 +121,7 @@ export function useInviteOperatorForm(): InviteForm {
         fields,
         setUsername: (value) => setFields((current) => ({ ...current, username: value })),
         setDisplayName: (value) => setFields((current) => ({ ...current, displayName: value })),
+        setEmail: (value) => setFields((current) => ({ ...current, email: value })),
         setPassword: (value) => setFields((current) => ({ ...current, password: value })),
         setConfirmPassword: (value) =>
             setFields((current) => ({ ...current, confirmPassword: value })),

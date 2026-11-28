@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using AOC.Api.Http;
+using AOC.Api.Shared;
 using AOC.Infrastructure.Auth;
 using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;
@@ -12,11 +13,17 @@ namespace AOC.Api.Modules.Admin;
 
 public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
 {
-    public const int MinPasswordLength = 12;
+    /// <summary>
+    /// The operator floor, as an alias so callers keep one name — the value itself lives in
+    /// <see cref="PlayerProfileRules.PasswordMin"/> (player 8 / operator 12, design-review Q2).
+    /// </summary>
+    public static readonly int MinPasswordLength = PlayerProfileRules.PasswordMin(Surface.PORTAL);
+
     private static readonly Regex UsernamePattern = new("^[a-zA-Z0-9._-]{3,50}$", RegexOptions.Compiled);
 
     public sealed record PublicOperator(
-        Guid Id, string Username, string DisplayName, UserRole Role, DateTime? DisabledAt, DateTime CreatedAt);
+        Guid Id, string Username, string DisplayName, UserRole Role, DateTime? DisabledAt,
+        DateTime CreatedAt, string? Email);
 
     public sealed record CreatedOperator(Guid OperatorId, string Username, string InviteToken);
 
@@ -26,10 +33,10 @@ public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
     {
         var rows = await db.Users.AsNoTracking()
             .Where(u => u.Role == UserRole.OPERATOR || u.Role == UserRole.ADMIN)
-            .Select(u => new { u.Id, u.Username, u.DisplayName, u.Role, u.DisabledAt, u.CreatedAt })
+            .Select(u => new { u.Id, u.Username, u.DisplayName, u.Role, u.DisabledAt, u.CreatedAt, u.Email })
             .ToListAsync();
         return rows.Select(u => new PublicOperator(
-            u.Id, u.Username, u.DisplayName, u.Role, u.DisabledAt, u.CreatedAt)).ToList();
+            u.Id, u.Username, u.DisplayName, u.Role, u.DisabledAt, u.CreatedAt, u.Email)).ToList();
     }
 
     public async Task<CreatedOperator> CreateOperatorAsync(JsonElement body)
@@ -38,11 +45,29 @@ public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
             pattern: UsernamePattern);
         var displayName = Validate.OptionalString(body, "displayName", minLength: 1, maxLength: 100);
 
+        // Q3: an operator needs an address if forgot/reset-password is ever to reach them —
+        // that flow looks users up by email and requires a stored password
+        // (PasswordResetService). No verification flow exists yet, so this is stored unverified.
+        string? email = null;
+        if (body.TryGetProperty("email", out var emailEl) && emailEl.ValueKind != JsonValueKind.Null)
+        {
+            if (emailEl.ValueKind != JsonValueKind.String)
+                throw ApiException.BadRequest("/email: Expected string");
+            var raw = emailEl.GetString()!;
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                email = PlayerProfileRules.NormalizeEmail(raw);
+                if (!PlayerProfileRules.EmailOk(email))
+                    throw ApiException.BadRequest("/email: String does not match pattern");
+            }
+        }
+
         var user = new UserEntity
         {
             Role = UserRole.OPERATOR,
             Username = username,
-            DisplayName = displayName ?? username
+            DisplayName = displayName ?? username,
+            Email = email
         };
         db.Users.Add(user);
         try
@@ -51,6 +76,14 @@ public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" })
         {
+            // Two unique columns can trip here: the username, and the email (users.email_unique).
+            if (email is not null)
+            {
+                var taken = await db.Users.AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email && u.Id != user.Id);
+                if (taken is not null)
+                    throw ApiException.Conflict("Email này đã thuộc về một tài khoản khác.");
+            }
             throw ApiException.Conflict("Username already taken");
         }
 

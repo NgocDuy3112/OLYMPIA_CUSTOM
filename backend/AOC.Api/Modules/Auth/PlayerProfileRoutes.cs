@@ -9,10 +9,9 @@ namespace AOC.Api.Modules.Auth;
 public static class PlayerProfileRoutes
 {
     /// <summary>
-    /// A player editing their own profile. The route is NOT under <c>/api/auth/me/…</c> on
-    /// purpose: <c>Guards.PasswordChangeExempt</c> matches by segment prefix, so a write
-    /// placed there would silently bypass the "set your password first" gate that
-    /// <c>AOC.Tests/Http/PasswordChangeExemptTests</c> pins as exempt.
+    /// A player editing their own profile. The route is not under <c>/api/auth/me/…</c>: the
+    /// reads live there, and a write belongs on its own path, next to the other self-service
+    /// writes (<c>/api/auth/change-password</c>, <c>/api/auth/avatar</c>).
     /// </summary>
     public static IEndpointRouteBuilder MapPlayerProfileRoutes(this IEndpointRouteBuilder app)
     {

@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router-dom"
-import { BookOpen, KeyRound, LogOut, ScrollText, Trophy, Users, UsersRound } from "lucide-react"
+import { BookOpen, KeyRound, LogOut, ScrollText, Trophy, UserRound, Users, UsersRound } from "lucide-react"
 import { Button } from "@shared/ui/button"
 import { SfxUnlockBar } from "@shared/ui/sfx-unlock-bar"
 import { useLogout, useMe } from "@/lib/session"
@@ -17,6 +17,7 @@ const NAV = [
     { to: "/mcp-keys", label: "MCP keys", icon: KeyRound, match: (p: string) => p.startsWith("/mcp-keys") },
     { to: "/operators", label: "Operators", icon: Users, match: (p: string) => p.startsWith("/operators"), adminOnly: true },
     { to: "/audit", label: "Audit log", icon: ScrollText, match: (p: string) => p.startsWith("/audit"), adminOnly: true },
+    { to: "/account", label: "Tài khoản", icon: UserRound, match: (p: string) => p.startsWith("/account") },
 ] as const
 
 
@@ -74,6 +75,12 @@ export function PortalShell() {
                 </nav>
 
                 <div className="mt-auto border-t p-2">
+                    {me && (
+                        <div className="mb-2 hidden flex-col gap-0.5 px-3 lg:flex">
+                            <span className="truncate text-sm font-medium">{me.displayName}</span>
+                            <span className="text-xs text-muted-foreground">{me.role}</span>
+                        </div>
+                    )}
                     <Button
                         variant="ghost"
                         className="w-full justify-center gap-2.5 lg:justify-start"

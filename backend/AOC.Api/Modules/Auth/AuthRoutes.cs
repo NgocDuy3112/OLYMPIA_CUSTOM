@@ -33,6 +33,32 @@ public static class AuthRoutes
             return Results.Json(new { ok = true }, JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();
 
+        // D2 (design-portal-account §6.4): replace the operator's authenticator after they prove
+        // the account password — a lost phone must not lose the account. The answer carries a
+        // pending token for the EXISTING confirm above instead of a second confirm endpoint: that
+        // path already sets TotpEnabledAt on the first good code, for enrollment and re-enroll alike.
+        app.MapPost("/portal/auth/mfa/reenroll", async (HttpContext http) =>
+        {
+            var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
+            var body = Validate.Object(await Validate.ReadJsonBodyAsync(http));
+            var currentPassword = Validate.RequiredString(body, "currentPassword",
+                maxLength: 256, minLength: 1);
+
+            var service = http.RequestServices.GetRequiredService<PortalAccountService>();
+            var tokens = http.RequestServices.GetRequiredService<SessionTokens>();
+            var reenrolled = await service.ReenrollMfaAsync(user, currentPassword, tokens);
+
+            var audit = http.RequestServices.GetRequiredService<AOC.Infrastructure.Audit.AuditService>();
+            await audit.AuditAsync(http, AuditTarget.User(user.Id), "mfa_reenrolled",
+                new { userId = user.Id, username = user.Username });
+
+            return Results.Json(new
+            {
+                pendingToken = reenrolled.PendingToken,
+                otpauthUri = reenrolled.OtpauthUri
+            }, JsonApi.Options);
+        }).RequireRateLimiting("strict10").DisableAntiforgery();
+
         app.MapGet("/portal/auth/me", async (HttpContext http) =>
         {
             var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");

@@ -9,6 +9,7 @@ export function OperatorsTable({ operators }: { operators: Operator[] }) {
                 <TableRow>
                     <TableHead>Username</TableHead>
                     <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
                     <TableHead className="w-28">Role</TableHead>
                     <TableHead className="w-32">Created</TableHead>
                     <TableHead className="w-28">State</TableHead>
@@ -28,6 +29,9 @@ export function OperatorsTable({ operators }: { operators: Operator[] }) {
                         <TableRow key={operator.id}>
                             <TableCell className="font-mono text-sm">{operator.username}</TableCell>
                             <TableCell className="font-medium">{operator.displayName}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                                {operator.email ?? "—"}
+                            </TableCell>
                             <TableCell>
                                 <Badge variant={roleVariant}>{operator.role}</Badge>
                             </TableCell>

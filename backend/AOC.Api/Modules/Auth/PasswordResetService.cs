@@ -107,7 +107,6 @@ public sealed class PasswordResetService(AOCDbContext db, IEmailService emailSen
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(u => u.TokenVersion, u => u.TokenVersion + 1)
                 .SetProperty(u => u.PasswordHash, passwordHash)
-                .SetProperty(u => u.MustChangePassword, false)
                 .SetProperty(u => u.UpdatedAt, now), cancellationToken);
         await db.PasswordResetCodes
             .Where(r => r.UserId == user.Id)

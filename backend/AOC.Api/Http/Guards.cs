@@ -11,18 +11,6 @@ public static class Guards
 {
     public const string SessionUserKey = "sessionUser";
 
-    private static readonly string[] PasswordChangeExempt =
-    [
-        "/api/auth/me",
-        "/api/auth/logout",
-        "/api/auth/change-password"
-    ];
-
-    public static bool IsPasswordChangeExempt(string path)
-        => PasswordChangeExempt.Any(exempt =>
-            path.Equals(exempt, StringComparison.Ordinal)
-            || path.StartsWith(exempt + "/", StringComparison.Ordinal));
-
     public static async Task<UserEntity> AuthenticateAsync(HttpContext http, Surface surface)
     {
         var db = http.RequestServices.GetRequiredService<AOCDbContext>();
@@ -58,16 +46,6 @@ public static class Guards
     public static async Task<UserEntity> RequireAuthAsync(this HttpContext http, Surface surface)
     {
         var user = await AuthenticateAsync(http, surface);
-
-        if (user.MustChangePassword)
-        {
-            var path = http.Request.Path.Value ?? "";
-            if (!IsPasswordChangeExempt(path))
-            {
-                throw new ApiException(409, "PASSWORD_CHANGE_REQUIRED", "Hãy đặt mật khẩu của bạn trước khi tiếp tục.");
-            }
-        }
-
         http.Items[SessionUserKey] = user;
         return user;
     }

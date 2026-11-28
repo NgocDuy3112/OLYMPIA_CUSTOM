@@ -162,14 +162,6 @@ async function apiInner<T>(path: string, init: RequestInit): Promise<T> {
             }
         }
 
-        if (code === "PASSWORD_CHANGE_REQUIRED" && typeof window !== "undefined") {
-            const at = window.location.pathname
-            if (at !== "/password") {
-                const back = `${window.location.pathname}${window.location.search}`
-                window.location.assign(`/password?next=${encodeURIComponent(back)}`)
-            }
-        }
-
         throw new ApiError(res.status, message, code, details, body)
     }
 
