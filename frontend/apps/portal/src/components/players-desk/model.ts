@@ -33,7 +33,7 @@ export function usePlayersDesk() {
         )
 
     const closeDialogs = () => {
-        setDialog((current) => (current?.kind === "edit" ? current : null))
+        setDialog(null)
         enroll.reset()
         leave.reset()
     }

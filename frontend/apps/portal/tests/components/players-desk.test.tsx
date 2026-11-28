@@ -241,6 +241,17 @@ describe("editing an account — no tournament in the URL", () => {
         expect(screen.queryByText("an@example.test")).toBeNull()
     })
 
+    it("closes with Huỷ, leaving the table as it was", async () => {
+        draw()
+        await screen.findByText("Dị Ngọc")
+        await userEvent.click(screen.getAllByRole("button", { name: /Sửa/ })[0]!)
+        expect(screen.getByRole("dialog")).toBeInTheDocument()
+
+        await userEvent.click(screen.getByRole("button", { name: "Huỷ" }))
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+        expect(screen.getByText("Dị Ngọc")).toBeInTheDocument()
+    })
+
     it("refuses a Discord field that is not an ID", async () => {
         draw()
         await screen.findByText("Dị Ngọc")
