@@ -1,8 +1,8 @@
-import { VeDichAOCController } from "./VeDichAOCController"
+import { VeDichPickStage } from "./VeDichPickStage"
 import type { VeDichRiengPickCtx } from "./stage"
 
 export type { VeDichRiengPickCtx } from "./stage"
 
 export function VeDichRiengPickAOCController({ ctx }: { ctx: VeDichRiengPickCtx }) {
-    return <VeDichAOCController variant="rieng" phase="pick" ctx={ctx} />
+    return <VeDichPickStage variant="rieng" ctx={ctx} />
 }
