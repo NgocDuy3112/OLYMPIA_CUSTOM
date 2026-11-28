@@ -521,18 +521,6 @@ public static class VeDichTurn
         return state.Rules.BuzzWindowS;
     }
 
-    public static VeDichState LockBuzzWindow(VeDichState state)
-    {
-        if (state.Open is null) throw Err("NOTHING_OPEN", "no question is open");
-        if (state.Open.Window.Mode != AnswerMode.Buzz)
-            throw Err("ALREADY_OPEN", "there is no open buzz window");
-        if (state.Open.Window.Buzzer is not null)
-            throw Err("ALREADY_OPEN", "someone already buzzed — the race is settled");
-        if (!state.Open.Window.HasStarted)
-            throw Err("ALREADY_OPEN", "the buzz window has not opened yet");
-        return state with { Open = state.Open with { Window = state.Open.Window.Lock() } };
-    }
-
     public static bool IsBuzzOpen(VeDichState state, string nowIso)
     {
         if (state.Open is null) return false;
@@ -747,10 +735,6 @@ public static class VeDichTurn
                 && open.Window.Mode == AnswerMode.Oral
                 && open.Window.HasStarted
                 && !open.Window.Locked,
-            CanLockBuzz = open is not null
-                && open.Window.Mode == AnswerMode.Buzz
-                && open.Window.Buzzer is null
-                && open.Window.HasStarted,
             CanCloseQuestion = state.Phase == 1
                 && open is not null
                 && open.Revealed

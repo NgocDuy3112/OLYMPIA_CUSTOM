@@ -259,29 +259,13 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Assign_OperatorCanLockTheRace()
+    public void Assign_RaceTimeOutResolvesAsNobodyBuzzed()
     {
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var racing = StageOpen(s, a, PowerKind.ASSIGN, b);
-
-        Assert.True(VeDichTurn.IsBuzzOpen(racing, At(1)));
-        var locked = VeDichTurn.LockBuzzWindow(racing);
-
-        Assert.False(VeDichTurn.IsBuzzOpen(locked, At(1)));
-        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(locked, a, At(2))));
-        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(locked, b, At(2))));
-    }
-
-    [Fact]
-    public void Assign_LockedRaceResolvesAsNobodyBuzzed()
-    {
-        var s = TwoUp();
-        var a = s.Players[0].Id;
-        var b = s.Players[1].Id;
-        var locked = VeDichTurn.LockBuzzWindow(StageOpen(s, a, PowerKind.ASSIGN, b));
-        var after = VeDichTurn.ResolveQuestion(locked, new Verdicts(false, null), Now);
+        var duel = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = VeDichTurn.ResolveQuestion(duel, new Verdicts(false, null), At(60));
 
         Assert.Equal(-20, after.Players.First(p => p.Id == a).Score);
         Assert.Equal(-20, after.Players.First(p => p.Id == b).Score);
@@ -289,17 +273,17 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Assign_LockCannotStealSettledRaceOrFireWithNothingOpen()
+    public void Assign_A_race_closed_by_its_clock_refuses_late_buzzes()
     {
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
         var racing = StageOpen(s, a, PowerKind.ASSIGN, b);
 
-        Assert.Equal("ALREADY_OPEN", CodeOf(() =>
-            VeDichTurn.LockBuzzWindow(VeDichTurn.Buzz(racing, a, At(1)))));
-        Assert.Equal("NOTHING_OPEN", CodeOf(() =>
-            VeDichTurn.LockBuzzWindow(VeDichTurn.CreateVeDich(Pool, [Player("a", 0)]))));
+        Assert.True(VeDichTurn.IsBuzzOpen(racing, At(1)));
+        Assert.False(VeDichTurn.IsBuzzOpen(racing, At(60)));
+        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(racing, a, At(60))));
+        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(racing, b, At(60))));
     }
 
     [Fact]
@@ -307,9 +291,8 @@ public partial class VeDichTurnTests
     {
         var s = TwoUp();
         var a = s.Players[0].Id;
-        var locked = VeDichTurn.LockBuzzWindow(
-            ClockRanOut(VeDichTurn.OpenPhase2Question(s, "40-1")));
-        var nextTurn = VeDichTurn.ResolveQuestion(locked, new Verdicts(true, null), Now);
+        var settled = ClockRanOut(VeDichTurn.OpenPhase2Question(s, "40-1"));
+        var nextTurn = VeDichTurn.ResolveQuestion(settled, new Verdicts(true, null), Now);
         var fresh = VeDichTurn.OpenPhase2Question(nextTurn, "50-1");
         Assert.False(fresh.Open!.Window.Locked);
     }

@@ -157,7 +157,7 @@ public class LiveViewWireTests
         Assert.Equal(
             [
                 "canOpenQuestion", "canSwitchQuestion", "canReveal", "canStartClock",
-                "canOpenBuzz", "canLockBuzz", "canCloseQuestion",
+                "canOpenBuzz", "canCloseQuestion",
                 "canResolve", "canStorePower", "canUnstagePower"
             ],
             wire.EnumerateObject().Select(property => property.Name));
@@ -165,7 +165,6 @@ public class LiveViewWireTests
         Assert.False(caps.CanSwitchQuestion);
         Assert.False(caps.CanReveal);
         Assert.True(caps.CanResolve);
-        Assert.False(caps.CanLockBuzz);
     }
 
     [Fact]

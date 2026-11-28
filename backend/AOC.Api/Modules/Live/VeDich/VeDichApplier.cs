@@ -76,9 +76,6 @@ public static class VeDichApplier
                 return (next, facts);
             }
 
-            case LiveAction.VeDichLockBuzz:
-                return (VeDichTurn.LockBuzzWindow(state), []);
-
             case LiveAction.VeDichPickRound pickRound:
                 // No PICK fact here: phase 1 picks one shared batch for the whole
                 // board, so the action carries no question→player mapping to attribute

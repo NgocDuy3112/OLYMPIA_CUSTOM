@@ -169,7 +169,6 @@ public sealed class LiveActionConverter : JsonConverter<LiveAction>
             "ve-dich.reveal" => new LiveAction.VeDichReveal(),
             "ve-dich.startClock" => new LiveAction.VeDichStartClock(),
             "ve-dich.closeCurrentAnswer" => new LiveAction.VeDichCloseCurrentAnswer(),
-            "ve-dich.lockBuzz" => new LiveAction.VeDichLockBuzz(),
             "ve-dich.resolve" => new LiveAction.VeDichResolve(
                 Bool("answerer"),
                 root.TryGetProperty("buzzer", out var b) && b.ValueKind is JsonValueKind.True or JsonValueKind.False

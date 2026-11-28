@@ -15,7 +15,6 @@ public sealed record VeDichCapabilities
     /// the button until its own countdown runs out (§7.4), and the engine still refuses
     /// CLOCK_STILL_RUNNING — a time-dependent flag would go stale between pushes.</summary>
     public required bool CanOpenBuzz { get; init; }
-    public required bool CanLockBuzz { get; init; }
     public required bool CanCloseQuestion { get; init; }
     public required bool CanResolve { get; init; }
     public required bool CanStorePower { get; init; }

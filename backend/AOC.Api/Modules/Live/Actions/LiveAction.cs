@@ -205,11 +205,6 @@ public abstract record LiveAction
         public override string Kind => "ve-dich.closeCurrentAnswer";
     }
 
-    public sealed record VeDichLockBuzz : LiveAction
-    {
-        public override string Kind => "ve-dich.lockBuzz";
-    }
-
     public sealed record VeDichResolve(bool Answerer, bool? Buzzer) : LiveAction
     {
         public override string Kind => "ve-dich.resolve";

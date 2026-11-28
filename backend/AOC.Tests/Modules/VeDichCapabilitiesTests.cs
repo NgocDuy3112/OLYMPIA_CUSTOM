@@ -83,7 +83,6 @@ public class VeDichCapabilitiesTests
         Assert.True(caps.CanOpenQuestion);
         Assert.False(caps.CanReveal);
         Assert.False(caps.CanStartClock);
-        Assert.False(caps.CanLockBuzz);
         Assert.False(caps.CanResolve);
     }
 
@@ -119,7 +118,6 @@ public class VeDichCapabilitiesTests
 
         Assert.False(caps.CanStartClock);
         Assert.True(caps.CanOpenBuzz);
-        Assert.False(caps.CanLockBuzz);
         Assert.Equal("CLOCK_STILL_RUNNING",
             CodeOf(() => VeDichTurn.CloseCurrentAnswer(Clocked(), Now)));
     }
@@ -134,15 +132,9 @@ public class VeDichCapabilitiesTests
     }
 
     [Fact]
-    public void The_buzz_window_can_be_locked_until_someone_buzzes()
+    public void An_open_buzz_window_takes_the_buzz_button_away()
     {
-        var open = VeDichTurn.Capabilities(BuzzWindow(), Later);
-
-        Assert.True(open.CanLockBuzz);
-        Assert.False(open.CanOpenBuzz);
-
-        var buzzed = VeDichTurn.Buzz(BuzzWindow(), "b", Later);
-        Assert.False(VeDichTurn.Capabilities(buzzed, Later).CanLockBuzz);
+        Assert.False(VeDichTurn.Capabilities(BuzzWindow(), Later).CanOpenBuzz);
     }
 
     [Fact]
@@ -208,13 +200,13 @@ public class VeDichCapabilitiesTests
     public void An_assigned_race_must_settle_before_the_turn_can_be_resolved()
     {
         var state = Picked2();
-        var racing = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
+        var duel = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
             VeDichTurn.DeclarePower(state, "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now);
 
-        Assert.False(VeDichTurn.Capabilities(racing, Now).CanResolve);
+        Assert.False(VeDichTurn.Capabilities(duel, Now).CanResolve);
 
-        var locked = VeDichTurn.LockBuzzWindow(racing);
-        Assert.True(VeDichTurn.Capabilities(locked, Later).CanResolve);
+        // The duel runs on the question's clock (40 → 30 s) and settles when it ends.
+        Assert.True(VeDichTurn.Capabilities(duel, Later).CanResolve);
     }
 
     [Fact]
