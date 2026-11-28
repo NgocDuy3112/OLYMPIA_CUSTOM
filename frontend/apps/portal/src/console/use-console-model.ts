@@ -93,7 +93,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         openIds: open.map((q) => q.questionId),
         answerRows: v?.projection.answers ?? [],
         send,
-        verdictSeats: veDichVerdictSeatsOf(consoleVeDich).gradeable,
+        verdictSeats: veDichVerdictSeatsOf(consoleVeDich),
     })
     const { rows, keywordRows, judgingId, resolvingId, keywordQuestionId, selectedIds, target } = judging
     const commits = useConsoleCommits({
@@ -274,6 +274,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         veDich: consoleVeDich,
         khoiDong: consoleKhoiDong,
         selectedPlayerId: projection.selectedPlayerId ?? null,
+        verdictOf: judging.verdictOf,
     })
 
     const facts = consoleFactsOf({

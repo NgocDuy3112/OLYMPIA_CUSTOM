@@ -28,8 +28,9 @@ interface JudgingScopeInput {
     answerRows: QuestionAnswerRow[]
     send: (action: LiveAction) => void
     /**
-     * Seats this turn can grade. When given, a verdict press always lands on one
-     * of them, so a tick on a seat the engine ignores cannot swallow the press.
+     * Seats this turn can grade, in the order the turn scores them. When given, a
+     * verdict press always lands on one of them, so a tick on a seat the engine
+     * ignores cannot swallow the press.
      */
     verdictSeats?: readonly string[]
 }
@@ -66,7 +67,7 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         return rows.find((r) => r.userId === userId)?.verdict ?? null
     }
 
-    const verdictTargets = (): string[] => {
+    const verdictTargets = (questionId: string): string[] => {
         const ticked = [...selectedIds]
         const seats = input.verdictSeats
         if (seats === undefined) {
@@ -77,7 +78,11 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         const gradeable = ticked.filter((id) => seats.includes(id))
         if (gradeable.length > 0) return gradeable
         // The rail may sit ticked on a seat with nothing to grade, or unticked: the
-        // press still grades the turn's subject instead of vanishing silently.
+        // press grades the first seat the engine is still owed a verdict for, so
+        // Đúng twice grades the answerer and then the buzzer — preferring the same
+        // seat again would leave the answerer ungraded and resolved as wrong.
+        const pending = seats.find((id) => verdictOf(questionId, id) === null)
+        if (pending !== undefined) return [pending]
         if (seats.length === 0) return []
         return [seats[0]]
     }
@@ -85,7 +90,7 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
     const setVerdict = (correct: boolean) => {
         const qid = ids.judgingId ?? ids.resolvingId
         if (!qid) return
-        const targets = verdictTargets()
+        const targets = verdictTargets(qid)
         if (targets.length === 0) return
         setOverrides((o) => {
             const next = { ...o }

@@ -3,10 +3,12 @@ import type { ReactNode } from "react"
 import { StageLayout, Status, Strip, type StripItem } from "@shared/deck/stage"
 import { ConsoleControlContext } from "@/console/control-context"
 
-export function ConsoleStage({ rail, actions, flash, children }: {
+export function ConsoleStage({ rail, actions, flash, hint, children }: {
     rail?: ReactNode
     actions: StripItem[]
     flash: string | null
+    /** What the strip is waiting for, shown where the console prints its state. */
+    hint?: ReactNode
     children: ReactNode
 }) {
     const control = useContext(ConsoleControlContext)
@@ -20,7 +22,7 @@ export function ConsoleStage({ rail, actions, flash, children }: {
             <div className="flex min-w-0 flex-wrap items-center gap-[1cqw] overflow-x-auto">
                 <Strip items={items} />
             </div>
-            <Status error={flash} />
+            <Status error={flash} hint={hint} />
         </StageLayout>
     )
 }

@@ -104,9 +104,8 @@ describe("VeDichRieng — the powers and the duel", () => {
         expect(screen.getByRole("button", { name: "Chỉ định đối kháng" })).toBeInTheDocument()
     })
 
-    it("after staging a power the buttons are inert — only cancelling frees the turn", async () => {
-        const user = userEvent.setup()
-        const f = renderRound(
+    it("after staging a power the buttons are inert — the strip offers no cancel", () => {
+        renderRound(
             "ve-dich", {}, pickBoard,
             veDichMc({
                 phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true,
@@ -117,11 +116,7 @@ describe("VeDichRieng — the powers and the duel", () => {
         )
         expect(screen.queryByRole("button", { name: "Ngôi sao hy vọng" })).toBeNull()
         expect(screen.queryByRole("button", { name: "Chỉ định đối kháng" })).toBeNull()
-
-        await user.click(screen.getByRole("button", { name: "Không dùng quyền năng" }))
-        expect(f.send).toHaveBeenCalledWith({
-            kind: "ve-dich.declarePower", playerId: "u1", power: null, targetId: undefined,
-        })
+        expect(screen.queryByRole("button", { name: "Không dùng quyền năng" })).toBeNull()
     })
 
     it("no cancel while nothing is staged", () => {

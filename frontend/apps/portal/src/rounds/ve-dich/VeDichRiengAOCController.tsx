@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
+import { veDichVerdictSeatsOf } from "@/console/lib/judging"
 import type { LiveAction } from "@/lib/live-actions"
 import { COPY } from "@shared/deck/copy"
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board"
@@ -46,8 +47,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     if (caps.canStorePower) stageStar = () => declarePower("STAR")
     let toggleAssign: (() => void) | undefined
     if (caps.canStorePower) toggleAssign = () => setAssignArmed((was) => !was)
-    let unstagePower: (() => void) | undefined = undefined
-    if (caps.canUnstagePower) unstagePower = () => declarePower(null)
     let starSpent = false
     if (!hasPower) starSpent = true
     let starContent: string | undefined
@@ -86,6 +85,20 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
         if (ctx.selectedIds.size > 0 || ctx.target !== null) canVerdict = true
     }
 
+    // A verdict lands on a local override that only the resolve reads back, so the
+    // strip says out loud what is left to grade: pressing Đúng/Sai otherwise looks
+    // exactly like a dead button.
+    const gradeableSeats = veDichVerdictSeatsOf(consoleVeDich)
+    const seatNames = (ids: string[]) => ids
+        .map((id) => baseCards.find((card) => card.id === id)?.name ?? id)
+        .join(", ")
+    let verdictHint = "Chưa mở câu hỏi để chấm"
+    if (openNow !== null) {
+        const pending = gradeableSeats.filter((id) => ctx.verdictOf(qid, id) === null)
+        if (gradeableSeats.length === 0) verdictHint = "Lượt này chưa có ai để chấm"
+        else if (pending.length > 0) verdictHint = `Còn phải chấm: ${seatNames(pending)}`
+        else verdictHint = `Đã chấm: ${seatNames(gradeableSeats)}`
+    }
 
     let railCards = baseCards
     if (armed && turnPlayerId !== null) {
@@ -119,11 +132,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                     muted: !caps.canStorePower,
                 },
                 {
-                    label: COPY.powerNone,
-                    onClick: unstagePower,
-                    empty: unstagePower === undefined,
-                },
-                {
                     label: "Mở chuông",
                     onClick: openBuzz,
                     title: openBuzzTitle,
@@ -140,6 +148,7 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
+            hint={verdictHint}
         >
             <QuestionCard
                 round="Về đích"

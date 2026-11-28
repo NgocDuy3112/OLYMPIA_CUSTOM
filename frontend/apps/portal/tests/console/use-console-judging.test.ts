@@ -4,7 +4,7 @@ import { useConsoleJudging } from "@/console/model/use-console-judging"
 
 // Về đích grades the open turn's question: the rail's tick set belongs to that
 // question, so ticking cards on one question must not carry into the next.
-function renderJudging(openIds: string[]) {
+function renderJudging(openIds: string[], verdictSeats?: readonly string[]) {
     return renderHook(
         ({ ids }: { ids: string[] }) => useConsoleJudging({
             roundId: "ve-dich",
@@ -12,6 +12,7 @@ function renderJudging(openIds: string[]) {
             openIds: ids,
             answerRows: [],
             send: vi.fn(),
+            verdictSeats,
         }),
         { initialProps: { ids: openIds } },
     )
@@ -67,5 +68,49 @@ describe("useConsoleJudging — the tick set follows the open ve-dich question",
 
         act(() => result.current.toggleSelect("u3"))
         expect([...result.current.selectedIds]).toEqual(["u3"])
+    })
+})
+
+describe("useConsoleJudging — a turn that scores two seats grades both", () => {
+    it("takes the seats in the order the turn scores them, one press each", () => {
+        const { result } = renderJudging(["q1"], ["u1", "u2"])
+
+        act(() => result.current.setVerdict(true))
+        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
+        expect(result.current.verdictOf("q1", "u2")).toBeNull()
+
+        act(() => result.current.setVerdict(false))
+        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
+        expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
+    })
+
+    it("re-grades an already graded seat once the turn is fully graded", () => {
+        const { result } = renderJudging(["q1"], ["u1", "u2"])
+
+        act(() => result.current.setVerdict(true))
+        act(() => result.current.setVerdict(true))
+        act(() => result.current.setVerdict(false))
+
+        expect(result.current.verdictOf("q1", "u1")).toBe("INCORRECT")
+        expect(result.current.verdictOf("q1", "u2")).toBe("CORRECT")
+    })
+
+    it("does nothing when the turn has no seat the engine scores", () => {
+        const { result } = renderJudging(["q1"], [])
+
+        act(() => result.current.setVerdict(true))
+
+        expect(result.current.verdictOf("q1", "u1")).toBeNull()
+        expect(result.current.overrides).toEqual({})
+    })
+
+    it("a tick still wins over the seat order", () => {
+        const { result } = renderJudging(["q1"], ["u1", "u2"])
+
+        act(() => result.current.toggleSelect("u2"))
+        act(() => result.current.setVerdict(false))
+
+        expect(result.current.verdictOf("q1", "u1")).toBeNull()
+        expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
     })
 })

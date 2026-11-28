@@ -227,6 +227,50 @@ describe("railCardsOf — badges belong to the round", () => {
     })
 })
 
+describe("railCardsOf — the verdict the console holds, on the seat it holds it for", () => {
+    const verdicts = (over: Record<string, "CORRECT" | "INCORRECT">) =>
+        (questionId: string, userId: string) => {
+            expect(questionId).toBe("q1")
+            return over[userId] ?? null
+        }
+
+    it("badges the graded seat so a press leaves a trace (ve-dich)", () => {
+        const cards = railCardsOf(input({
+            roundId: "ve-dich",
+            railQ: "q1",
+            verdictOf: verdicts({ u1: "CORRECT", u2: "INCORRECT" }),
+        }))
+        expect(badgeOf(cards, "u1")).toBe("ĐÚNG")
+        expect(badgeOf(cards, "u2")).toBe("SAI")
+    })
+
+    it("leaves an ungraded seat bare", () => {
+        const cards = railCardsOf(input({
+            roundId: "ve-dich",
+            railQ: "q1",
+            verdictOf: verdicts({ u1: "CORRECT" }),
+        }))
+        expect(badgeOf(cards, "u1")).toBe("ĐÚNG")
+        expect(badgeOf(cards, "u2")).toBeUndefined()
+    })
+
+    it("reads no verdict with no question in hand, or on another round", () => {
+        const open = railCardsOf(input({
+            roundId: "ve-dich",
+            railQ: null,
+            verdictOf: verdicts({ u1: "CORRECT" }),
+        }))
+        expect(open.every((c) => c.badge === undefined)).toBe(true)
+
+        const other = railCardsOf(input({
+            roundId: "but-pha",
+            railQ: "q1",
+            verdictOf: verdicts({ u1: "CORRECT" }),
+        }))
+        expect(other.every((c) => c.badge === undefined)).toBe(true)
+    })
+})
+
 describe("railCardsOf — peer controls per player", () => {
     const controlsFor = (over: Partial<PeerControls> = {}) => {
         const togglePlayerAudio = vi.fn()

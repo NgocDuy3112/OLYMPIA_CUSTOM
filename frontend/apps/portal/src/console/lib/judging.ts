@@ -48,30 +48,26 @@ export function judgingIdsOf(input: JudgingInput): JudgingIds {    const keyword
     }
 }
 
-export interface VerdictSeats {
-    /** Seats this turn can grade at all, most relevant first. */
-    gradeable: readonly string[]
-    /** The seat a press grades when the rail has nothing ticked on it. */
-    fallback: string | null
-}
-
 /**
  * Về đích scores at most two seats: the player whose turn it is, and — once the
- * buzz window names one — the buzzer. A duel (`ASSIGN`) scores the buzzer alone:
- * the engine pays the partner by rule, never by a verdict on the answerer, so
- * asking the console for one would gate the resolve on a press nothing reads.
+ * buzz window names one — the buzzer. The list is in the order the turn scores
+ * them, because a press with nothing ticked grades the first seat still owed a
+ * verdict: marking the answerer right has to be reachable without first ticking
+ * the answerer's card.
+ *
+ * A duel (`ASSIGN`) scores the buzzer alone: the engine pays the partner by rule,
+ * never by a verdict on the answerer, so asking the console for one would gate the
+ * resolve on a press nothing reads. Before anyone buzzes, a duel therefore has
+ * no gradeable seat at all.
  */
 export function veDichVerdictSeatsOf(
     veDich: { answererId: string | null; buzzerId: string | null; assignedToId: string | null } | null
-): VerdictSeats {
-    if (veDich === null) return { gradeable: [], fallback: null }
+): string[] {
+    if (veDich === null) return []
     const { answererId, buzzerId, assignedToId } = veDich
-    const gradeable: string[] = []
-    if (buzzerId !== null) gradeable.push(buzzerId)
-    if (assignedToId === null && answererId !== null && answererId !== buzzerId) {
-        gradeable.push(answererId)
-    }
-    let fallback: string | null = null
-    if (gradeable.length > 0) fallback = gradeable[0]
-    return { gradeable, fallback }
+    // Phase 1 leaves the answerer blank on the wire: a blank id is no seat at all.
+    const seats: string[] = []
+    if (assignedToId === null && answererId !== null && answererId !== "") seats.push(answererId)
+    if (buzzerId !== null && buzzerId !== "" && !seats.includes(buzzerId)) seats.push(buzzerId)
+    return seats
 }
