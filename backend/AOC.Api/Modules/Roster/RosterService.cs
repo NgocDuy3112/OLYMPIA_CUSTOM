@@ -1,8 +1,8 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using AOC.Api.Modules.Tournaments;
+using AOC.Api.Shared;
 using AOC.Domain.Contracts;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
@@ -12,7 +12,6 @@ namespace AOC.Api.Modules.Roster;
 public sealed class RosterService(AOCDbContext db)
 {
     private const string PlaceholderDomain = "@players.invalid";
-    private static readonly Regex EmailShape = new(@"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$", RegexOptions.Compiled);
 
     public async Task<int> EnrollPlayersAsync(Guid tournamentId, IReadOnlyList<Guid> userIds)
     {
@@ -158,17 +157,19 @@ public sealed class RosterService(AOCDbContext db)
             user.DiscordId = discordEl.ValueKind switch
             {
                 JsonValueKind.Null => null,
-                JsonValueKind.String => discordEl.GetString()!.Trim(),
+                JsonValueKind.String => PlayerProfileRules.NormalizeDiscordId(discordEl.GetString()),
                 _ => throw new TournamentError(TournamentErrorCode.VALIDATION, "discordId must be a string")
             };
-            if (user.DiscordId == "") user.DiscordId = null;
         }
 
         if (edit.TryGetProperty("displayName", out var nameEl) && nameEl.ValueKind == JsonValueKind.String)
         {
             var name = nameEl.GetString()!.Trim();
-            if (name.Length == 0)
+            if (name.Length < PlayerProfileRules.DisplayNameMin)
                 throw new TournamentError(TournamentErrorCode.VALIDATION, "a player needs a display name");
+            if (name.Length > PlayerProfileRules.DisplayNameMax)
+                throw new TournamentError(TournamentErrorCode.VALIDATION,
+                    $"a display name is at most {PlayerProfileRules.DisplayNameMax} characters");
             user.DisplayName = name;
         }
 
@@ -181,8 +182,8 @@ public sealed class RosterService(AOCDbContext db)
             }
             else if (emailEl.ValueKind == JsonValueKind.String)
             {
-                var address = emailEl.GetString()!.Trim().ToLowerInvariant();
-                if (!EmailShape.IsMatch(address))
+                var address = PlayerProfileRules.NormalizeEmail(emailEl.GetString()!);
+                if (!PlayerProfileRules.EmailOk(address))
                     throw new TournamentError(TournamentErrorCode.VALIDATION,
                         $"\"{emailEl.GetString()}\" does not look like an email address");
                 var owner = await db.Users.AsNoTracking()

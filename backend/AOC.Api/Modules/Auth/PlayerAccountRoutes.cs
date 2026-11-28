@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Http;
@@ -14,23 +13,23 @@ namespace AOC.Api.Modules.Auth;
 public static class PlayerAccountRoutes
 {
     private const int PasswordMin = 8;
-    private static readonly Regex EmailPattern =
-        new("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", RegexOptions.Compiled);
 
     public static IEndpointRouteBuilder MapPlayerAccountRoutes(this IEndpointRouteBuilder app)
     {
+        app.MapPlayerProfileRoutes();
+
         app.MapPost("/api/auth/register", async (HttpContext http) =>
         {
             var body = Validate.Object(await Validate.ReadJsonBodyAsync(http));
-            var email = Validate.RequiredString(body, "email", maxLength: 256, minLength: 3)
-                .Trim()
-                .ToLowerInvariant();
-            if (!EmailPattern.IsMatch(email))
+            var email = PlayerProfileRules.NormalizeEmail(
+                Validate.RequiredString(body, "email", maxLength: PlayerProfileRules.EmailMax, minLength: 3));
+            if (!PlayerProfileRules.EmailOk(email))
                 throw ApiException.BadRequest("Email không hợp lệ.");
             var password = Validate.RequiredString(body, "password", maxLength: 256, minLength: 1);
-            if (password.Length < PasswordMin)
-                throw ApiException.BadRequest($"Mật khẩu cần ít nhất {PasswordMin} ký tự.");
-            var displayName = Validate.OptionalString(body, "displayName", maxLength: 80);
+            var passwordMin = PlayerProfileRules.PasswordMin(Surface.GAMEPLAY);
+            if (password.Length < passwordMin)
+                throw ApiException.BadRequest($"Mật khẩu cần ít nhất {passwordMin} ký tự.");
+            var displayName = Validate.OptionalString(body, "displayName", maxLength: PlayerProfileRules.DisplayNameMax);
 
             var db = http.RequestServices.GetRequiredService<AOCDbContext>();
             var tokens = http.RequestServices.GetRequiredService<SessionTokens>();
@@ -112,6 +111,10 @@ public static class PlayerAccountRoutes
 
             Cookies.SetSession(http, Surface.GAMEPLAY, tokens.SignSession(Surface.GAMEPLAY,
                 new SessionTokenPayload(user.Id.ToString(), user.Role.ToString(), tokenVersion)));
+
+            var audit = http.RequestServices.GetRequiredService<AOC.Infrastructure.Audit.AuditService>();
+            await audit.AuditAsync(http, AuditTarget.User(user.Id), "password_changed",
+                new { userId = user.Id, username = user.Username, surface = "gameplay" });
 
             return Results.Json(new { ok = true, displayName = user.DisplayName }, JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();

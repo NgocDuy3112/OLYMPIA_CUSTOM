@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using AOC.Api.Http;
 using AOC.Api.Modules.Tournaments;
 using AOC.Api.Shared;
@@ -11,8 +10,6 @@ namespace AOC.Api.Modules.Roster;
 
 public static class RosterRoutes
 {
-    private static readonly Regex DiscordPattern = new("^[0-9]{15,30}$", RegexOptions.Compiled);
-
     public static IEndpointRouteBuilder MapRosterRoutes(this IEndpointRouteBuilder app)
     {
         app.MapGet("/portal/players", async (HttpContext http) =>
@@ -32,14 +29,17 @@ public static class RosterRoutes
             var details = new List<string>();
             if (edit.TryGetProperty("displayName", out var dn))
             {
-                if (dn.ValueKind != JsonValueKind.String || dn.GetString()!.Length is < 1 or > 100)
-                    details.Add("/displayName: String must have at least 1 characters");
+                if (dn.ValueKind != JsonValueKind.String
+                    || dn.GetString()!.Length is < PlayerProfileRules.DisplayNameMin
+                        or > PlayerProfileRules.DisplayNameMax)
+                    details.Add($"/displayName: String must have at least {PlayerProfileRules.DisplayNameMin} characters");
             }
             if (edit.TryGetProperty("email", out var em)
-                && em.ValueKind == JsonValueKind.String && em.GetString()!.Length > 255)
-                details.Add("/email: String must have at most 255 characters");
+                && em.ValueKind == JsonValueKind.String && em.GetString()!.Length > PlayerProfileRules.EmailMax)
+                details.Add($"/email: String must have at most {PlayerProfileRules.EmailMax} characters");
             if (edit.TryGetProperty("discordId", out var dc)
-                && dc.ValueKind == JsonValueKind.String && !DiscordPattern.IsMatch(dc.GetString()!))
+                && dc.ValueKind == JsonValueKind.String
+                && !PlayerProfileRules.DiscordIdPattern.IsMatch(dc.GetString()!))
                 details.Add("/discordId: String does not match pattern");
             if (details.Count > 0) throw ApiException.BadRequest(details[0]);
             if (edit.EnumerateObject().Count() == 0)
@@ -50,7 +50,7 @@ public static class RosterRoutes
 
             var audit = http.RequestServices.GetRequiredService<AuditService>();
             await audit.AuditAsync(http, AuditTarget.User(Guid.Parse(userId)), "player_updated",
-                new PlayerUpdatedAudit(userId, displayName));
+                new PlayerUpdatedAudit(userId, displayName, "desk"));
 
             return Results.Json(new { userId, displayName, email }, JsonApi.Options);
         });
@@ -150,7 +150,9 @@ public static class RosterRoutes
         return app;
     }
 
-    private sealed record PlayerUpdatedAudit(string PlayerId, string DisplayName);
+    /// <summary>One action for both editors of a profile — the desk and the player
+    /// themselves — told apart by <c>Source</c>.</summary>
+    private sealed record PlayerUpdatedAudit(string PlayerId, string DisplayName, string Source);
 
     private sealed record PlayerEnrolledAudit(string TournamentId, int Enrolled);
 
