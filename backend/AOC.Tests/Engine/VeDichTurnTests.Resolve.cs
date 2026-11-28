@@ -290,6 +290,74 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
+    public void Phase2_SwitchingTheDuelQuestionRereadsItsBucketClock()
+    {
+        var s = TwoUp();
+        var a = s.Players[0].Id;
+        var b = s.Players[1].Id;
+
+        var racing = VeDichTurn.OpenPhase2Question(
+            VeDichTurn.DeclarePower(s, a, PowerKind.ASSIGN, b), "50-1", Now);
+        Assert.Equal(45, VeDichTurn.BuzzWindowSeconds(racing));
+
+        var swapped = VeDichTurn.SwitchPhase2Question(racing, "30-1");
+
+        // §7.4: the race runs on the clock of the question on stage — 30 points is 20 s,
+        // not the 45 s the question that just left would have raced for.
+        Assert.Equal(20, VeDichTurn.BuzzWindowSeconds(swapped));
+        Assert.Equal(AnswerMode.Buzz, swapped.Open!.Window.Mode);
+        Assert.Equal(AnswerEligibility.Pair, swapped.Open!.Window.Eligibility);
+        Assert.Equal(a, swapped.Open!.Window.PairA);
+        Assert.Equal(b, swapped.Open!.Window.PairB);
+        Assert.Null(swapped.Open!.Window.OpenedAt);
+        Assert.Null(swapped.Open!.Window.Buzzer);
+        Assert.Equal(PowerKind.ASSIGN, swapped.Open!.Power);
+
+        var revealed = VeDichTurn.RevealQuestion(swapped, At(0));
+        Assert.True(VeDichTurn.IsBuzzOpen(revealed, At(19)));
+        Assert.False(VeDichTurn.IsBuzzOpen(revealed, At(21)));
+        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(revealed, b, At(21))));
+    }
+
+    [Fact]
+    public void Phase2_SwitchingAnOralQuestionLeavesTheClockToStartClock()
+    {
+        var (state, _) = RiengOpen();
+        var opened = VeDichTurn.OpenPhase2Question(state, "40-1");
+        Assert.Null(opened.Open!.Window.Seconds);
+
+        var swapped = VeDichTurn.SwitchPhase2Question(opened, "30-1");
+        Assert.Equal("30-1", swapped.Open!.Question.Id);
+        Assert.Null(swapped.Open!.Window.Seconds);
+
+        // StartClock reads the question that is open when the console presses it, so the
+        // oral turn never carries a stale clock — the safe path stays safe.
+        var clocked = VeDichTurn.StartClock(VeDichTurn.RevealQuestion(swapped, Now), Now);
+        Assert.Equal(20, clocked.Open!.Window.Seconds);
+        Assert.True(clocked.Open!.Window.IsOpen(At(19)));
+        Assert.False(clocked.Open!.Window.IsOpen(At(21)));
+    }
+
+    [Fact]
+    public void Phase2_SwitchRefusalsStay()
+    {
+        var s = TwoUp();
+
+        Assert.Equal("WRONG_PHASE", CodeOf(() => VeDichTurn.SwitchPhase2Question(
+            VeDichTurn.CreateVeDich(Pool, [Player("a", 0), Player("b", 0)]), "20-1")));
+        Assert.Equal("NOTHING_OPEN", CodeOf(() => VeDichTurn.SwitchPhase2Question(s, "40-1")));
+
+        var opened = VeDichTurn.OpenPhase2Question(s, "40-1");
+        Assert.Same(opened, VeDichTurn.SwitchPhase2Question(opened, "40-1"));
+
+        var revealed = VeDichTurn.RevealQuestion(opened, Now);
+        Assert.Equal("ALREADY_OPEN", CodeOf(() => VeDichTurn.SwitchPhase2Question(revealed, "30-1")));
+
+        var buzzed = VeDichTurn.Buzz(Buzzing(), "a", Now);
+        Assert.Equal("ALREADY_OPEN", CodeOf(() => VeDichTurn.SwitchPhase2Question(buzzed, "30-1")));
+    }
+
+    [Fact]
     public void Phase2_AdvanceTurnClearsPendingPicks()
     {
         var state = Picked3();

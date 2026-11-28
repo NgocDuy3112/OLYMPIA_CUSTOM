@@ -34,6 +34,20 @@ public static partial class LiveView
 
     internal sealed record AudioGate(List<string> Allowed);
 
+    /// <summary>§7.4: how a question is answered belongs to the variant playing it, not to the
+    /// question or its bucket — a 20/30 that fell from chung into rieng is answered orally and
+    /// must reach the stage without answer options, or the LED would draw an audience face for a
+    /// question nobody types. The chung (typed) turn keeps them: there they are the answer box.</summary>
+    private static object? QuestionForVariant(ViewInput input, OpenQuestion open)
+    {
+        var question = QuestionMatchOf(input, open.Question.Id);
+        if (question is null) return null;
+
+        var sanitized = QuestionView.Sanitize(question);
+        if (open.Window.Mode == AnswerMode.Typed) return sanitized;
+        return sanitized with { Payload = sanitized.Payload with { Options = null } };
+    }
+
     internal sealed record MediaPolicy(
         string Mode, string? TurnPlayerId, string? AnswererId,
         string? AssignedToId, string? BuzzerId, List<string> Allowed);
@@ -74,7 +88,7 @@ public static partial class LiveView
             }
             var entry = OpenEntry(open.Question.Id,
                 frozenRemainingMs is null ? DeadlineOnceStarted(open.Window) : null,
-                open.Revealed || input.RevealAll ? QuestionOf(input, open.Question.Id) : null,
+                open.Revealed || input.RevealAll ? QuestionForVariant(input, open) : null,
                 frozenRemainingMs);
             entry["frozenRemainingMs"] = frozenRemainingMs;
             openList.Add(entry);

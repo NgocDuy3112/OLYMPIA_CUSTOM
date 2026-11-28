@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AOC.Api.Http;
 using AOC.Api.Modules.Live;
+using AOC.Api.Shared;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay.Turns;
 using AOC.Infrastructure.Data;
@@ -53,9 +54,27 @@ public class VeDichViewTests
         return questions;
     }
 
-    private static Dictionary<string, object?> ViewOf(VeDichState state, string userId, string now = Now) =>
+    private static Dictionary<string, object?> ViewOf(VeDichState state, string userId, string now = Now,
+        List<MatchQuestion>? questions = null) =>
         LiveView.BuildPlayerView(new LiveView.ViewInput(
-            "m1", "ve-dich", 1, now, userId, state, [], Questions: Questions()));
+            "m1", "ve-dich", 1, now, userId, state, [], Questions: questions ?? Questions()));
+
+    /// <summary>A bank question authored as CHOICE — possible only when a tournament's round
+    /// config widens `allowedKinds` (`TournamentsService.AssertRoundRules` accepts it).</summary>
+    private static List<MatchQuestion> ChoiceQuestions(string questionId) =>
+        Questions().Select(q => q.Id == questionId
+            ? q with
+            {
+                Kind = QuestionKind.CHOICE,
+                Payload = new QuestionPayload.Choice(
+                    [new ChoiceOption("a", "A"), new ChoiceOption("b", "B")], ["a"])
+            }
+            : q).ToList();
+
+    private static SanitizedQuestion ShippedQuestion(Dictionary<string, object?> view) =>
+        Assert.IsType<SanitizedQuestion>(
+            Assert.IsType<Dictionary<string, object?>>(
+                Assert.IsType<List<object?>>(view["open"])[0])["question"]);
 
     private static Dictionary<string, object?> View(VeDichState state) => ViewOf(state, "u1");
 
@@ -149,6 +168,39 @@ public class VeDichViewTests
         var buzzed = VeDichTurn.Buzz(racing, "u2", buzzAt);
         Assert.Equal("u2", buzzed.Open!.Window.Buzzer);
         Assert.Equal(false, MeOf(ViewOf(buzzed, "u1", buzzAt))["canBuzz"]);
+    }
+
+    [Fact]
+    public void AFallenChoiceQuestionShipsNoOptionsOnTheOralTurn()
+    {
+        // §7.4: a 20/30 question that falls from chung into rieng is answered orally, no
+        // audience face — how it is answered belongs to the variant, not to its bucket.
+        var state = VeDichTurn.RevealQuestion(
+            VeDichTurn.OpenPhase2Question(
+                VeDichTurn.PickPhase2(VeDichTurn.SetTurn(
+                    VeDichTurn.BeginPhase2(
+                        VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")])),
+                    "u1"), "u1", ["40-1"]), "40-1", Now), Now);
+
+        var question = ShippedQuestion(ViewOf(state, "u2", Now, ChoiceQuestions("40-1")));
+
+        Assert.Null(question.Payload.Options);
+        Assert.Equal("Câu 40", question.QuestionText);
+    }
+
+    [Fact]
+    public void AChoiceQuestionOnTheTypedChungTurnKeepsItsOptions()
+    {
+        // The chung turn the console actually plays: one question per player, a confirmed
+        // batch, and a typed window — options there are the answer box.
+        var chung = VeDichTurn.ConfirmPicks(VeDichTurn.PickRound(
+            VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")]), ["20-1", "20-2"]));
+        var state = VeDichTurn.RevealQuestion(
+            VeDichTurn.OpenPending(chung, "20-1"), Now);
+
+        var question = ShippedQuestion(ViewOf(state, "u1", Now, ChoiceQuestions("20-1")));
+
+        Assert.Equal(2, question.Payload.Options!.Count);
     }
 
     [Fact]

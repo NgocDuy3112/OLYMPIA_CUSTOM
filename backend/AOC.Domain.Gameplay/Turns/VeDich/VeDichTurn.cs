@@ -284,9 +284,28 @@ public static class VeDichTurn
             Open = open with
             {
                 Question = question,
-                Revealed = false
+                Revealed = false,
+                Window = Reclocked(open.Window, question, state.Rules)
             }
         };
+    }
+
+    /// <summary>An assigned duel stamps its window with the question's bucket clock when the
+    /// question opens, so swapping the question must re-stamp it — §7.4: the race runs on
+    /// "đồng hồ của câu", not on the clock of the question that just left the stage. The oral
+    /// window carries no clock yet (StartClock reads whichever question is open then), so it
+    /// is left exactly as it is.</summary>
+    private static AnswerWindow Reclocked(
+        AnswerWindow window, VeDichQuestion question, RoundRules.VeDichRules rules)
+    {
+        if (window.Eligibility != AnswerEligibility.Pair) return window;
+        if (window.Mode != AnswerMode.Buzz)
+            throw Err("INVALID_WINDOW", "an assigned window must be a buzz window");
+        if (window.PairA is null || window.PairB is null)
+            throw Err("INVALID_WINDOW", "an assigned window needs both sides of the duel");
+
+        return AnswerWindow.BuzzPair(window.PairA, window.PairB,
+            RoundRules.VeDichClockSeconds(rules, question.Value) ?? rules.BuzzWindowS);
     }
 
     public static VeDichState CloseQuestion(VeDichState state)
