@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import { BrowserRouter, Outlet, Route, Routes, useParams, useOutletContext } from "react-router-dom"
 import { AppShell } from "@/components/layout/AppShell"
 import { NotFoundPage } from "@/pages/NotFoundPage"
-import { PrivacyPage } from "@/pages/PrivacyPage"
+import { PrivacyPage } from "@shared/privacy/PrivacyPage"
 import { PlayerShell } from "@/components/player-shell"
 import { ApiError } from "@shared/lib/api"
 import { requiredEnv } from "@shared/results/links"
@@ -13,7 +13,6 @@ import { GlowWash } from "@shared/decors/glow-wash"
 import { ErrorBoundary } from "@shared/lib/error-boundary"
 import { ErrorPanel, PageLoading } from "@shared/ui/state"
 import { ChangePasswordPage } from "@shared/results/ChangePasswordPage"
-import { PlayerSettingsPage } from "@shared/settings/PlayerSettingsPage"
 
 interface TournamentContext { tournament: TournamentDetail }
 
@@ -83,8 +82,7 @@ function App() {
                     </Route>
                     <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="/password" element={<ChangePasswordPage />} />
-                    <Route path="/settings" element={<PlayerSettingsPage />} />
-                    
+
                     <Route path="*" element={<NotFoundPage />} />
                 </Route>
             </Routes>

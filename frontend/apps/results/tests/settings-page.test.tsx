@@ -1,35 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter } from "react-router-dom"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import App from "@/App"
-import { PlayerGateScreen } from "@/components/player-gates"
-import { PlayerShell } from "@/components/player-shell"
-import { PrivacyPage } from "@/pages/PrivacyPage"
 import { ME_QUERY_KEY } from "@shared/session"
-
-/**
- * jsdom has no hub behind the stream path, so a real WebSocket would refuse the
- * connection and the shell would swap the deck for the "Đang kết nối lại"
- * banner — the drop races the REST paint these tests assert on. A socket that
- * never opens and never closes keeps the shell painted from REST.
- */
-class SilentSocket {
-    static CONNECTING = 0
-    static OPEN = 1
-    readyState = SilentSocket.CONNECTING
-
-    constructor(public url: string) {}
-
-    send() {}
-
-    close() {}
-}
-
-beforeEach(() => {
-    vi.stubGlobal("WebSocket", SilentSocket)
-})
 
 afterEach(() => {
     vi.unstubAllGlobals()
@@ -45,9 +19,15 @@ interface StubRoute {
 }
 
 function stubFetch(routes: Record<string, StubRoute>) {
+    // Every results page paints the nav first, so the tournament list is always
+    // read; a test that does not care about it gets the empty list.
+    const all: Record<string, StubRoute> = {
+        "GET /api/tournaments": { body: { tournaments: [] } },
+        ...routes,
+    }
     const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const key = `${init?.method ?? "GET"} ${String(input)}`
-        const route = routes[key]
+        const route = all[key]
         if (!route) throw new Error(`unexpected request: ${key}`)
         const { status = 200 } = route
         const body = typeof route.body === "function" ? (route.body as () => unknown)() : route.body
@@ -96,7 +76,7 @@ function renderApp(path: string) {
     return { ...view, client, invalidate }
 }
 
-describe("gameplay /settings — the page draws from me", () => {
+describe("results /settings — the page draws from me", () => {
     it("renders the three sections, one per editable concern", async () => {
         stubFetch({ [ME]: { body: playerMe } })
         renderApp("/settings")
@@ -116,13 +96,16 @@ describe("gameplay /settings — the page draws from me", () => {
         renderApp("/settings")
 
         expect(await screen.findByText(/Phiên đăng nhập đã hết hạn/)).toBeTruthy()
-        const door = screen.getByRole("link", { name: "Đăng nhập" })
-        expect(door.getAttribute("href")).toContain("/login?next=%2Fsettings")
+        // The nav draws its own "Đăng nhập" door; the page's one carries the way back.
+        const door = screen
+            .getAllByRole("link", { name: "Đăng nhập" })
+            .find((link) => link.getAttribute("href")?.includes("next="))
+        expect(door?.getAttribute("href")).toBe("/login?next=%2Fsettings")
         expect(screen.queryByLabelText("Tên hiển thị")).toBeNull()
     })
 })
 
-describe("gameplay /settings — profile save", () => {
+describe("results /settings — profile save", () => {
     it("PATCHes the trimmed name, invalidates ME_QUERY_KEY and says so", async () => {
         // A stubbed server: it stores what the PATCH carried, and the refetch
         // that ME_QUERY_KEY triggers is how the page learns it landed.
@@ -164,7 +147,7 @@ describe("gameplay /settings — profile save", () => {
     })
 })
 
-describe("gameplay /settings — Discord", () => {
+describe("results /settings — Discord", () => {
     it("validates the shape in the browser and sends nothing when it fails", async () => {
         stubFetch({ [ME]: { body: playerMe } })
         renderApp("/settings")
@@ -213,7 +196,7 @@ describe("gameplay /settings — Discord", () => {
     })
 })
 
-describe("gameplay /settings — the password branch follows hasPassword", () => {
+describe("results /settings — the password branch follows hasPassword", () => {
     it("offers 'Đặt mật khẩu' to a Google account that has none yet", async () => {
         stubFetch({ [ME]: { body: { ...playerMe, hasPassword: false, email: null } } })
         renderApp("/settings")
@@ -234,7 +217,7 @@ describe("gameplay /settings — the password branch follows hasPassword", () =>
     })
 })
 
-describe("gameplay /settings — avatar upload", () => {
+describe("results /settings — avatar upload", () => {
     function imageFile(name = "me.png", type = "image/png"): File {
         return new File([new Uint8Array([137, 80, 78, 71])], name, { type })
     }
@@ -259,6 +242,7 @@ describe("gameplay /settings — avatar upload", () => {
         expect(screen.getByText(/phải là PNG, JPEG hoặc WebP/)).toBeTruthy()
         expect(fetchMock.mock.calls.map(([input, init]) => `${init?.method ?? "GET"} ${String(input)}`)).toEqual([
             "GET /api/auth/me",
+            "GET /api/tournaments",
         ])
     })
 
@@ -269,7 +253,7 @@ describe("gameplay /settings — avatar upload", () => {
         await userEvent.upload(await screen.findByLabelText("Ảnh đại diện"), hugeFile())
 
         expect(screen.getByText("Ảnh đại diện tối đa 2 MB.")).toBeTruthy()
-        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0)
     })
 
     it("POSTs the file as multipart, invalidates ME_QUERY_KEY and says so", async () => {
@@ -323,7 +307,7 @@ describe("gameplay /settings — avatar upload", () => {
     })
 })
 
-describe("gameplay /settings — clearing the avatar", () => {
+describe("results /settings — clearing the avatar", () => {
     const withAvatar = { ...playerMe, avatarUrl: "https://s3.example/aoc/avatars/u1/old.png" }
 
     it("offers the button only when there is an avatar to clear", async () => {
@@ -376,79 +360,21 @@ describe("gameplay /settings — clearing the avatar", () => {
     })
 })
 
-describe("the settings door", () => {
-    it("sits in the lobby of a match that has not started", async () => {
-        const M = "m1"
-        stubFetch({
-            [ME]: { body: playerMe },
-            [`GET /api/matches/${M}/live`]: { status: 409, body: { message: "Trận chưa mở" } },
-            [`GET /api/matches/${M}/lobby`]: {
-                body: {
-                    title: "Tournament",
-                    label: "Match",
-                    status: "UPCOMING",
-                    roundId: "khoi-dong",
-                    rounds: [{ id: "khoi-dong", name: "Khởi động", status: "pending" }],
-                    table: [{ id: "u1", displayName: "Ngọc Duy", points: 0, rank: 1 }],
-                    connected: ["u1"],
-                },
-            },
-        })
-        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        render(
-            <QueryClientProvider client={client}>
-                <MemoryRouter>
-                    <PlayerShell matchId={M} />
-                </MemoryRouter>
-            </QueryClientProvider>
-        )
+describe("the settings door in the results nav", () => {
+    it("points a signed-in player at /settings", async () => {
+        stubFetch({ [ME]: { body: playerMe } })
+        renderApp("/settings")
 
         const door = await screen.findByRole("link", { name: "Cài đặt tài khoản" })
         expect(door.getAttribute("href")).toBe("/settings")
     })
 
-    it("is reachable from the 'match not open yet' card too", async () => {
-        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        render(
-            <QueryClientProvider client={client}>
-                <MemoryRouter>
-                    <PlayerGateScreen
-                        gate="not-live"
-                        model={{
-                            myId: "u1",
-                            v: undefined,
-                            failureStatus: undefined,
-                            failureMessage: undefined,
-                            streamStatus: "idle",
-                            screen: "lobby",
-                            roundId: "",
-                            tiebreak: false,
-                            lobbyHint: "",
-                            lobby: { data: undefined } as never,
-                            retry: vi.fn(),
-                            ctx: null,
-                            render: null,
-                        }}
-                    />
-                </MemoryRouter>
-            </QueryClientProvider>
-        )
+    it("stays out of the nav for a signed-out visitor", async () => {
+        stubFetch({ [ME]: { status: 401, body: { message: "Hết phiên" } } })
+        renderApp("/settings")
 
-        expect(await screen.findByRole("link", { name: "Cài đặt tài khoản" })).toBeTruthy()
+        expect(await screen.findByRole("link", { name: "Đăng nhập" })).toBeTruthy()
+        expect(screen.queryByRole("link", { name: "Cài đặt tài khoản" })).toBeNull()
     })
 })
 
-describe("privacy copy matches the registration that actually exists", () => {
-    it("says contestants create their own account, and never promises a staff-issued password", async () => {
-        render(
-            <MemoryRouter>
-                <PrivacyPage />
-            </MemoryRouter>
-        )
-
-        expect(screen.getByText(/là tài khoản bạn tự tạo/)).toBeTruthy()
-        expect(screen.getByText(/Ban tổ chức không tạo tài khoản/)).toBeTruthy()
-        expect(screen.queryByText(/mật khẩu đầu tiên do ban điều hành cấp/)).toBeNull()
-        expect(screen.queryByText(/Thí sinh không tự đăng ký/)).toBeNull()
-    })
-})

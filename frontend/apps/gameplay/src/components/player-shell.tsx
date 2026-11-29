@@ -6,7 +6,6 @@ import type { StreamStatus } from "@shared/lib/ws"
 import { useExitGuard } from "@shared/lib/exit-guard"
 import { StageShell } from "@shared/deck/stage-shell"
 import { Lobby } from "@shared/deck/lobby"
-import { SettingsLink } from "@shared/settings/SettingsLink"
 import { Gate } from "@shared/deck/primitives"
 import { Badges, MainCard, Rail, StageLayout } from "@shared/deck/player-deck"
 import { ROUND_LABEL, TYPE, isWaitingStage, pt } from "@shared/deck/geometry"
@@ -85,7 +84,6 @@ function PlayerShellBody({ matchId }: { matchId: string }) {
                         data={model.lobby.data}
                         meId={model.myId}
                         hint={model.lobbyHint}
-                        belowHint={<SettingsLink tone="deck" />}
                     />
                 </StageShell>
             )

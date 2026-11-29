@@ -16,6 +16,9 @@ import { EnterMatchDialog } from "./EnterMatchDialog"
 import { LoginPage } from "./pages/LoginPage"
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage"
 import { ChangePasswordPage } from "@shared/results/ChangePasswordPage"
+import { PlayerSettingsPage } from "@shared/settings/PlayerSettingsPage"
+import { SettingsLink } from "@shared/settings/SettingsLink"
+import { PrivacyPage } from "@shared/privacy/PrivacyPage"
 import { CodePage } from "./pages/CodePage"
 import { ErrorBoundary } from "@shared/lib/error-boundary"
 import { IconField } from "@shared/decors/icon-field"
@@ -99,6 +102,7 @@ function AccountSlot({ onEnterMatch }: { onEnterMatch: () => void }) {
             <Button variant="default" size="lg" onClick={onEnterMatch}>
                 Vào trận
             </Button>
+            <SettingsLink />
             <Button variant="ghost" size="sm" aria-label="Đăng xuất" onClick={() => logout.mutate()}>
                 <LogOut className="size-4" aria-hidden />
             </Button>
@@ -233,6 +237,8 @@ function App() {
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                         <Route path="/password" element={<ChangePasswordPage />} />
+                        <Route path="/settings" element={<PlayerSettingsPage />} />
+                        <Route path="/privacy" element={<PrivacyPage />} />
                         <Route path="/code" element={<CodePage />} />
                     </Route>
                     <Route path="*" element={<NotFoundPage />} />

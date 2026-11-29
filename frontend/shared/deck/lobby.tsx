@@ -33,7 +33,6 @@ export function Lobby({
     meId,
     mc,
     hint,
-    belowHint,
 }: {
     data: LobbyData
     meId?: string | null
@@ -46,7 +45,6 @@ export function Lobby({
         endingMatch?: boolean
     }
     hint?: ReactNode
-    belowHint?: ReactNode
 }) {
     const selfCam = useSelfCam()
     const [confirmEnd, setConfirmEnd] = useState(false)
@@ -121,9 +119,6 @@ export function Lobby({
                     {hint}
                 </p>
             )}
-
-            {belowHint}
-
 
             {mc && data.rounds.length > 0 && (
                 <div className="mt-[3cqw] flex flex-wrap items-center justify-center gap-[1cqw]">
