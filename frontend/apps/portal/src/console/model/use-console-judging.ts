@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { judgingIdsOf, type JudgingIds } from "@/console/lib/judging"
 import { type ConsoleQuestion, type QuestionAnswerRow } from "@/lib/live"
 import type { LiveAction } from "@/lib/live-actions"
@@ -63,23 +63,16 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
     // The resolve lands as a stored verdict on the answer row. From that moment the
     // server row is the record, so the console stops reading its own press.
     const resolved = useMemo(() => resolvedQuestionsOf(input.answerRows), [input.answerRows])
-    useEffect(() => {
-        if (resolved.size === 0) return
-        setOverrides((was) => {
-            const next: Record<string, boolean> = {}
-            let dropped = false
-            for (const [key, correct] of Object.entries(was)) {
-                const questionId = key.slice(0, key.indexOf(":"))
-                if (resolved.has(questionId)) {
-                    dropped = true
-                    continue
-                }
-                next[key] = correct
-            }
-            if (!dropped) return was
-            return next
-        })
-    }, [resolved])
+    // A press held for a resolved question is a shadow of that record: dropped
+    // here on read, never synced in an effect.
+    const held = useMemo(() => {
+        const live: Record<string, boolean> = {}
+        for (const [key, correct] of Object.entries(overrides)) {
+            if (resolved.has(key.slice(0, key.indexOf(":")))) continue
+            live[key] = correct
+        }
+        return live
+    }, [overrides, resolved])
 
     const ids = judgingIdsOf({
         roundId: input.roundId,
@@ -100,8 +93,8 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
 
     const verdictOf = (questionId: string, userId: string): "CORRECT" | "INCORRECT" | null => {
         const key = `${questionId}:${userId}`
-        if (key in overrides) {
-            if (overrides[key]) return "CORRECT"
+        if (key in held) {
+            if (held[key]) return "CORRECT"
             return "INCORRECT"
         }
         return rows.find((r) => r.userId === userId)?.verdict ?? null
@@ -180,7 +173,7 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         ...ids,
         rows,
         keywordRows,
-        overrides,
+        overrides: held,
         selectedQ,
         setSelectedQ,
         selectedPlayer,
