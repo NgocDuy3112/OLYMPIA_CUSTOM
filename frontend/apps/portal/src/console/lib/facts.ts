@@ -37,6 +37,7 @@ export function consoleFactsOf(parts: ConsoleFactsParts): ConsoleFacts {
         commitHint: commits.commitHint,
         commitKeyword: commits.commitKeyword,
         setVerdict: judging.setVerdict,
+        clearVerdict: judging.clearVerdict,
         send: transport.send,
         sendChain: transport.sendChain,
         hetLuot: plans.hetLuot,

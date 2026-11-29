@@ -11,7 +11,9 @@ interface PendingAdjust {
 interface PendingRegrade {
     questionId: string
     playerId: string
-    baseline: number | null | undefined
+    /** The points the server will hold once the write lands: the old value plus the
+     * delta, clamped at zero the way the backend clamps it. */
+    expected: number
 }
 
 interface ConsoleAdjustInput {
@@ -57,8 +59,8 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
                 row.questionId === regradeAwaiting.questionId
                 && row.userId === regradeAwaiting.playerId
         )?.pointsAwarded
-    const regradeConfirmed = regradeAwaiting !== null && regradePoints !== regradeAwaiting.baseline
-    const regradePending = regradeAwaiting !== null && !regradeConfirmed
+    const regradePending = regradeAwaiting !== null && regradePoints !== regradeAwaiting.expected
+    const regradeConfirmed = regradeAwaiting !== null && !regradePending
 
     const openAdjust = (userId: string) => {
         setAdjustAwaiting(null)
@@ -97,11 +99,19 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
     const submitRegrade = (questionId: string, delta: number) => {
         if (!regradeFor || regradePending) return
         const playerId = regradeFor
-        const baseline = projection?.answers?.find(
+        const current = projection?.answers?.find(
             (row) => row.questionId === questionId && row.userId === playerId
-        )?.pointsAwarded
+        )?.pointsAwarded ?? 0
+        // The backend clamps the new points at zero. A delta the clamp eats writes the
+        // same value back, and the projection would never move: the dialog would stay
+        // on "Đang lưu…" with its close button disabled. Refuse it here instead.
+        const expected = Math.max(0, current + delta)
+        if (expected === current) {
+            setRegradeError("Điểm không đổi")
+            return
+        }
         setRegradeError(null)
-        setRegradeAwaiting({ questionId, playerId, baseline })
+        setRegradeAwaiting({ questionId, playerId, expected })
         void input.sendScore({ kind: "answer.regrade", questionId, playerId, delta }).catch((error) => {
             setRegradeAwaiting(null)
             setRegradeError(errorMessage(error))

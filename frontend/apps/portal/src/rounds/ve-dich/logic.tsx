@@ -54,6 +54,7 @@ function chungCtx(f: ConsoleFacts): VeDichChungCtx {
         consoleVeDich,
         target: f.target,
         setVerdict: f.setVerdict,
+        clearVerdict: f.clearVerdict,
         setSelectedPlayer: f.setSelectedPlayer,
         verdictOf: f.verdictOf,
         hetLuot: f.hetLuot,

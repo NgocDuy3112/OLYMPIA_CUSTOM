@@ -12,6 +12,7 @@ type VeDichPlayCtx = ScreenCore & {
     consoleVeDich: VeDichConsole | null
     target: string | null
     setVerdict: (correct: boolean) => void
+    clearVerdict: () => void
     setSelectedPlayer: (userId: string) => void
     verdictOf: (questionId: string, userId: string) => "CORRECT" | "INCORRECT" | null
     hetLuot: () => void

@@ -39,7 +39,7 @@ describe("useConsoleAdjust — the dialog waits for the frame", () => {
             throw new Error("Điểm vượt giới hạn")
         })
         const { result } = renderHook(() =>
-            useConsoleAdjust({ sendScore, projection: projection(10, 0) })
+            useConsoleAdjust({ sendScore, projection: projection(10, 4) })
         )
 
         act(() => result.current.openRegrade("u1"))
@@ -62,6 +62,43 @@ describe("useConsoleAdjust — the dialog waits for the frame", () => {
         expect(result.current.regradePending).toBe(true)
 
         rerender({ data: projection(10, 5) })
+
+        expect(result.current.regradePending).toBe(false)
+        expect(result.current.regradeFor).toBeNull()
+    })
+})
+
+describe("useConsoleAdjust — a regrade the backend clamp swallows", () => {
+    it("refuses the write instead of waiting for a value that never moves", () => {
+        const sendScore = vi.fn(stillPending)
+        const { result } = renderHook(() =>
+            useConsoleAdjust({ sendScore, projection: projection(10, 0) })
+        )
+
+        act(() => result.current.openRegrade("u1"))
+        act(() => result.current.submitRegrade("q1", -5))
+
+        // The backend clamps at zero, so this delta writes the same 0 back. Waiting
+        // for the frame would hold the dialog on "Đang lưu…" with no way out.
+        expect(sendScore).not.toHaveBeenCalled()
+        expect(result.current.regradeError).toBe("Điểm không đổi")
+        expect(result.current.regradePending).toBe(false)
+        expect(result.current.regradeFor).toBe("u1")
+    })
+
+    it("waits for the clamped value, not for the raw sum", () => {
+        const sendScore = vi.fn(stillPending)
+        const { result, rerender } = renderHook(
+            ({ data }) => useConsoleAdjust({ sendScore, projection: data }),
+            { initialProps: { data: projection(10, 3) } }
+        )
+
+        act(() => result.current.openRegrade("u1"))
+        act(() => result.current.submitRegrade("q1", -5))
+        expect(result.current.regradePending).toBe(true)
+
+        // 3 - 5 clamps at 0: the dialog closes on 0, not on -2.
+        rerender({ data: projection(10, 0) })
 
         expect(result.current.regradePending).toBe(false)
         expect(result.current.regradeFor).toBeNull()

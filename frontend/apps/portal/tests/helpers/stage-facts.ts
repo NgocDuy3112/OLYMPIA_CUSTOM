@@ -91,6 +91,7 @@ export function facts(
         commitHint: vi.fn(),
         commitKeyword: vi.fn(),
         setVerdict: vi.fn(),
+        clearVerdict: vi.fn(),
         send: vi.fn(),
         sendChain: vi.fn(),
         hetLuot: vi.fn(),

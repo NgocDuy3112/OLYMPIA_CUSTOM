@@ -18,6 +18,7 @@ export interface ConsoleJudging extends JudgingIds {
     target: string | null
     verdictOf: (questionId: string, userId: string) => "CORRECT" | "INCORRECT" | null
     setVerdict: (correct: boolean) => void
+    clearVerdict: () => void
     toggleSelect: (userId: string) => void
 }
 
@@ -78,13 +79,12 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         const gradeable = ticked.filter((id) => seats.includes(id))
         if (gradeable.length > 0) return gradeable
         // The rail may sit ticked on a seat with nothing to grade, or unticked: the
-        // press grades the first seat the engine is still owed a verdict for, so
-        // Đúng twice grades the answerer and then the buzzer — preferring the same
-        // seat again would leave the answerer ungraded and resolved as wrong.
-        const pending = seats.find((id) => verdictOf(questionId, id) === null)
-        if (pending !== undefined) return [pending]
+        // press grades the first seat of the turn while the engine is still owed a
+        // verdict for it. It grades that seat only — the other seat needs a tick, so a
+        // stray repeat press cannot pay the buzzer by accident.
         if (seats.length === 0) return []
-        return [seats[0]]
+        if (verdictOf(questionId, seats[0]) === null) return [seats[0]]
+        return []
     }
 
     const setVerdict = (correct: boolean) => {
@@ -101,6 +101,21 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         if (input.roundId !== "but-pha") return
         const verdicts = targets.map((playerId) => ({ playerId, correct }))
         input.send({ kind: "but-pha.finalize", questionId: qid, verdicts })
+    }
+
+    // Taking a press back has to drop the held verdict of the question on screen:
+    // the server verdict below it, if any, is the record and stays as it is.
+    const clearVerdict = () => {
+        const qid = ids.judgingId ?? ids.resolvingId
+        if (!qid) return
+        const prefix = `${qid}:`
+        setOverrides((o) => {
+            const next: Record<string, boolean> = {}
+            for (const [key, value] of Object.entries(o)) {
+                if (!key.startsWith(prefix)) next[key] = value
+            }
+            return next
+        })
     }
 
     const toggleSelect = (userId: string) =>
@@ -126,6 +141,7 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         target,
         verdictOf,
         setVerdict,
+        clearVerdict,
         toggleSelect,
     }
 }

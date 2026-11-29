@@ -23,6 +23,7 @@ export interface ConsoleFacts {
     commitHint: () => void
     commitKeyword: () => void
     setVerdict: (correct: boolean) => void
+    clearVerdict: () => void
     send: (action: LiveAction) => void
     sendChain: (actions: LiveAction[]) => void
     hetLuot: () => void

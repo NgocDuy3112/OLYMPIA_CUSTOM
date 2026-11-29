@@ -1,8 +1,10 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
+import { veDichVerdictSeatsOf } from "@/console/lib/judging"
 import type { LiveAction } from "@/lib/live-actions"
 import { COPY } from "@shared/deck/copy"
+import { TYPE, pt } from "@shared/deck/geometry"
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board"
 import { timerRemainingOf } from "@shared/lib/clock"
 import { capsOf, type VeDichRiengCtx } from "./stage"
@@ -85,6 +87,51 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     let endTurn: (() => void) | undefined = undefined
     if (!buzzerUngraded && caps.canResolve) endTurn = () => ctx.hetLuot()
 
+    // A press leaves no mark on the card, so the strip names the seats of the turn
+    // and the verdict the console holds for each one. Without it the operator cannot
+    // tell which seat a press landed on, or that a seat is still owed a verdict.
+    const seats = veDichVerdictSeatsOf(consoleVeDich)
+    const gradedCount = seats.filter((seat) => ctx.verdictOf(qid, seat) !== null).length
+    let undo: (() => void) | undefined = undefined
+    if (gradedCount > 0) undo = ctx.clearVerdict
+
+    let tally: ReactNode = null
+    if (openNow !== null) {
+        const chips = seats.map((seat) => {
+            const verdict = ctx.verdictOf(qid, seat)
+            const name = baseCards.find((card) => card.id === seat)?.name ?? seat
+            let mark = "·"
+            let label = "chưa chấm"
+            if (verdict === "CORRECT") {
+                mark = "✓"
+                label = "đúng"
+            }
+            if (verdict === "INCORRECT") {
+                mark = "✗"
+                label = "sai"
+            }
+            return (
+                <span key={seat} className="whitespace-nowrap font-sans">
+                    <span className="text-foreground">{name}</span> <span aria-label={label}>{mark}</span>
+                </span>
+            )
+        })
+        let note = `còn ${seats.length - gradedCount} chỗ`
+        if (seats.length === 0) note = "chưa có ai bấm chuông"
+        else if (gradedCount === seats.length) note = "sẵn sàng chốt"
+        tally = (
+            <div
+                role="status"
+                aria-live="polite"
+                className="flex min-w-0 flex-wrap items-center gap-[1cqw] text-muted-foreground"
+                style={{ fontSize: pt(TYPE.micro) }}
+            >
+                {chips}
+                <span>{note}</span>
+            </div>
+        )
+    }
+
     let railCards = baseCards
     if (armed && turnPlayerId !== null) {
         railCards = baseCards.filter((card) => card.id !== turnPlayerId)
@@ -123,12 +170,17 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                 },
                 ...verdictActions({ onVerdict: ctx.setVerdict }),
                 {
+                    label: "Bỏ chấm",
+                    onClick: undo,
+                },
+                {
                     label: "Chọn lại",
                     onClick: clearPicks,
                 },
                 { label: COPY.endTurn, onClick: endTurn },
                 backToLobbyAction(ctx.backToLobby),
             ]}
+            bar={tally}
             flash={flash}
         >
             <QuestionCard

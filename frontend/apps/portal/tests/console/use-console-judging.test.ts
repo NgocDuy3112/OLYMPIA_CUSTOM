@@ -72,27 +72,34 @@ describe("useConsoleJudging — the tick set follows the open ve-dich question",
 })
 
 describe("useConsoleJudging — a turn that scores two seats grades both", () => {
-    it("takes the seats in the order the turn scores them, one press each", () => {
+    it("takes the first seat still owed a verdict, and only that one", () => {
         const { result } = renderJudging(["q1"], ["u1", "u2"])
 
         act(() => result.current.setVerdict(true))
         expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
         expect(result.current.verdictOf("q1", "u2")).toBeNull()
-
-        act(() => result.current.setVerdict(false))
-        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
-        expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
     })
 
-    it("re-grades an already graded seat once the turn is fully graded", () => {
+    it("a repeat press with nothing ticked pays no second seat", () => {
         const { result } = renderJudging(["q1"], ["u1", "u2"])
 
         act(() => result.current.setVerdict(true))
         act(() => result.current.setVerdict(true))
         act(() => result.current.setVerdict(false))
 
-        expect(result.current.verdictOf("q1", "u1")).toBe("INCORRECT")
-        expect(result.current.verdictOf("q1", "u2")).toBe("CORRECT")
+        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
+        expect(result.current.verdictOf("q1", "u2")).toBeNull()
+    })
+
+    it("a tick grades the second seat", () => {
+        const { result } = renderJudging(["q1"], ["u1", "u2"])
+
+        act(() => result.current.setVerdict(true))
+        act(() => result.current.toggleSelect("u2"))
+        act(() => result.current.setVerdict(false))
+
+        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
+        expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
     })
 
     it("does nothing when the turn has no seat the engine scores", () => {
@@ -112,5 +119,29 @@ describe("useConsoleJudging — a turn that scores two seats grades both", () =>
 
         expect(result.current.verdictOf("q1", "u1")).toBeNull()
         expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
+    })
+})
+
+describe("useConsoleJudging — a press can be taken back", () => {
+    it("drops the held verdict of the question on screen", () => {
+        const { result } = renderJudging(["q1"], ["u1", "u2"])
+
+        act(() => result.current.setVerdict(true))
+        act(() => result.current.clearVerdict())
+
+        expect(result.current.verdictOf("q1", "u1")).toBeNull()
+        expect(result.current.overrides).toEqual({})
+    })
+
+    it("leaves the verdicts of another question alone", () => {
+        const { result, rerender } = renderJudging(["q1"], ["u1"])
+
+        act(() => result.current.setVerdict(true))
+        rerender({ ids: ["q2"] })
+        act(() => result.current.setVerdict(false))
+        act(() => result.current.clearVerdict())
+
+        expect(result.current.verdictOf("q2", "u1")).toBeNull()
+        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
     })
 })
