@@ -259,6 +259,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     const baseCards = railCardsOf({
         table,
         rows,
+        answerRows: v?.projection.answers ?? [],
         roundId,
         railVariant,
         railQ,

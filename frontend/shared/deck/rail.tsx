@@ -2,6 +2,7 @@ import { useSelfCam } from "@shared/lib/rtc"
 import { SelfCamControls } from "./cam-controls"
 import { PlayerCard, type RailCardData } from "./rail-card-view"
 import { railCardState } from "./rail-card"
+import type { SeatVerdicts } from "./score-flash"
 import type { TurnIconKind } from "./turn-icon"
 import type { PlayerView } from "./types"
 
@@ -32,6 +33,16 @@ export function Rail({ view, myId, currentQid }: {
     currentQid?: string | null
 }) {
     const selfCam = useSelfCam()
+
+    // The deck grants a verdict per seat through publicVerdicts: a question the seat
+    // was graded on appears there, and that is what the card marks.
+    const verdictsOf = (userId: string): SeatVerdicts => {
+        const map: SeatVerdicts = {}
+        for (const row of view.publicVerdicts ?? []) {
+            if (row.userId === userId) map[row.questionId] = row.verdict
+        }
+        return map
+    }
 
     const cardFor = (row: PlayerView["table"][number]): RailCardData => {
         const mine = myId !== null && row.id === myId
@@ -77,6 +88,7 @@ export function Rail({ view, myId, currentQid }: {
             id: row.id,
             name: row.displayName,
             points: row.points,
+            verdicts: verdictsOf(row.id),
             state: railCardState({
                 buzzing: buzzed,
                 picked: isSelected,

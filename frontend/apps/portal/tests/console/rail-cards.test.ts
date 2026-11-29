@@ -24,6 +24,7 @@ function input(over: Partial<RailCardsInput> = {}): RailCardsInput {
     return {
         table: TABLE,
         rows: [],
+        answerRows: [],
         roundId: "khoi-dong",
         railVariant: "compact",
         railQ: null,
@@ -301,5 +302,39 @@ describe("railCardsOf — peer controls per player", () => {
         const an = cards.find((c) => c.id === "u1")
         expect(an?.micOn).toBe(false)
         expect(typeof an?.onToggleAudio).toBe("function")
+    })
+})
+
+describe("railCardsOf — the verdicts the card marks", () => {
+    const verdictsOf = (cards: ReturnType<typeof railCardsOf>, id: string) =>
+        cards.find((c) => c.id === id)?.verdicts
+
+    it("gives each seat the graded questions of the round, keyed by question", () => {
+        const cards = railCardsOf(input({
+            roundId: "ve-dich",
+            // The rail shows one question; the card needs the whole round or the
+            // verdict of the question just resolved would never reach it.
+            rows: [],
+            answerRows: [
+                row({ questionId: "q1", userId: "u1", verdict: "CORRECT" }),
+                row({ questionId: "q2", userId: "u1", verdict: "INCORRECT" }),
+                row({ questionId: "q1", userId: "u2", verdict: null }),
+            ],
+        }))
+
+        expect(verdictsOf(cards, "u1")).toEqual({ q1: "CORRECT", q2: "INCORRECT" })
+    })
+
+    it("carries no entry for a question nobody graded", () => {
+        const cards = railCardsOf(input({
+            roundId: "ve-dich",
+            answerRows: [
+                row({ questionId: "q1", userId: "u1", verdict: null }),
+                row({ questionId: "q2", userId: "u2", verdict: "CORRECT" }),
+            ],
+        }))
+
+        expect(verdictsOf(cards, "u1")).toEqual({})
+        expect(verdictsOf(cards, "u2")).toEqual({ q2: "CORRECT" })
     })
 })

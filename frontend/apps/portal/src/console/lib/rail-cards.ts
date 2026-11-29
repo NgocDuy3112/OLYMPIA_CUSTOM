@@ -11,10 +11,15 @@ import type {
 } from "@/lib/live"
 import { formatDurationMs } from "@shared/lib/clock"
 import type { RtcPeerControlsMap } from "@shared/lib/rtc"
+import type { SeatVerdicts } from "@shared/deck/score-flash"
 
 export interface RailCardsInput {
     table: Projection["table"]
+    /** The answer rows of the question the rail shows. */
     rows: QuestionAnswerRow[]
+    /** Every answer row of the round. A resolve writes its verdict here, and the card
+     *  marks a question the moment its verdict appears in this list. */
+    answerRows: QuestionAnswerRow[]
     roundId: string
     railVariant: "compact" | "answers"
     railQ: string | null
@@ -38,6 +43,16 @@ function applyBuzz(card: CardData, input: RailCardsInput): void {
     card.answer = "Đã bấm chuông"
     const ms = input.veDich.buzzerMs
     if (ms !== null && ms !== undefined) card.value = formatDurationMs(ms)
+}
+
+function verdictsOf(userId: string, input: RailCardsInput): SeatVerdicts {
+    const map: SeatVerdicts = {}
+    for (const row of input.answerRows) {
+        if (row.userId !== userId) continue
+        if (row.verdict === null || row.verdict === undefined) continue
+        map[row.questionId] = row.verdict
+    }
+    return map
 }
 
 function ringOf(id: string, input: RailCardsInput): CardData["ring"] {
@@ -120,6 +135,7 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
             id: seat.id,
             name: seat.displayName,
             points: seat.points,
+            verdicts: verdictsOf(seat.id, input),
             ring: ringOf(seat.id, input),
             video: input.videoOf(seat.id),
         }

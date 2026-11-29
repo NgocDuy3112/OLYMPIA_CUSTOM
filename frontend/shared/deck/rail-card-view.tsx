@@ -5,7 +5,7 @@ import { PlayerCamControls } from "./player-cam-controls"
 import { RailAnswerLine } from "./rail-answer"
 import { railCardClass, railScoreClass, railSelfRingClass, type RailCardState } from "./rail-card"
 import { TurnIcon, type TurnIconKind } from "./turn-icon"
-import { useScoreFlash } from "./score-flash"
+import { useVerdictFlash, type SeatVerdicts } from "./score-flash"
 import { VerdictFlashLayer } from "./verdict-flash"
 
 export interface RailCardData {
@@ -20,6 +20,9 @@ export interface RailCardData {
     buzzMs?: number | null
     value?: string
     badge?: { text: string; tone: "primary" | "amber" | "emerald" }
+    /** The verdicts this view holds for the seat. The card marks a question when a
+     *  verdict appears here, and at no other time. */
+    verdicts?: SeatVerdicts
     icon?: TurnIconKind
     video?: RemoteVideoTrack | null
     selfVideo?: LocalVideoTrack | null
@@ -39,6 +42,8 @@ interface PlayerCardProps {
     selectHint?: boolean
     title?: string
 }
+
+const NO_VERDICTS: SeatVerdicts = {}
 
 const PILL_TONE: Record<NonNullable<RailCardData["badge"]>["tone"], string> = {
     primary: "bg-primary text-primary-foreground",
@@ -66,8 +71,13 @@ function VideoLayer({ track }: { track: RemoteVideoTrack | LocalVideoTrack }) {
     return <span ref={holder} className="absolute inset-0 overflow-hidden rounded-lg" aria-hidden />
 }
 
-function ScoreVerdict({ points, scoreSize, onFlash }: { points: number; scoreSize: number; onFlash: (flashing: boolean) => void }) {
-    const flash = useScoreFlash(points)
+function ScoreVerdict({ points, verdicts, scoreSize, onFlash }: {
+    points: number
+    verdicts: SeatVerdicts
+    scoreSize: number
+    onFlash: (flashing: boolean) => void
+}) {
+    const flash = useVerdictFlash(points, verdicts)
     const flashing = flash !== null
     useEffect(() => {
         onFlash(flashing)
@@ -231,7 +241,7 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
                         <Score card={card} state={state} onScoreClick={onScoreClick} />
                         {statusNode}
                     </div>
-                    <ScoreVerdict points={card.points} scoreSize={TYPE.score} onFlash={onFlash} />
+                    <ScoreVerdict points={card.points} verdicts={card.verdicts ?? NO_VERDICTS} scoreSize={TYPE.score} onFlash={onFlash} />
                 </div>
             </div>
         </Tag>

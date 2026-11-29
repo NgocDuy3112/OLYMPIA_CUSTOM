@@ -1,11 +1,15 @@
 import type { RemoteVideoTrack } from "livekit-client"
 import { PlayerCard, type RailCardData } from "@shared/deck/rail-card-view"
 import { railCardState } from "@shared/deck/rail-card"
+import type { SeatVerdicts } from "@shared/deck/score-flash"
 
 export interface CardData {
     id: string
     name: string
     points: number
+    /** The verdicts the console holds for the seat, keyed by question id. The card
+     *  marks a question when a verdict appears here, and at no other time. */
+    verdicts?: SeatVerdicts
     answer?: string
     answeredMs?: number | null
     value?: string
@@ -29,6 +33,7 @@ function toCard(c: CardData): RailCardData {
         id: c.id,
         name: c.name,
         points: c.points,
+        verdicts: c.verdicts,
         state: railCardState({
             locked: c.dimmed === true,
             buzzing: c.buzzing === true,

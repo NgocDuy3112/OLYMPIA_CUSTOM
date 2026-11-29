@@ -45,6 +45,7 @@ function RiengHarness({
     const baseCards = railCardsOf({
         table: projection.table ?? [],
         rows: judging.rows,
+        answerRows: [],
         roundId: "ve-dich",
         railVariant,
         railQ: judging.judgingId ?? judging.resolvingId,
