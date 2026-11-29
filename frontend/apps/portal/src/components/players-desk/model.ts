@@ -129,7 +129,7 @@ export function usePlayersDesk() {
     if (update.isError && dialog?.kind !== "edit") deskError = update.error.message
 
     let saveLabel = "Lưu"
-    if (update.isPending) saveLabel = "Saving…"
+    if (update.isPending) saveLabel = "Đang lưu…"
     let enrollLabel = "Ghi danh"
     if (enroll.isPending) enrollLabel = "Đang ghi danh…"
     let leaveLabel = "Bỏ"

@@ -64,14 +64,12 @@ export function MatchesTab({
 
     const data = matches.data
     const names = new Map((enrolled.data?.items ?? []).map((row) => [row.userId, row.displayName]))
-    const nameOf = (userId: string) => names.get(userId) ?? `Unknown (${short(userId)})`
+    const nameOf = (userId: string) => names.get(userId) ?? `Không rõ (${short(userId)})`
     const codeOf = (matchId: string) =>
         (codes.data?.items ?? []).find((item) => item.matchId === matchId)
 
-    let plural = "es"
-    if (data.items.length === 1) plural = ""
-    let matchSummary = `${data.items.length} match${plural}`
-    if (data.items.length === 0) matchSummary = "No matches yet. Create the first one."
+    let matchSummary = `${data.items.length} trận`
+    if (data.items.length === 0) matchSummary = "Chưa có trận nào. Tạo trận đầu tiên."
     let deleteError: string | null = null
     if (remove.isError) deleteError = remove.error.message
 
@@ -79,9 +77,9 @@ export function MatchesTab({
         <Table className="min-w-[44rem]">
             <TableHeader>
                 <TableRow>
-                    <TableHead className="pl-6">Match</TableHead>
-                    <TableHead>Players</TableHead>
-                    <TableHead className="w-40 pr-6 text-right">Status</TableHead>
+                    <TableHead className="pl-6">Trận</TableHead>
+                    <TableHead>Thí sinh</TableHead>
+                    <TableHead className="w-40 pr-6 text-right">Trạng thái</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -105,7 +103,7 @@ export function MatchesTab({
                     }
                     let rotateLabel = "Tạo mã"
                     if (code) rotateLabel = "Xoay"
-                    if (rotating) rotateLabel = "…"
+                    if (rotating) rotateLabel = "Đang xoay…"
                     let statusSlot: ReactNode = (
                         <div className="flex flex-col items-end gap-1">
                             <Button
@@ -114,7 +112,7 @@ export function MatchesTab({
                                 onClick={() => openStage(match)}
                                 disabled={transition.isPending}
                             >
-                                Control
+                                Điều khiển
                             </Button>
                             {codes.data && (
                                 <div className="flex items-center justify-end gap-1">
@@ -141,10 +139,10 @@ export function MatchesTab({
                         </div>
                     )
                     if (match.status === "FINISHED") {
-                        statusSlot = <Badge variant="secondary">FINISHED</Badge>
+                        statusSlot = <Badge variant="secondary">Đã kết thúc</Badge>
                     }
-                    let deleteTitle = "Only an UPCOMING match can be deleted"
-                    if (match.status === "UPCOMING") deleteTitle = "Delete match"
+                    let deleteTitle = "Chỉ xoá được trận chưa bắt đầu"
+                    if (match.status === "UPCOMING") deleteTitle = "Xoá trận"
                     return (
                         <TableRow key={match.id}>
                             <TableCell className="pl-6">
@@ -198,7 +196,7 @@ export function MatchesTab({
                                         <Button
                                             size="icon-sm"
                                             variant="ghost"
-                                            aria-label={`Delete match ${match.label}`}
+                                            aria-label={`Xoá trận ${match.label}`}
                                             title={deleteTitle}
                                             disabled={match.status !== "UPCOMING" || remove.isPending}
                                             onClick={() => setDeleting(match)}
@@ -217,7 +215,7 @@ export function MatchesTab({
     if (data.items.length === 0) {
         matchesSlot = (
             <p className="px-6 pb-6 text-sm text-muted-foreground">
-                A match seats {seatsPhrase(allowedSeats)} players.
+                Mỗi trận có {seatsPhrase(allowedSeats)} thí sinh.
             </p>
         )
     }
@@ -226,13 +224,13 @@ export function MatchesTab({
         <div className="flex flex-col gap-4">
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Matches</CardTitle>
+                    <CardTitle className="text-base">Trận đấu</CardTitle>
                     <CardDescription>
                         {matchSummary}
                     </CardDescription>
                     <CardAction>
                         <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-                            New match
+                            Trận mới
                         </Button>
                     </CardAction>
                 </CardHeader>
@@ -262,9 +260,9 @@ export function MatchesTab({
 
             {deleting && (
                 <ConfirmDeleteDialog
-                    title="Delete this match?"
+                    title="Xoá trận này?"
                     subject={deleting.label}
-                    description="The match disappears from the tournament. Only UPCOMING matches can be deleted."
+                    description="Trận biến mất khỏi giải. Chỉ xoá được trận chưa bắt đầu."
                     error={deleteError}
                     pending={remove.isPending}
                     onCancel={() => setDeleting(null)}

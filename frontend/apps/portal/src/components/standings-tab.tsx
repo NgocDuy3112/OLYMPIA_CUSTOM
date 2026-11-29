@@ -20,17 +20,17 @@ export function StandingsTab({ tournamentId }: { tournamentId: string }) {
 
     const rows = standings.data.rows
 
-    let recomputeLabel = "Recompute"
-    if (recompute.isPending) recomputeLabel = "Recomputing…"
+    let recomputeLabel = "Tính lại"
+    if (recompute.isPending) recomputeLabel = "Đang tính lại…"
 
     let standingsSlot: ReactNode = (
         <Table className="min-w-[38rem]">
             <TableHeader>
                 <TableRow>
-                    <TableHead className="w-16 pl-6">Place</TableHead>
-                    <TableHead>Player</TableHead>
-                    <TableHead>Got to</TableHead>
-                    <TableHead className="w-24 pr-6 text-right">Matches</TableHead>
+                    <TableHead className="w-16 pl-6">Hạng</TableHead>
+                    <TableHead>Thí sinh</TableHead>
+                    <TableHead>Đã tới</TableHead>
+                    <TableHead className="w-24 pr-6 text-right">Số trận</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -38,7 +38,7 @@ export function StandingsTab({ tournamentId }: { tournamentId: string }) {
                     let stageText = "—"
                     if (row.stageTitle) {
                         stageText = `${row.stageTitle}`
-                        if (row.slot !== null) stageText = `${row.stageTitle} · match ${row.slot}`
+                        if (row.slot !== null) stageText = `${row.stageTitle} · trận ${row.slot}`
                     }
                     return (
                         <TableRow key={row.userId}>
@@ -59,7 +59,7 @@ export function StandingsTab({ tournamentId }: { tournamentId: string }) {
     if (rows.length === 0) {
         standingsSlot = (
             <p className="px-6 pb-6 text-sm text-muted-foreground">
-                No players are enrolled in this tournament yet.
+                Chưa có thí sinh nào trong giải này.
             </p>
         )
     }
@@ -67,10 +67,10 @@ export function StandingsTab({ tournamentId }: { tournamentId: string }) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-base">Standings</CardTitle>
+                <CardTitle className="text-base">Bảng xếp hạng</CardTitle>
                 <CardDescription>
-                    The tournament's places, by how far each player got. The points are what the
-                    place is worth; the match points belong to the match.
+                    Thứ hạng của giải, theo độ xa mà mỗi thí sinh tới được. Điểm ghi bên cạnh là
+                    điểm của thứ hạng đó — điểm trận đấu thuộc về trận.
                 </CardDescription>
                 <CardAction>
                     <Button

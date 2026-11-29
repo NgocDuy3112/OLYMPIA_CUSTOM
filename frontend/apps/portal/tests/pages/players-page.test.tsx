@@ -49,7 +49,7 @@ describe("the Thí sinh page", () => {
 
         expect(await screen.findByText("Dị Ngọc")).toBeInTheDocument()
         expect(screen.getByRole("heading", { name: "Thí sinh" })).toBeInTheDocument()
-        expect(screen.getByText("AOC Test 2 · current")).toBeInTheDocument()
+        expect(screen.getByText("AOC Test 2 · hiện tại")).toBeInTheDocument()
         expect(screen.queryByLabelText("Chọn giải")).toBeNull()
     })
 

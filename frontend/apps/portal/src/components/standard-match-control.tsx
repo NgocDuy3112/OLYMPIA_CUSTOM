@@ -46,7 +46,7 @@ export function StandardMatchControl({
 
     const when = match.scheduledAt === null
         ? "chưa xếp giờ"
-        : new Date(match.scheduledAt).toLocaleString("en-GB", {
+        : new Date(match.scheduledAt).toLocaleString("vi-VN", {
             day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
         })
 
@@ -70,7 +70,7 @@ export function StandardMatchControl({
                             onChange={(event) =>
                                 setScores((state) => ({ ...state, [player.id]: event.target.value }))
                             }
-                            aria-label={`Score for ${names.get(player.id) ?? player.id}`}
+                            aria-label={`Điểm của ${names.get(player.id) ?? player.id}`}
                         />
                     </label>
                 ))}
@@ -97,7 +97,7 @@ export function StandardMatchControl({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
                 <span>{match.stageId}</span>
                 <span aria-hidden="true">·</span>
-                <span>Slot {match.slot ?? "—"}</span>
+                <span>Ghế {match.slot ?? "—"}</span>
                 <span aria-hidden="true">·</span>
                 <span>{when}</span>
             </div>
@@ -135,7 +135,7 @@ export function StandardMatchControl({
 
             {match.status === "LIVE" && (
                 <p className="mt-4 text-sm text-muted-foreground">
-                    <Badge variant="destructive" className="mr-2">LIVE</Badge>
+                    <Badge variant="destructive" className="mr-2">Trực tiếp</Badge>
                     Phần chơi chạy qua socket live — nhập điểm bên dưới khi trận xong.
                 </p>
             )}
@@ -169,7 +169,7 @@ function AssembledChip({ label, count }: { label: string; count: number }) {
 }
 
 export function StatusBadge({ status }: { status: MatchSummary["status"] }) {
-    if (status === "LIVE") return <Badge variant="destructive">LIVE</Badge>
+    if (status === "LIVE") return <Badge variant="destructive">Trực tiếp</Badge>
     if (status === "FINISHED") return <Badge variant="secondary">Đã kết thúc</Badge>
     return <Badge variant="outline">Sắp diễn ra</Badge>
 }

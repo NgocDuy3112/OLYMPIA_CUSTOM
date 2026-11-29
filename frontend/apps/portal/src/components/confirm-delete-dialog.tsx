@@ -38,10 +38,10 @@ export function ConfirmDeleteDialog({
                 </div>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <DialogFooter>
-                    <Button variant="outline" aria-label="Cancel" title="Cancel" onClick={onCancel} disabled={pending}>
+                    <Button variant="outline" aria-label="Huỷ" title="Huỷ" onClick={onCancel} disabled={pending}>
                         <X className="size-4" aria-hidden />
                     </Button>
-                    <Button variant="destructive" aria-label="Delete" title="Delete" onClick={onConfirm} disabled={pending}>
+                    <Button variant="destructive" aria-label="Xoá" title="Xoá" onClick={onConfirm} disabled={pending}>
                         <Trash2 className="size-4" aria-hidden />
                     </Button>
                 </DialogFooter>

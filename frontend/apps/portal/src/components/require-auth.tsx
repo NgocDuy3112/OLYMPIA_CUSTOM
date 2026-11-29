@@ -4,8 +4,8 @@ import { isUnauthorized, useMe } from "@/lib/session"
 
 function CheckingSession() {
     return (
-        <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
-            Checking session…
+        <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground" role="status">
+            Đang kiểm tra phiên đăng nhập…
         </div>
     )
 }

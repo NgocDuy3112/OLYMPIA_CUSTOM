@@ -21,8 +21,8 @@ export function BulkActionBar({ model }: { model: QuestionsPageModel }) {
                     className="ml-auto"
                     size="sm"
                     variant="outline"
-                    aria-label="Đăng"
-                    title="Đăng"
+                    aria-label="Đăng các câu đã chọn"
+                    title="Đăng các câu đã chọn"
                     disabled={model.bulkBusy || !model.isAdmin}
                     onClick={() => model.bulkStatus("PUBLISHED")}
                 >

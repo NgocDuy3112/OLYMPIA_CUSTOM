@@ -52,8 +52,6 @@ export function KeywordSetCard({
     )
     const shown = hintRows.slice(0, HINT_MAX)
     const overLimit = hintRows.length > HINT_MAX
-    let hintVerb = "are"
-    if (hintRows.length - HINT_MAX === 1) hintVerb = "is"
     const published = hintRows.filter((hint) => hint.status === "PUBLISHED").length
 
     return (
@@ -65,10 +63,10 @@ export function KeywordSetCard({
                 <button
                     type="button"
                     onClick={() => onPreview(row)}
-                    title="Preview this question"
+                    title="Xem trước câu hỏi này"
                     className="min-w-0 rounded-sm break-all text-left text-base font-semibold outline-none hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                    {payload.code || "(no keyword set)"}
+                    {payload.code || "(chưa có bộ từ khoá)"}
                 </button>
             </div>
 
@@ -86,13 +84,13 @@ export function KeywordSetCard({
 
             <div className="grid gap-3 p-5">
                 <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Hints</span>
+                    <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Gợi ý</span>
                     <span className="text-sm font-semibold">
                         {hintRows.length}
                         <span className="font-normal text-muted-foreground"> / {HINT_MAX}</span>
                         {published !== hintRows.length && (
                             <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                                {published} published
+                                {published} đã đăng
                             </span>
                         )}
                     </span>
@@ -111,7 +109,6 @@ export function KeywordSetCard({
                     <ol className="grid gap-1.5">
                         {shown.map((hint, index) => {
                             const answer = answerSummary(hint)
-                            const limitText = "no limit"
                             let hintAnswerCls = "text-muted-foreground"
                             if (answer) {
                                 if (answer.includes("⚠")) hintAnswerCls = "text-destructive"
@@ -123,9 +120,6 @@ export function KeywordSetCard({
                                         <span className="w-5 shrink-0 text-muted-foreground">{index + 1}.</span>
                                         <PreviewText row={hint} onPreview={onPreview} className="min-w-40 flex-1 truncate font-medium" />
                                         <StatusBadge status={hint.status} />
-                                        <span className="w-16 shrink-0 text-right text-xs text-muted-foreground">
-                                            {limitText}
-                                        </span>
                                         <RowActions
                                             row={hint}
                                             isAdmin={isAdmin}
@@ -158,8 +152,8 @@ export function KeywordSetCard({
 
                 {overLimit && (
                     <p className="text-xs text-destructive">
-                        ⚠ {hintRows.length} hints — the maximum is {HINT_MAX}; the {hintRows.length - HINT_MAX}{" "}
-                        beyond it {hintVerb} not shown. Convert or archive the extras.
+                        ⚠ Bộ này có {hintRows.length} gợi ý — tối đa là {HINT_MAX}.{" "}
+                        {hintRows.length - HINT_MAX} gợi ý thừa đang bị ẩn. Chuyển hoặc lưu trữ bớt.
                     </p>
                 )}
 
@@ -168,8 +162,8 @@ export function KeywordSetCard({
                     <Button
                         variant="outline"
                         size="sm"
-                        aria-label="Add hint"
-                        title="Add hint"
+                        aria-label="Thêm gợi ý"
+                        title="Thêm gợi ý"
                         disabled={hints.isPending || hintRows.length >= HINT_MAX}
                         onClick={() => onAddHint(row.id)}
                     >

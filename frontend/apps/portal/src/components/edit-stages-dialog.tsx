@@ -92,7 +92,7 @@ export function EditStagesDialog({
             stage.id.trim() && draft.findIndex((other) => other.id.trim() === stage.id.trim()) !== index
     )
     let saveLabel = "Lưu các vòng"
-    if (update.isPending) saveLabel = "Saving…"
+    if (update.isPending) saveLabel = "Đang lưu…"
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>

@@ -43,7 +43,7 @@ describe("ConfirmDeleteDialog — dismissal while the DELETE is in flight", () =
     it("names both icon-only actions for assistive tech", async () => {
         draw(true)
 
-        expect(await screen.findByRole("button", { name: "Cancel" })).toBeInTheDocument()
-        expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument()
+        expect(await screen.findByRole("button", { name: "Huỷ" })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Xoá" })).toBeInTheDocument()
     })
 })

@@ -78,7 +78,7 @@ describe("GroupsTab — the derived tables", () => {
         stubFetch({ [GROUPS_URL]: { body: tables({ a: [], b: [], unassigned: [], aPoints: 0 }) } })
         render()
 
-        expect(await screen.findByText(/enroll them on the Thí sinh page/)).toBeInTheDocument()
+        expect(await screen.findByText(/ghi danh ở trang Thí sinh/)).toBeInTheDocument()
         expect(screen.getAllByText("Tổng điểm nhóm")).toHaveLength(2)
     })
 
@@ -86,7 +86,7 @@ describe("GroupsTab — the derived tables", () => {
         stubFetch({ [GROUPS_URL]: { body: tables({ unassigned: [] }) } })
         render()
 
-        expect(await screen.findByText(/Every enrolled contestant has a group \(2\)/)).toBeInTheDocument()
+        expect(await screen.findByText(/Mọi thí sinh đã ghi danh đều có nhóm \(2\)/)).toBeInTheDocument()
     })
 
     it("reports a refusal instead of pretending the tables changed", async () => {

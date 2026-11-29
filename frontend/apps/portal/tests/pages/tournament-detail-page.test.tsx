@@ -74,7 +74,7 @@ describe("deleting a tournament", () => {
         const dialog = await screen.findByRole("dialog")
         expect(within(dialog).getByText("2026 Tournament")).toBeInTheDocument()
 
-        await user.click(within(dialog).getByRole("button", { name: "Delete" }))
+        await user.click(within(dialog).getByRole("button", { name: "Xoá" }))
 
         const call = fetchMock?.mock.calls.find(
             ([url, init]) => url === `/portal/tournaments/${TOURNAMENT}` && init?.method === "DELETE"

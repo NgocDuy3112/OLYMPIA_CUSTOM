@@ -3,30 +3,30 @@ import type { BankQuestion, GroupDef, Status, TabDef, TabId } from "./types"
 
 export const PAGE_SIZE = 30
 export const HINT_MAX = 8
-export const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
+export const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" })
 
 export const STATUS_LABEL: Record<Status, string> = {
-    DRAFT: "Draft",
-    PUBLISHED: "Published",
-    ARCHIVED: "Archived",
+    DRAFT: "Bản nháp",
+    PUBLISHED: "Đã đăng",
+    ARCHIVED: "Đã lưu trữ",
 }
 
 export const TRANSITIONS: Record<Status, Array<{ to: Status; label: string; adminOnly?: boolean }>> = {
     DRAFT: [
-        { to: "PUBLISHED", label: "Publish", adminOnly: true },
-        { to: "ARCHIVED", label: "Archive" },
+        { to: "PUBLISHED", label: "Đăng", adminOnly: true },
+        { to: "ARCHIVED", label: "Lưu trữ" },
     ],
     PUBLISHED: [
-        { to: "DRAFT", label: "Unpublish" },
-        { to: "ARCHIVED", label: "Archive" },
+        { to: "DRAFT", label: "Gỡ đăng" },
+        { to: "ARCHIVED", label: "Lưu trữ" },
     ],
     ARCHIVED: [],
 }
 
 export const TRANSITION_ICON: Record<string, typeof Pencil> = {
-    Publish: Globe,
-    Unpublish: EyeOff,
-    Archive: Archive,
+    "Đăng": Globe,
+    "Gỡ đăng": EyeOff,
+    "Lưu trữ": Archive,
 }
 
 export const TABS: TabDef[] = [
@@ -114,7 +114,7 @@ export function answerSummary(row: BankQuestion): string | null {
             .map((id) => text.get(id))
             .filter((value): value is string => Boolean(value))
         if (correct.length > 0) return `→ ${correct.join(" · ")}`
-        return "→ No correct option ticked"
+        return "Chưa chọn ô đúng nào"
     }
     if (payload.code) return `→ ${payload.code}`
     return null

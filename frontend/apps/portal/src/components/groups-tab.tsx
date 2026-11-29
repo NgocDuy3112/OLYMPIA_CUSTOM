@@ -26,11 +26,9 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
     const busy = assign.isPending
     const place = (userId: string, group: "A" | "B" | null) => assign.mutate({ userId, group })
     const enrolled = drawn + unassigned.length
-    let plural = "s"
-    if (unassigned.length === 1) plural = ""
-    let notDrawnHint = `${unassigned.length} enrolled contestant${plural} waiting for the draw.`
-    if (unassigned.length === 0) notDrawnHint = `Every enrolled contestant has a group (${enrolled}).`
-    if (enrolled === 0) notDrawnHint = "No contestants yet — enroll them on the Thí sinh page, then draw them here."
+    let notDrawnHint = `${unassigned.length} thí sinh đã ghi danh đang chờ bốc thăm.`
+    if (unassigned.length === 0) notDrawnHint = `Mọi thí sinh đã ghi danh đều có nhóm (${enrolled}).`
+    if (enrolled === 0) notDrawnHint = "Chưa có thí sinh — ghi danh ở trang Thí sinh rồi bốc thăm ở đây."
 
     return (
         <div className="flex flex-col gap-4">
@@ -56,7 +54,7 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-10">#</TableHead>
-                                        <TableHead>Contestant</TableHead>
+                                        <TableHead>Thí sinh</TableHead>
                                         <TableHead className="text-right">Điểm nhóm</TableHead>
                                         <TableHead className="w-32 whitespace-normal text-right">
                                             Thành tích TB
@@ -95,7 +93,7 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Not drawn</CardTitle>
+                    <CardTitle className="text-base">Chưa bốc thăm</CardTitle>
                     <CardDescription>
                         {notDrawnHint}
                     </CardDescription>
@@ -132,8 +130,6 @@ function GroupMemberRow({ row, seat, group, disabled, onMove }: {
     disabled: boolean
     onMove: () => void
 }) {
-    let matchSuffix = "es"
-    if (row.matchesPlayed === 1) matchSuffix = ""
     let averageText = "—"
     if (row.averages.all !== null) averageText = row.averages.all.toFixed(1)
     return (
@@ -142,7 +138,7 @@ function GroupMemberRow({ row, seat, group, disabled, onMove }: {
             <TableCell>
                 {row.displayName}
                 <span className="ml-2 text-xs text-muted-foreground tabular-nums">
-                    {row.matchesPlayed} match{matchSuffix}
+                    {row.matchesPlayed} trận
                 </span>
             </TableCell>
             <TableCell className="text-right tabular-nums">{row.bankedPoints}</TableCell>

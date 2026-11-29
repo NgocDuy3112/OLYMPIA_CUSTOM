@@ -22,7 +22,7 @@ export function PlayersDesk() {
                 <CardDescription>{desk.hint}</CardDescription>
                 <CardAction>
                     <span className="text-xs text-muted-foreground">
-                        Ghi danh từng người vào giải ở cột Actions
+                        Ghi danh từng người vào giải ở cột Thao tác
                     </span>
                 </CardAction>
             </CardHeader>

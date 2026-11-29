@@ -48,7 +48,7 @@ export function EditPlayerDialog({
                                 value={editName}
                                 onChange={(event) => onNameChange(event.target.value)}
                                 maxLength={100}
-                                aria-label="Edit player name"
+                                aria-label="Tên thí sinh"
                                 autoFocus
                             />
                         </Field>
@@ -61,7 +61,7 @@ export function EditPlayerDialog({
                                 onChange={(event) => onEmailChange(event.target.value)}
                                 type="email"
                                 maxLength={255}
-                                aria-label="Edit player email"
+                                aria-label="Email thí sinh"
                                 placeholder="bỏ trống = không có địa chỉ"
                             />
                         </Field>

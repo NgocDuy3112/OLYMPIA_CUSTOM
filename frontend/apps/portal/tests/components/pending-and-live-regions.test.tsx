@@ -18,13 +18,13 @@ describe("NewTournamentDialog — one submit per click", () => {
 
         renderWithProviders(<NewTournamentDialog open onOpenChange={() => {}} />)
 
-        await user.type(screen.getByLabelText("Name"), "Giải 2026")
-        const create = screen.getByRole("button", { name: "Create tournament" })
+        await user.type(screen.getByLabelText("Tên giải"), "Giải 2026")
+        const create = screen.getByRole("button", { name: "Tạo giải đấu" })
         await user.click(create)
 
-        const pending = await screen.findByRole("button", { name: "Creating…" })
+        const pending = await screen.findByRole("button", { name: "Đang tạo…" })
         expect(pending).toBeDisabled()
-        expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
+        expect(screen.getByRole("button", { name: "Huỷ" })).toBeDisabled()
 
         await user.click(pending)
         expect(fetchMock).toHaveBeenCalledTimes(1)

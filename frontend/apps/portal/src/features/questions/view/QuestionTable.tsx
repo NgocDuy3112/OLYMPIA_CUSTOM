@@ -43,12 +43,12 @@ export function QuestionTable({
                             <TableHead className="w-8">
                                 <SelectAllBox rows={rows} selected={selected} onToggle={onToggleSelect} />
                             </TableHead>
-                            <TableHead>Question</TableHead>
-                            {showKind && <TableHead className="w-20">Kind</TableHead>}
-                            <TableHead className="w-28">Status</TableHead>
+                            <TableHead>Câu hỏi</TableHead>
+                            {showKind && <TableHead className="w-20">Loại</TableHead>}
+                            <TableHead className="w-28">Trạng thái</TableHead>
                             <TableHead className="w-40">Trận đã gán</TableHead>
-                            <TableHead className="w-28">Updated</TableHead>
-                            <TableHead className="w-72 text-right">Actions</TableHead>
+                            <TableHead className="w-28">Cập nhật</TableHead>
+                            <TableHead className="w-72 text-right">Thao tác</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>

@@ -45,8 +45,7 @@ export function OptionsField({ shape, options, correct, patch }: OptionsFieldPro
         }
     }
 
-    let optionsLabel = "Options · tick the correct one(s)"
-    if (shape === "choice") optionsLabel = "Options — the audience face, pick exactly one correct"
+    const optionsLabel = "Lựa chọn — mặt khán giả, chọn đúng một ô đúng"
 
     if (shape !== "choice") return null
     return (
@@ -62,7 +61,7 @@ export function OptionsField({ shape, options, correct, patch }: OptionsFieldPro
                             name="oral-correct"
                             checked={correct.includes(option.id)}
                             onChange={() => toggleCorrect(option.id)}
-                            aria-label={`Option ${String.fromCharCode(65 + index)} correct`}
+                            aria-label={`Lựa chọn ${String.fromCharCode(65 + index)} là đáp án đúng`}
                             className="size-4 shrink-0"
                         />
                         <span className="w-4 shrink-0 text-sm font-semibold text-muted-foreground">
@@ -71,13 +70,13 @@ export function OptionsField({ shape, options, correct, patch }: OptionsFieldPro
                         <Input
                             value={option.text}
                             onChange={(event) => setOptionText(option.id, event.target.value)}
-                            placeholder={`Option ${String.fromCharCode(65 + index)}`}
+                            placeholder={`Lựa chọn ${String.fromCharCode(65 + index)}`}
                         />
                         <Button
                             variant="ghost"
                             size="sm"
                             disabled={options.length <= 2}
-                            aria-label={`Remove option ${String.fromCharCode(65 + index)}`}
+                            aria-label={`Xoá lựa chọn ${String.fromCharCode(65 + index)}`}
                             onClick={() => removeOption(option.id)}
                         >
                             <X className="size-4" />

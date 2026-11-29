@@ -65,7 +65,7 @@ describe("the global player list", () => {
         draw()
         expect(await screen.findByText("Dị Ngọc")).toBeInTheDocument()
         expect(screen.getByText("Minh Anh")).toBeInTheDocument()
-        expect(screen.getByText("Spring Cup · current")).toBeInTheDocument()
+        expect(screen.getByText("Spring Cup · hiện tại")).toBeInTheDocument()
         expect(screen.getByText("chưa ghi danh giải nào")).toBeInTheDocument()
     })
 
@@ -186,7 +186,7 @@ describe("editing an account — no tournament in the URL", () => {
         await userEvent.click(screen.getAllByRole("button", { name: /Sửa/ })[0]!)
 
         const dialog = screen.getByRole("dialog")
-        expect(within(dialog).getByLabelText("Edit player name")).toHaveValue("Dị Ngọc")
+        expect(within(dialog).getByLabelText("Tên thí sinh")).toHaveValue("Dị Ngọc")
         expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeInTheDocument()
         expect(screen.getAllByText("Dị Ngọc")).toHaveLength(1)
     })
@@ -196,8 +196,8 @@ describe("editing an account — no tournament in the URL", () => {
         await screen.findByText("Dị Ngọc")
         await userEvent.click(screen.getAllByRole("button", { name: /Sửa/ })[0]!)
 
-        expect((screen.getByLabelText("Edit player name") as HTMLInputElement).value).toBe("Dị Ngọc")
-        expect((screen.getByLabelText("Edit player email") as HTMLInputElement).value).toBe("ngoc@example.test")
+        expect((screen.getByLabelText("Tên thí sinh") as HTMLInputElement).value).toBe("Dị Ngọc")
+        expect((screen.getByLabelText("Email thí sinh") as HTMLInputElement).value).toBe("ngoc@example.test")
     })
 
     it("patches the account itself", async () => {
@@ -208,10 +208,10 @@ describe("editing an account — no tournament in the URL", () => {
         await screen.findByText("Minh Anh")
         await userEvent.click(screen.getAllByRole("button", { name: /Sửa/ })[1]!)
 
-        const name = screen.getByLabelText("Edit player name")
+        const name = screen.getByLabelText("Tên thí sinh")
         await userEvent.clear(name)
         await userEvent.type(name, "Minh Anh Le")
-        await userEvent.type(screen.getByLabelText("Edit player email"), "minh@example.test")
+        await userEvent.type(screen.getByLabelText("Email thí sinh"), "minh@example.test")
         await userEvent.click(screen.getByRole("button", { name: "Lưu" }))
 
         await waitFor(() => expect(callOf(fetchMock!, "PATCH /portal/players/u2")).toBeTruthy())
@@ -219,7 +219,7 @@ describe("editing an account — no tournament in the URL", () => {
             displayName: "Minh Anh Le",
             email: "minh@example.test",
         })
-        await waitFor(() => expect(screen.queryByLabelText("Edit player name")).toBeNull())
+        await waitFor(() => expect(screen.queryByLabelText("Tên thí sinh")).toBeNull())
     })
 
     it("reports why the server refused the change", async () => {
@@ -232,8 +232,8 @@ describe("editing an account — no tournament in the URL", () => {
 
         await screen.findByText("Dị Ngọc")
         await userEvent.click(screen.getAllByRole("button", { name: /Sửa/ })[0]!)
-        await userEvent.clear(screen.getByLabelText("Edit player email"))
-        await userEvent.type(screen.getByLabelText("Edit player email"), "an@example.test")
+        await userEvent.clear(screen.getByLabelText("Email thí sinh"))
+        await userEvent.type(screen.getByLabelText("Email thí sinh"), "an@example.test")
         await userEvent.click(screen.getByRole("button", { name: "Lưu" }))
 
         expect(await screen.findByRole("alert")).toHaveTextContent(/already belongs to/)

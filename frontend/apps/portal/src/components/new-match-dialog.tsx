@@ -43,11 +43,11 @@ export function NewMatchDialog({
     }
 
     let reason: string | null = null
-    if (chosenPlayers.length !== seatCount) reason = `Pick ${seatCount} distinct players`
-    if (new Set(chosenPlayers).size !== seatCount) reason = `Pick ${seatCount} distinct players`
-    if (stages.length === 0) reason = "Choose a stage"
-    if (stageId.length === 0) reason = "Choose a stage"
-    if (label.trim().length === 0) reason = "Give the match a label"
+    if (chosenPlayers.length !== seatCount) reason = `Chọn ${seatCount} thí sinh khác nhau`
+    if (new Set(chosenPlayers).size !== seatCount) reason = `Chọn ${seatCount} thí sinh khác nhau`
+    if (stages.length === 0) reason = "Chọn một giai đoạn"
+    if (stageId.length === 0) reason = "Chọn một giai đoạn"
+    if (label.trim().length === 0) reason = "Đặt tên cho trận"
     const valid = reason === null
 
     const reset = () => {
@@ -66,12 +66,12 @@ export function NewMatchDialog({
     let error: typeof create.error = null
     if (create.isError) error = create.error
     const pending = create.isPending
-    let createLabel = "Create match"
-    if (pending) createLabel = "Creating…"
+    let createLabel = "Tạo trận"
+    if (pending) createLabel = "Đang tạo…"
 
     let stageSlot: ReactNode = (
         <select
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             value={stageId}
             onChange={(event) => setStageId(event.target.value)}
         >
@@ -85,8 +85,8 @@ export function NewMatchDialog({
     if (stages.length === 0) {
         stageSlot = (
             <span className="text-sm text-destructive">
-                This tournament has no stages yet. Add them first — a match has
-                to name one, and the stage order is what places the players.
+                Giải này chưa có giai đoạn nào. Thêm giai đoạn trước — một trận phải thuộc
+                một giai đoạn, và thứ tự giai đoạn quyết định thứ hạng của thí sinh.
             </span>
         )
     }
@@ -95,27 +95,27 @@ export function NewMatchDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>New match</DialogTitle>
+                    <DialogTitle>Trận mới</DialogTitle>
                 </DialogHeader>
 
                 <div className="grid gap-4">
                     <label className="flex flex-col gap-2 text-sm">
-                        Label
+                        Tên trận
                         <Input
                             value={label}
-                            placeholder="Match 1"
+                            placeholder="Trận 1"
                             onChange={(event) => setLabel(event.target.value)}
                         />
                     </label>
 
                     <label className="flex flex-col gap-2 text-sm">
-                        Stage
+                        Giai đoạn
                         {stageSlot}
                     </label>
 
                     {allowedSeats.length > 1 && (
                         <div className="flex items-center gap-2 text-sm">
-                            <span className="text-muted-foreground">Seats</span>
+                            <span className="text-muted-foreground">Số ghế</span>
                             {allowedSeats.map((count) => {
                                 let variant: "default" | "outline" = "outline"
                                 if (seatCount === count) variant = "default"
@@ -138,7 +138,7 @@ export function NewMatchDialog({
                         {picked.map((value, seat) => (
                             <select
                                 key={seat}
-                                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                                 value={value}
                                 onChange={(event) =>
                                     setPicked((current) =>
@@ -149,7 +149,7 @@ export function NewMatchDialog({
                                     )
                                 }
                             >
-                                <option value="">Seat {seat + 1} — choose a player…</option>
+                                <option value="">Ghế {seat + 1} — chọn thí sinh…</option>
                                 {players.map((player) => {
                                     let groupText = " · chưa xếp nhóm"
                                     if (player.group) groupText = ` · Nhóm ${player.group}`
@@ -175,7 +175,7 @@ export function NewMatchDialog({
                     {reason && (
                         <span className="mr-auto text-xs text-muted-foreground">{reason}</span>
                     )}
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Huỷ</Button>
                     <Button onClick={submit} disabled={!valid || pending}>
                         {createLabel}
                     </Button>

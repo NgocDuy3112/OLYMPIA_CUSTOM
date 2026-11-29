@@ -24,8 +24,8 @@ export function RowActions({
             <Button
                 variant="outline"
                 size="sm"
-                aria-label="Edit"
-                title="Edit"
+                aria-label="Sửa"
+                title="Sửa"
                 disabled={row.status === "ARCHIVED" || busy}
                 onClick={() => onEdit(row)}
             >

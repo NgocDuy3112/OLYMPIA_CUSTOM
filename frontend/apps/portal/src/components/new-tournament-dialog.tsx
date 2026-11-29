@@ -38,44 +38,44 @@ export function NewTournamentDialog({
         )
     }
 
-    let createLabel = "Create tournament"
-    if (create.isPending) createLabel = "Creating…"
+    let createLabel = "Tạo giải đấu"
+    if (create.isPending) createLabel = "Đang tạo…"
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>New tournament</DialogTitle>
+                    <DialogTitle>Giải đấu mới</DialogTitle>
                 </DialogHeader>
 
                 <form id={formId} onSubmit={submit}>
                     <FieldGroup>
                         <Field>
-                            <FieldLabel htmlFor="tournament-name">Name</FieldLabel>
+                            <FieldLabel htmlFor="tournament-name">Tên giải</FieldLabel>
                             <Input
                                 id="tournament-name"
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
-                                placeholder="2026 Tournament"
+                                placeholder="Giải 2026"
                                 required
                             />
                         </Field>
 
                         <Field>
-                            <FieldLabel htmlFor="tournament-visibility">Visibility</FieldLabel>
+                            <FieldLabel htmlFor="tournament-visibility">Chế độ hiển thị</FieldLabel>
                             <select
                                 id="tournament-visibility"
-                                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                                 value={visibility}
                                 onChange={(event) =>
                                     setVisibility(event.target.value as "PUBLIC" | "PRIVATE")
                                 }
                             >
-                                <option value="PUBLIC">Public</option>
-                                <option value="PRIVATE">Private</option>
+                                <option value="PUBLIC">Công khai</option>
+                                <option value="PRIVATE">Riêng tư</option>
                             </select>
                             <FieldDescription>
-                                A private tournament is visible to admins and its owner only.
+                                Giải riêng tư chỉ admin và chủ giải thấy được.
                             </FieldDescription>
                         </Field>
 
@@ -94,7 +94,7 @@ export function NewTournamentDialog({
                         onClick={() => onOpenChange(false)}
                         disabled={create.isPending}
                     >
-                        Cancel
+                        Huỷ
                     </Button>
                     <Button type="submit" form={formId} disabled={create.isPending}>
                         {createLabel}

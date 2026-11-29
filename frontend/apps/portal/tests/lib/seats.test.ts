@@ -17,15 +17,15 @@ describe("allowedSeatsOf — what a match of this tournament may hold", () => {
 })
 
 describe("seatsPhrase — the copy never invents a list", () => {
-    it("says '3 or 4'", () => {
-        expect(seatsPhrase([3, 4])).toBe("3 or 4")
+    it("says '3 hoặc 4'", () => {
+        expect(seatsPhrase([3, 4])).toBe("3 hoặc 4")
     })
 
     it("says a bare number when there is one option", () => {
         expect(seatsPhrase([4])).toBe("4")
     })
 
-    it("joins three with commas and a final 'or'", () => {
-        expect(seatsPhrase([3, 4, 5])).toBe("3, 4 or 5")
+    it("joins three with commas and a final 'hoặc'", () => {
+        expect(seatsPhrase([3, 4, 5])).toBe("3, 4 hoặc 5")
     })
 })

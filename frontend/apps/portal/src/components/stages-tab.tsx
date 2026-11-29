@@ -22,10 +22,9 @@ export function StagesTab({
             <TableHeader>
                 <TableRow>
                     <TableHead className="w-16 pl-6">#</TableHead>
-                    <TableHead>Stage</TableHead>
+                    <TableHead>Giai đoạn</TableHead>
                     <TableHead className="font-mono text-xs">Id</TableHead>
-                    <TableHead>Rule</TableHead>
-                    <TableHead className="pr-6">Dates</TableHead>
+                    <TableHead className="pr-6">Ngày</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -51,7 +50,7 @@ export function StagesTab({
     if (stages.length === 0) {
         stagesSlot = (
             <p className="px-6 pb-6 text-sm text-muted-foreground">
-                No stages yet
+                Chưa có giai đoạn nào
             </p>
         )
     }
@@ -59,14 +58,14 @@ export function StagesTab({
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-base">Stages</CardTitle>
+                <CardTitle className="text-base">Giai đoạn</CardTitle>
                 <CardDescription>
-                    The order of the tournament. A match belongs to a stage, and the last stage a
-                    player reached is what places them.
+                    Thứ tự của giải. Một trận thuộc một giai đoạn, và giai đoạn xa nhất mà thí
+                    sinh tới được quyết định thứ hạng của họ.
                 </CardDescription>
                 <CardAction>
                     <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-                        Edit stages
+                        Sửa giai đoạn
                     </Button>
                 </CardAction>
             </CardHeader>

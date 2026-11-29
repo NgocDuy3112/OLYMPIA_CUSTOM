@@ -50,8 +50,8 @@ describe("TournamentsPage", () => {
         renderTournaments()
 
         await user.click(screen.getByRole("button", { name: "Giải đấu mới" }))
-        await user.type(await screen.findByLabelText("Name"), "2027 Tournament")
-        await user.click(screen.getByRole("button", { name: "Create tournament" }))
+        await user.type(await screen.findByLabelText("Tên giải"), "2027 Tournament")
+        await user.click(screen.getByRole("button", { name: "Tạo giải đấu" }))
 
         const post = fetchMock.mock.calls.find(
             ([url, init]) => url === "/portal/tournaments" && init?.method === "POST"

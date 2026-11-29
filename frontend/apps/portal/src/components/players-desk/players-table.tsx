@@ -62,11 +62,11 @@ export function PlayersTable({
         <Table className="min-w-[52rem]">
             <TableHeader>
                 <TableRow>
-                    <TableHead className="pl-6">Contestant</TableHead>
-                    <TableHead>Account</TableHead>
+                    <TableHead className="pl-6">Thí sinh</TableHead>
+                    <TableHead>Tài khoản</TableHead>
                     <TableHead className="w-36">Discord</TableHead>
                     <TableHead className="w-64">Giải đã ghi danh</TableHead>
-                    <TableHead className="w-64 pr-6 text-right">Actions</TableHead>
+                    <TableHead className="w-64 pr-6 text-right">Thao tác</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -122,7 +122,7 @@ export function PlayersTable({
                                 <span className="flex flex-wrap gap-1">
                                     {row.enrollments.map((entry) => {
                                         let currentTag = ""
-                                        if (entry.current) currentTag = " · current"
+                                        if (entry.current) currentTag = " · hiện tại"
                                         return (
                                             <Badge key={entry.tournamentId} variant="secondary">
                                                 {entry.name}

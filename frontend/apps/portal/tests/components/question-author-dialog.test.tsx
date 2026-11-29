@@ -23,10 +23,10 @@ describe("QuestionAuthorDialog", () => {
         const onSave = vi.fn()
         const dialog = renderDialog("cau-hoi-phu", onSave)
 
-        await user.type(within(dialog).getByLabelText("Question"), "Ai là người đầu tiên?")
-        await user.type(within(dialog).getByLabelText(/Accepted answers/), "Nguyễn Trãi")
+        await user.type(within(dialog).getByLabelText("Câu hỏi"), "Ai là người đầu tiên?")
+        await user.type(within(dialog).getByLabelText(/Đáp án chấp nhận/), "Nguyễn Trãi")
 
-        const save = within(dialog).getByRole("button", { name: "Save" })
+        const save = within(dialog).getByRole("button", { name: "Lưu" })
         expect(save).toBeEnabled()
         await user.click(save)
 
@@ -45,10 +45,10 @@ describe("QuestionAuthorDialog", () => {
         const onSave = vi.fn()
         const dialog = renderDialog("ve-dich:40", onSave)
 
-        await user.type(within(dialog).getByLabelText("Question"), "Câu hỏi khán giả")
-        await user.type(within(dialog).getByLabelText(/Accepted answers/), "Đáp án")
+        await user.type(within(dialog).getByLabelText("Câu hỏi"), "Câu hỏi khán giả")
+        await user.type(within(dialog).getByLabelText(/Đáp án chấp nhận/), "Đáp án")
 
-        expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled()
+        expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeDisabled()
     })
 
     it("does not write payload.type", async () => {
@@ -56,9 +56,9 @@ describe("QuestionAuthorDialog", () => {
         const onSave = vi.fn()
         const dialog = renderDialog("khoi-dong:chung", onSave)
 
-        await user.type(within(dialog).getByLabelText("Question"), "Thủ đô?")
-        await user.type(within(dialog).getByLabelText(/Accepted answers/), "Hà Nội")
-        await user.click(within(dialog).getByRole("button", { name: "Save" }))
+        await user.type(within(dialog).getByLabelText("Câu hỏi"), "Thủ đô?")
+        await user.type(within(dialog).getByLabelText(/Đáp án chấp nhận/), "Hà Nội")
+        await user.click(within(dialog).getByRole("button", { name: "Lưu" }))
 
         const saved = onSave.mock.calls[0][0] as AuthorSave
         expect(saved.kind).toBe("TEXT")

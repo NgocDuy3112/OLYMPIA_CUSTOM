@@ -71,7 +71,7 @@ describe("the room code in the matches tab", () => {
 
         expect(await screen.findByText("Mã ABC234")).toBeInTheDocument()
         expect(screen.getByRole("button", { name: /Xoay/ })).toBeInTheDocument()
-        expect(screen.getByRole("button", { name: "Control" })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Điều khiển" })).toBeInTheDocument()
     })
 
     it("offers to mint one when the match has none yet", async () => {
@@ -97,7 +97,7 @@ describe("the room code in the matches tab", () => {
     it("shows no code controls at all when this desk may not read them", async () => {
         draw({ [CODES_URL]: { status: 403, body: { message: "only the owner or an admin may manage this tournament" } } })
 
-        expect(await screen.findByRole("button", { name: "Control" })).toBeInTheDocument()
+        expect(await screen.findByRole("button", { name: "Điều khiển" })).toBeInTheDocument()
         expect(screen.queryByRole("button", { name: /Xoay/ })).toBeNull()
         expect(screen.queryByRole("button", { name: /Tạo mã/ })).toBeNull()
         expect(screen.queryByText(/^Mã /)).toBeNull()
@@ -174,9 +174,9 @@ describe("deleting a match", () => {
             [DELETE_URL("m1")]: { status: 204, body: undefined },
         })
 
-        await userEvent.click(await screen.findByRole("button", { name: "Delete match Bảng 1" }))
+        await userEvent.click(await screen.findByRole("button", { name: "Xoá trận Bảng 1" }))
         const dialog = await screen.findByRole("dialog")
-        await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }))
+        await userEvent.click(within(dialog).getByRole("button", { name: "Xoá" }))
 
         await waitFor(() => expect(callOf(fetchMock!, DELETE_URL("m1"))).toBeTruthy())
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
@@ -187,7 +187,7 @@ describe("deleting a match", () => {
 
         expect(await screen.findByText("Bảng 1")).toBeInTheDocument()
         await waitFor(() => expect(callOf(fetchMock!, ME_URL)).toBeTruthy())
-        expect(screen.queryByRole("button", { name: "Delete match Bảng 1" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Xoá trận Bảng 1" })).toBeNull()
     })
 
     it("offers no delete once the match is under way", async () => {
@@ -196,7 +196,7 @@ describe("deleting a match", () => {
             [CODES_URL]: { body: { items: [] } },
         })
 
-        expect(await screen.findByRole("button", { name: "Delete match Bảng 1" })).toBeDisabled()
+        expect(await screen.findByRole("button", { name: "Xoá trận Bảng 1" })).toBeDisabled()
     })
 
     it("keeps the server's refusal in the dialog", async () => {
@@ -205,9 +205,9 @@ describe("deleting a match", () => {
             [DELETE_URL("m1")]: { status: 409, body: { message: "match m1 is LIVE and cannot be deleted" } },
         })
 
-        await userEvent.click(await screen.findByRole("button", { name: "Delete match Bảng 1" }))
+        await userEvent.click(await screen.findByRole("button", { name: "Xoá trận Bảng 1" }))
         const dialog = await screen.findByRole("dialog")
-        await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }))
+        await userEvent.click(within(dialog).getByRole("button", { name: "Xoá" }))
 
         expect(await screen.findByRole("alert")).toHaveTextContent(/cannot be deleted/)
         expect(screen.getByRole("dialog")).toBeInTheDocument()

@@ -111,7 +111,7 @@ export function useQuestionsPage() {
 
     const emptyDescription = () => {
         if (filters.searchInput.trim() || filters.state.status !== "ALL") {
-            return "Loosen the filters, or author the first one."
+            return "Nới bộ lọc, hoặc tạo câu đầu tiên."
         }
         return `Chưa có câu nào ở tab ${activeTab(filters.state.tab).label} — thêm câu đầu tiên.`
     }

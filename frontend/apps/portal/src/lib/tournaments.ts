@@ -22,7 +22,7 @@ export function allowedSeatsOf(format: TournamentFormat): number[] {
 
 export function seatsPhrase(counts: number[]): string {
     if (counts.length <= 1) return String(counts[0] ?? 0)
-    return `${counts.slice(0, -1).join(", ")} or ${counts.at(-1)}`
+    return `${counts.slice(0, -1).join(", ")} hoặc ${counts.at(-1)}`
 }
 
 

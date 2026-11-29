@@ -41,13 +41,13 @@ export function EnrollDialog({
                 <FieldLabel htmlFor="enroll-tournament">Giải</FieldLabel>
                 <select
                     id="enroll-tournament"
-                    className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                    className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                     value={enrollTournament}
                     onChange={(event) => onTournamentChange(event.target.value)}
                 >
                     {options.map((tournament) => {
                         let currentTag = ""
-                        if (tournament.current) currentTag = " · current"
+                        if (tournament.current) currentTag = " · hiện tại"
                         return (
                             <option key={tournament.id} value={tournament.id}>
                                 {tournament.name}

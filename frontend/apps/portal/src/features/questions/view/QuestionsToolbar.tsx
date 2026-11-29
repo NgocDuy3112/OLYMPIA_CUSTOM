@@ -25,16 +25,16 @@ export function QuestionsToolbar({
     return (
         <div className="flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-sm">
-                Status
+                Trạng thái
                 <select
                     value={state.status}
                     onChange={(event) => update({ status: event.target.value as Status | "ALL" })}
                     className={SELECT_CLASS}
                 >
-                    <option value="ALL">All</option>
-                    <option value="DRAFT">Draft</option>
-                    <option value="PUBLISHED">Published</option>
-                    <option value="ARCHIVED">Archived</option>
+                    <option value="ALL">Tất cả</option>
+                    <option value="DRAFT">Bản nháp</option>
+                    <option value="PUBLISHED">Đã đăng</option>
+                    <option value="ARCHIVED">Đã lưu trữ</option>
                 </select>
             </label>
 
@@ -46,15 +46,16 @@ export function QuestionsToolbar({
                 }}
             >
                 <label className="grid gap-1 text-sm">
-                    Search
+                    Tìm kiếm
                     <Input
                         value={searchInput}
                         onChange={(event) => setSearchInput(event.target.value)}
-                        placeholder="question text…"
+                        placeholder="nội dung câu hỏi…"
+                        aria-label="Tìm theo nội dung câu hỏi"
                         className="w-64"
                     />
                 </label>
-                <Button type="submit" variant="outline" aria-label="Search" title="Search">
+                <Button type="submit" variant="outline" aria-label="Tìm" title="Tìm">
                     <Search className="size-4" aria-hidden />
                 </Button>
             </form>

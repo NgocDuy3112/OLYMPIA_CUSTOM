@@ -169,8 +169,8 @@ export function stripBridge(value: Record<string, unknown>): Record<string, unkn
 
 export function reasonFor(shape: PayloadShape): string {
     if (shape === "choice") {
-        return "This group needs an answer line, at least 2 options and exactly one correct choice (the audience face)."
+        return "Nhóm này cần một dòng đáp án, ít nhất 2 lựa chọn và đúng một lựa chọn đúng (mặt khán giả)."
     }
-    if (shape === "keyword") return "A keyword needs its code."
-    return "This group needs at least one accepted answer (one per line)."
+    if (shape === "keyword") return "Từ khoá cần có mã."
+    return "Nhóm này cần ít nhất một đáp án chấp nhận (mỗi dòng một đáp án)."
 }

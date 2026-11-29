@@ -46,10 +46,10 @@ describe("QuestionsPage", () => {
         expect(await screen.findByText(draftRow.questionText)).toBeInTheDocument()
         const row = screen.getByText(draftRow.questionText).closest("tr")!
         expect(within(row).getByText("TEXT")).toBeInTheDocument()
-        expect(within(row).getByText("Draft")).toBeInTheDocument()
-        expect(within(row).getByRole("button", { name: /Publish/ })).toBeInTheDocument()
-        expect(within(row).getByRole("button", { name: /Archive/ })).toBeInTheDocument()
-        expect(within(row).getByRole("button", { name: /Edit/ })).toBeInTheDocument()
+        expect(within(row).getByText("Bản nháp")).toBeInTheDocument()
+        expect(within(row).getByRole("button", { name: /Đăng/ })).toBeInTheDocument()
+        expect(within(row).getByRole("button", { name: /Lưu trữ/ })).toBeInTheDocument()
+        expect(within(row).getByRole("button", { name: /Sửa/ })).toBeInTheDocument()
         expect(screen.queryByRole("button", { name: /Submit/ })).toBeNull() 
     })
 
@@ -61,11 +61,11 @@ describe("QuestionsPage", () => {
         await user.click(await screen.findByRole("button", { name: /Câu hỏi mới/ }))
         const dialog = await screen.findByRole("dialog")
 
-        await user.type(within(dialog).getByLabelText("Question"), "Thủ đô của Việt Nam là?")
-        await user.type(within(dialog).getByLabelText(/Accepted answers/), "Hà Nội\nHa Noi")
-        await user.selectOptions(within(dialog).getByLabelText("Round group"), "khoi-dong:chung")
+        await user.type(within(dialog).getByLabelText("Câu hỏi"), "Thủ đô của Việt Nam là?")
+        await user.type(within(dialog).getByLabelText(/Đáp án chấp nhận/), "Hà Nội\nHa Noi")
+        await user.selectOptions(within(dialog).getByLabelText("Nhóm câu hỏi"), "khoi-dong:chung")
 
-        await user.click(within(dialog).getByRole("button", { name: "Save" }))
+        await user.click(within(dialog).getByRole("button", { name: "Lưu" }))
 
         const post = fetchMock.mock.calls.find(
             ([url, init]) => url === "/portal/questions" && init?.method === "POST"
@@ -92,9 +92,9 @@ describe("QuestionsPage", () => {
         await user.click(await screen.findByRole("button", { name: /Câu hỏi mới/ }))
         const dialog = await screen.findByRole("dialog")
 
-        await user.type(within(dialog).getByLabelText("Question"), "Có hình minh hoạ")
-        await user.type(within(dialog).getByLabelText(/Accepted answers/), "Đáp án")
-        await user.selectOptions(within(dialog).getByLabelText("Round group"), "khoi-dong:chung")
+        await user.type(within(dialog).getByLabelText("Câu hỏi"), "Có hình minh hoạ")
+        await user.type(within(dialog).getByLabelText(/Đáp án chấp nhận/), "Đáp án")
+        await user.selectOptions(within(dialog).getByLabelText("Nhóm câu hỏi"), "khoi-dong:chung")
 
         await user.upload(
             within(dialog).getByLabelText(/Tải ảnh/),
@@ -110,7 +110,7 @@ describe("QuestionsPage", () => {
         )
         expect(await within(dialog).findByRole("button", { name: /Gỡ media/ })).toBeInTheDocument()
 
-        await user.click(within(dialog).getByRole("button", { name: "Save" }))
+        await user.click(within(dialog).getByRole("button", { name: "Lưu" }))
 
         const post = fetchMock.mock.calls.find(
             ([url, init]) => url === "/portal/questions" && init?.method === "POST"
@@ -128,8 +128,8 @@ describe("QuestionsPage", () => {
         await user.click(await screen.findByRole("button", { name: /Câu hỏi mới/ }))
         const dialog = await screen.findByRole("dialog")
 
-        expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled()
-        expect(within(dialog).getByText("Pick the round group this question lives in.")).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeDisabled()
+        expect(within(dialog).getByText("Chọn nhóm câu hỏi cho câu này.")).toBeInTheDocument()
     })
 
     it("publishes a draft with Publish → PATCH status", async () => {
@@ -137,7 +137,7 @@ describe("QuestionsPage", () => {
         const fetchMock = stubBank()
         renderWithProviders(<QuestionsPage />)
 
-        await user.click(await screen.findByRole("button", { name: /Publish/ }))
+        await user.click(await screen.findByRole("button", { name: /Đăng/ }))
 
         const patch = fetchMock.mock.calls.find(
             ([url, init]) => url === "/portal/questions/q1/status" && init?.method === "PATCH"
@@ -154,11 +154,11 @@ describe("QuestionsPage", () => {
         })
         renderWithProviders(<QuestionsPage />)
 
-        await user.click(await screen.findByRole("button", { name: /Publish/ }))
+        await user.click(await screen.findByRole("button", { name: /Đăng/ }))
 
         expect(await screen.findByRole("alert")).toHaveTextContent("cannot publish an archived question")
         const row = screen.getByText(draftRow.questionText).closest("tr")!
-        expect(within(row).getByText("Draft")).toBeInTheDocument()
+        expect(within(row).getByText("Bản nháp")).toBeInTheDocument()
     })
 
     it("archives through the confirm dialog with DELETE, not a status PATCH", async () => {
@@ -168,9 +168,9 @@ describe("QuestionsPage", () => {
         })
         renderWithProviders(<QuestionsPage />)
 
-        await user.click(await screen.findByRole("button", { name: /Archive/ }))
+        await user.click(await screen.findByRole("button", { name: /Lưu trữ/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.click(within(dialog).getByRole("button", { name: "Archive" }))
+        await user.click(within(dialog).getByRole("button", { name: "Lưu trữ" }))
 
         const call = fetchMock.mock.calls.find(
             ([url, init]) => url === "/portal/questions/q1" && init?.method === "DELETE"
@@ -198,7 +198,7 @@ describe("QuestionsPage", () => {
         renderWithProviders(<QuestionsPage />)
 
         await user.click(await screen.findByLabelText(`Chọn: ${draftRow.questionText}`))
-        await user.click(screen.getByRole("button", { name: "Đăng" }))
+        await user.click(screen.getByRole("button", { name: "Đăng các câu đã chọn" }))
 
         await waitFor(() =>
             expect(

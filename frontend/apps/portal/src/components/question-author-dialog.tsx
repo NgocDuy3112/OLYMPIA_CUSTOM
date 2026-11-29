@@ -112,13 +112,13 @@ export function QuestionAuthorDialog({
     const builtPayload = buildPayload(shape, draft)
 
     const problem: string | null = (() => {
-        if (!draft.bucket) return "Pick the round group this question lives in."
-        if (!draft.questionText.trim()) return "The question needs its text."
+        if (!draft.bucket) return "Chọn nhóm câu hỏi cho câu này."
+        if (!draft.questionText.trim()) return "Câu hỏi cần có nội dung."
         if (builtPayload === null) return reasonFor(shape)
         if (showLink) {
-            if (!draft.keywordId) return "Choose the keyword set this hint joins."
+            if (!draft.keywordId) return "Chọn bộ từ khoá mà gợi ý này tham gia."
             if (hintCapFull) {
-                return `This set already holds ${HINT_MAX}/${HINT_MAX} hints — convert or archive one first.`
+                return `Bộ này đã đủ ${HINT_MAX}/${HINT_MAX} gợi ý — chuyển hoặc lưu trữ bớt một câu trước.`
             }
         }
         if (row) {
@@ -129,7 +129,7 @@ export function QuestionAuthorDialog({
                     JSON.stringify(stripBridge(row.payload ?? {})) ||
                 JSON.stringify(draft.media ?? null) !==
                     JSON.stringify(row.media ?? null)
-            if (!changed) return "No changes to save."
+            if (!changed) return "Không có thay đổi nào để lưu."
         }
         return null
     })()
@@ -146,19 +146,19 @@ export function QuestionAuthorDialog({
         })
     }
 
-    let dialogTitle = "New question"
-    if (hintBorn) dialogTitle = "New hint"
-    if (row) dialogTitle = "Edit question"
+    let dialogTitle = "Câu hỏi mới"
+    if (hintBorn) dialogTitle = "Gợi ý mới"
+    if (row) dialogTitle = "Sửa câu hỏi"
 
     let shapeHint = " — gõ câu trả lời"
     if (shape === "keyword") shapeHint = " — ô nhập bí mật cho Giải mã"
     if (shape === "choice") shapeHint = " — thí sinh trả lời miệng, khán giả chọn ô trả lời"
-    let acceptedLabel = "Accepted answers (one per line)"
-    if (shape === "choice") acceptedLabel = "Accepted answers — the judge's reference (one per line)"
+    let acceptedLabel = "Đáp án chấp nhận (mỗi dòng một đáp án)"
+    if (shape === "choice") acceptedLabel = "Đáp án chấp nhận — bản tham chiếu của giám khảo (mỗi dòng một đáp án)"
     let hintCapCls = "text-muted-foreground"
     if (hintCapFull) hintCapCls = "text-destructive"
     let capNote = ""
-    if (hintCapFull) capNote = " — convert or archive one first."
+    if (hintCapFull) capNote = " — chuyển hoặc lưu trữ bớt một câu trước."
 
     return (
         <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel() }}>
@@ -170,14 +170,14 @@ export function QuestionAuthorDialog({
                 <div className="grid gap-4">
                     <div className="grid gap-4 sm:grid-cols-[1fr_11rem]">
                         <div className="grid gap-2">
-                            <Label htmlFor="q-bucket">Round group</Label>
+                            <Label htmlFor="q-bucket">Nhóm câu hỏi</Label>
                             <select
                                 id="q-bucket"
                                 value={draft.bucket}
                                 onChange={(event) => changeBucket(event.target.value)}
                                 className={SELECT}
                             >
-                                <option value="">— pick a group —</option>
+                                <option value="">— chọn một nhóm —</option>
                                 {BUCKET_GROUPS.map((group) => (
                                     <optgroup key={group.group} label={group.group}>
                                         {group.choices.map((choice) => (
@@ -196,7 +196,7 @@ export function QuestionAuthorDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="q-text">Question</Label>
+                        <Label htmlFor="q-text">Câu hỏi</Label>
                         <textarea
                             id="q-text"
                             value={draft.questionText}
@@ -229,22 +229,22 @@ export function QuestionAuthorDialog({
 
                     {shape === "keyword" && (
                         <div className="grid gap-2">
-                            <Label htmlFor="q-code">Keyword code</Label>
+                            <Label htmlFor="q-code">Mã từ khoá</Label>
                             <Input
                                 id="q-code"
                                 value={draft.code}
                                 onChange={(event) => patch({ code: event.target.value })}
-                                placeholder="the secret keyword"
+                                placeholder="từ khoá bí mật"
                             />
                             <p className="text-xs text-muted-foreground">
-                                Players type this keyword into the Giải Mã box; the prompt above is what they see.
+                                Thí sinh gõ từ khoá này vào ô Giải Mã; phần câu hỏi bên trên là thứ họ đọc được.
                             </p>
                         </div>
                     )}
 
                     {showLink && (
                         <div className="grid gap-2 border-t pt-3">
-                            <Label htmlFor="q-set">Set · the keyword this hint joins</Label>
+                            <Label htmlFor="q-set">Bộ từ khoá mà gợi ý này tham gia</Label>
                             <select
                                 id="q-set"
                                 value={draft.keywordId}
@@ -259,7 +259,7 @@ export function QuestionAuthorDialog({
                                 }}
                                 className={SELECT}
                             >
-                                <option value="">Not linked — pick another round group instead</option>
+                                <option value="">Không gắn — chọn nhóm câu hỏi khác thay thế</option>
                                 {keywordOptions.map((keyword) => (
                                     <option key={keyword.id} value={keyword.id}>
                                         {(keyword.payload as { code?: string }).code || keyword.questionText}
@@ -268,12 +268,12 @@ export function QuestionAuthorDialog({
                             </select>
                             {keywordList.data && keywordOptions.length === 0 && (
                                 <span className="text-xs text-amber-700 dark:text-amber-400">
-                                    No KEYWORD question exists yet — create the keyword first.
+                                    Chưa có câu hỏi KEYWORD nào — tạo từ khoá trước.
                                 </span>
                             )}
                             {hintPool.data && draft.keywordId && (
                                 <span className={"text-xs " + hintCapCls}>
-                                    {otherHints}/{HINT_MAX} hints in this set
+                                    {otherHints}/{HINT_MAX} gợi ý trong bộ này
                                     {capNote}
                                 </span>
                             )}
@@ -293,7 +293,7 @@ export function QuestionAuthorDialog({
                     )}
 
                     <div className="grid gap-2">
-                        <Label>Media (optional)</Label>
+                        <Label>Media (không bắt buộc)</Label>
                         <MediaField media={draft.media} onChange={(media) => patch({ media })} />
                     </div>
 
@@ -312,16 +312,16 @@ export function QuestionAuthorDialog({
                     )}
                     <Button
                         variant="ghost"
-                        aria-label="Cancel"
-                        title="Cancel"
+                        aria-label="Huỷ"
+                        title="Huỷ"
                         onClick={onCancel}
                         disabled={busy}
                     >
                         <X className="size-4" />
                     </Button>
                     <Button
-                        aria-label="Save"
-                        title="Save"
+                        aria-label="Lưu"
+                        title="Lưu"
                         onClick={save}
                         disabled={problem !== null || busy}
                     >
