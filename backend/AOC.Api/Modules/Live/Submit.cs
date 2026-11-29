@@ -247,7 +247,7 @@ public sealed class SubmitService(
         if (keywordQuestion.Id != ctx.QuestionId.ToString())
             throw new SubmitError(400, "NOT_KEYWORD", "question is not this round's keyword");
 
-        var store = new PgLiveStore(db, ctx.MatchId);
+        var store = new PgLiveStore(db, ctx.MatchId, hub);
         await Apply.MutateLive(store, async tx =>
         {
             var current = await tx.Load();
@@ -288,7 +288,7 @@ public sealed class SubmitService(
         };
 
         var applied = await ApplyVeDichAsync(loaded, userId, action,
-            ClampedPressIso(ctx, loaded.Now), new PgLiveStore(db, matchId));
+            ClampedPressIso(ctx, loaded.Now), new PgLiveStore(db, matchId, hub));
 
         await BroadcastAsync(matchId, Sfx.FileFor(action, applied.State, applied.RoundId));
         return new { applied = command };
@@ -302,7 +302,7 @@ public sealed class SubmitService(
         var loaded = await LoadContextAsync(ctx);
         var pressed = ClampedPressIso(ctx, loaded.Now);
 
-        var store = new TieBreakStore(db, matchId);
+        var store = new TieBreakStore(db, matchId, hub);
         var dispatch = await store.TransactLive(async (liveTx, tieTx) =>
         {
             if (tieTx.Load() is { Ended: false } running)

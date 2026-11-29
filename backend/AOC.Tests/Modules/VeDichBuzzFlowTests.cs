@@ -115,7 +115,8 @@ public class VeDichBuzzFlowTests
             new LiveReader(db),
             new DraftWriter(db),
             hub,
-            new DraftAuditStore(db, NullLogger<DraftAuditStore>.Instance));
+            new DraftAuditStore(db, NullLogger<DraftAuditStore>.Instance,
+                new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance)));
 
         await submit.SubmitVeDichCommandAsync(f.MatchId, f.Rival, "buzz");
 

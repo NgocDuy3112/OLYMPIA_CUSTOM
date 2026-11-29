@@ -1,0 +1,140 @@
+import { act, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { MatchLogPanel } from "@/components/stage/match-log-panel"
+import { emitMatchLog } from "@shared/http/match-log"
+import type { MatchLogItem } from "@shared/wire/match-log"
+import { renderWithProviders } from "../helpers/render"
+
+const MATCH = "m1"
+const ROUTE = `GET /portal/matches/${MATCH}/audit-log?limit=50`
+
+/** A raw user id in details must never reach the screen — the backend resolves
+ *  names and the panel renders none of the details anyway. */
+const RAW_ID = "7f1d4f1e-0000-4000-8000-000000000042"
+
+const judged: MatchLogItem = {
+    id: "audit:a1",
+    source: "audit",
+    action: "answer_judged",
+    at: "2026-11-26T12:00:03.000Z",
+    actorName: "Nguyễn Văn A",
+    targetName: "Trần Thị B",
+    questionRef: null,
+    details: { roundId: "khoi-dong", playerId: RAW_ID, correct: true },
+}
+
+const buzz: MatchLogItem = {
+    id: "event:e1",
+    source: "match_event",
+    action: "BUZZ",
+    at: "2026-11-26T12:00:02.000Z",
+    actorName: "Trần Thị B",
+    targetName: null,
+    questionRef: { roundId: "khoi-dong", order: 2, text: "Thủ đô của Australia là gì?" },
+    details: { kind: "BUZZ", buzzMs: 120, won: true },
+}
+
+const page = (items: MatchLogItem[]) => ({ items, hasMore: false })
+
+afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+})
+
+function renderPanel(items: MatchLogItem[]) {
+    return renderWithProviders(<MatchLogPanel matchId={MATCH} />, {
+        routes: { [ROUTE]: { body: page(items) } },
+    })
+}
+
+describe("MatchLogPanel", () => {
+    it("shows Vietnamese names and labels, and never a raw id", async () => {
+        renderPanel([judged, buzz])
+        await screen.findByText(/Chấm đáp án/)
+        const panel = screen.getByRole("region", { name: "Nhật ký trận đấu" })
+
+        expect(panel).toHaveTextContent("Nguyễn Văn A")
+        expect(panel).toHaveTextContent("Chấm đáp án")
+        expect(panel).toHaveTextContent("(Trần Thị B)")
+        expect(panel).toHaveTextContent("Bấm chuông")
+        expect(panel).toHaveTextContent("Câu 2: Thủ đô của Australia là gì?")
+        expect(panel.textContent).not.toContain(RAW_ID)
+    })
+
+    it("falls back to the raw action when the label is unknown", async () => {
+        renderPanel([{ ...judged, id: "audit:a2", action: "mystery_action", targetName: null }])
+        await screen.findByText(/mystery_action/)
+        const panel = screen.getByRole("region", { name: "Nhật ký trận đấu" })
+
+        expect(panel).toHaveTextContent("Nguyễn Văn A — mystery_action")
+    })
+
+    it("shows a draft under the player it belongs to", async () => {
+        renderPanel([
+            {
+                ...judged,
+                id: "audit:a3",
+                action: "answer_drafted",
+                actorName: null,
+                targetName: "Trần Thị B",
+            },
+        ])
+        await screen.findByText(/Gửi đáp án/)
+        const panel = screen.getByRole("region", { name: "Nhật ký trận đấu" })
+
+        expect(panel).toHaveTextContent("Trần Thị B — Gửi đáp án")
+        expect(panel.textContent).not.toContain("(")
+    })
+
+    it("prepends streamed entries and never duplicates an id", async () => {
+        renderPanel([judged])
+        await screen.findByText(/Chấm đáp án/)
+
+        await act(async () => {
+            emitMatchLog(buzz)
+            emitMatchLog(buzz)
+        })
+
+        await waitFor(() => {
+            expect(screen.getAllByRole("listitem")).toHaveLength(2)
+        })
+        const rows = screen.getAllByRole("listitem")
+        // newest first
+        expect(rows[0]).toHaveTextContent("Bấm chuông")
+        expect(rows[1]).toHaveTextContent("Chấm đáp án")
+    })
+
+    it("shows the empty state when the match has no log yet", async () => {
+        renderPanel([])
+        expect(await screen.findByText("Chưa có nhật ký nào trong trận này.")).toBeInTheDocument()
+    })
+
+    it("reads a refused request in one short line", async () => {
+        for (const [status, text] of [
+            [403, "Không có quyền xem nhật ký"],
+            [409, "Không có quyền xem nhật ký"],
+            [404, "Không tìm thấy trận đấu"],
+        ] as const) {
+            const view = renderWithProviders(<MatchLogPanel matchId={MATCH} />, {
+                routes: { [ROUTE]: { status, body: { message: "refused" } } },
+            })
+            expect(await screen.findByText(text)).toBeInTheDocument()
+            view.unmount()
+        }
+    })
+
+    it("renders a long log inside a scrolling column that cannot overflow the stage", async () => {
+        const many = Array.from({ length: 50 }, (_, index) => ({
+            ...buzz,
+            id: `event:e${index}`,
+            action: index % 2 === 0 ? "BUZZ" : "mystery_action",
+        }))
+        renderPanel(many)
+
+        expect(await screen.findAllByRole("listitem")).toHaveLength(50)
+        const list = screen.getByRole("list")
+        expect(list.className).toContain("min-h-0")
+        expect(list.className).toContain("overflow-y-auto")
+    })
+})

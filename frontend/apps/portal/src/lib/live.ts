@@ -4,6 +4,7 @@ import { logError } from "@shared/lib/log"
 import { playSfx, stopSfx } from "@shared/lib/sfx"
 import { acceptNewerView, keepNewestRead } from "@shared/lib/view-version"
 import { readAssistantFrame, useSocketStream, type AssistantFrameRead, type StreamStatus } from "@shared/lib/ws"
+import { emitMatchLog } from "@shared/http/match-log"
 import { liveResponseOf } from "@shared/wire/live"
 import type { LiveAction, Verdict } from "./live-actions"
 import type {
@@ -83,9 +84,9 @@ const liveKey = (tournamentId: string, matchId: string) =>
 
 interface ConsoleStreamFrame {
     v?: number
-    type?: "console" | "error" | "sfx" | "assistant"
+    type?: "console" | "error" | "sfx" | "assistant" | "match_log"
     at?: string
-    data?: { view?: RawLiveResponse; name?: string; url?: string; stop?: boolean }
+    data?: { view?: RawLiveResponse; name?: string; url?: string; stop?: boolean; entry?: unknown }
 }
 
 export function useLive(
@@ -111,6 +112,11 @@ export function useLive(
 
             if (frame.type === "assistant") {
                 onAssistant?.(readAssistantFrame(frame))
+                return
+            }
+
+            if (frame.type === "match_log") {
+                emitMatchLog(frame.data?.entry)
                 return
             }
 

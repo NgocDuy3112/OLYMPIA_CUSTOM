@@ -116,7 +116,8 @@ public class BuzzDispatchTests
         await db.SaveChangesAsync();
 
         var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
-        var audit = new DraftAuditStore(db, NullLogger<DraftAuditStore>.Instance);
+        var audit = new DraftAuditStore(db, NullLogger<DraftAuditStore>.Instance,
+            new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance));
         var submit = new SubmitService(db, new LiveReader(db), new DraftWriter(db), hub, audit);
         return new Fixture(matchId, userId, questionId, submit);
     }

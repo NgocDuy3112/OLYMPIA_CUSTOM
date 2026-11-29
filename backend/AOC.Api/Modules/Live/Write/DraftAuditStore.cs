@@ -1,12 +1,15 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using AOC.Api.Realtime;
+using AOC.Infrastructure.Audit;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Live;
 
-public sealed class DraftAuditStore(AOCDbContext db, ILogger<DraftAuditStore> logger)
+public sealed class DraftAuditStore(
+    AOCDbContext db, ILogger<DraftAuditStore> logger, MatchHubRegistry hub)
 {
     public const string Action = "answer_drafted";
 
@@ -34,7 +37,7 @@ public sealed class DraftAuditStore(AOCDbContext db, ILogger<DraftAuditStore> lo
                 matchId, questionId.ToString(), userId.ToString(), Action).ToListAsync();
             if (bumped.Count > 0) return;
 
-            db.AuditEvents.Add(new AuditEventEntity
+            var entity = new AuditEventEntity
             {
                 Action = Action,
                 MatchId = matchId,
@@ -47,8 +50,18 @@ public sealed class DraftAuditStore(AOCDbContext db, ILogger<DraftAuditStore> lo
                 }),
                 Ip = ip,
                 UserAgent = userAgent
-            });
+            };
+            db.AuditEvents.Add(entity);
             await db.SaveChangesAsync();
+
+            // The draft row is committed — stream it to the console log of this match,
+            // same fail-soft match-scoped frame as every other match-log entry. A later
+            // resubmit only bumps `attempts` in place and sends no second frame.
+            var record = new AuditRecord(
+                entity.Id, Action, null, null, matchId,
+                entity.Details, ip, userAgent, entity.CreatedAt);
+            await hub.PublishLogAsync(matchId.ToString(),
+                () => MatchLogEntry.FromAuditAsync(db, matchId, record));
         }
         catch (Exception ex)
         {

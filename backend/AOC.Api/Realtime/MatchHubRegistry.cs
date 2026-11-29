@@ -1,3 +1,5 @@
+using AOC.Api.Modules.Live;
+
 namespace AOC.Api.Realtime;
 
 public sealed class MatchHubRegistry(ILogger<MatchHubRegistry> logger)
@@ -84,6 +86,26 @@ public sealed class MatchHubRegistry(ILogger<MatchHubRegistry> logger)
                 logger.LogWarning(ex, "sfx push to a {Kind} of match {MatchId} failed", subscriber.Kind, matchId);
             }
         }
+    }
+
+    /// <summary>Post-commit fan-out of one match-log entry to the console subscribers of
+    /// that match. The entry is built lazily so a failed build is logged like any other
+    /// push failure and never fails the already-committed write.</summary>
+    public async Task PublishLogAsync(string matchId, Func<Task<List<MatchLogItem>>> buildEntries)
+    {
+        List<MatchLogItem> entries;
+        try
+        {
+            entries = await buildEntries();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "match_log entries for match {MatchId} could not be built", matchId);
+            return;
+        }
+
+        foreach (var entry in entries)
+            await BroadcastAsync(matchId, Protocol.MatchLog(entry), "console");
     }
 
     public int SubscriberCount(string matchId)

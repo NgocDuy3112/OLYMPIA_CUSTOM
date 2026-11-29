@@ -76,6 +76,9 @@ builder.Services.AddSingleton<MatchHubRegistry>();
 builder.Services.AddSingleton<AOC.Api.Realtime.AuditStreamRegistry>();
 builder.Services.AddSingleton<AOC.Infrastructure.Audit.IAuditObserver>(
     sp => sp.GetRequiredService<AOC.Api.Realtime.AuditStreamRegistry>());
+builder.Services.AddSingleton<AOC.Api.Realtime.MatchLogObserver>();
+builder.Services.AddSingleton<AOC.Infrastructure.Audit.IAuditObserver>(
+    sp => sp.GetRequiredService<AOC.Api.Realtime.MatchLogObserver>());
 builder.Services.AddScoped<AOC.Api.Modules.MatchCodes.ClaimAttemptLimiter>();
 
 builder.Services.AddScoped<AOC.Api.Modules.Auth.AuthService>();
@@ -97,6 +100,7 @@ builder.Services.AddSingleton(AOC.Api.Modules.MatchCodes.MatchCodesOptions.Defau
 builder.Services.AddScoped<MatchCodesService>();
 builder.Services.AddScoped<SubmitService>();
 builder.Services.AddScoped<LiveService>();
+builder.Services.AddScoped<AOC.Api.Modules.Live.MatchAuditLogService>();
 builder.Services.AddScoped<LiveReader>();
 builder.Services.AddScoped<TieBreakService>();
 builder.Services.AddScoped<DraftWriter>();
@@ -197,6 +201,7 @@ app.MapMatchAssemblyRoutes();
 app.MapMatchScoringRoutes();
 app.MapAssemblePatchRoutes();
 app.MapLiveRoutes();
+app.MapMatchAuditLogRoutes();
 app.MapTieBreakRoutes();
 app.MapRosterRoutes();
 app.MapMatchCodeRoutes();

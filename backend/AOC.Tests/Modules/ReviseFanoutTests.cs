@@ -112,7 +112,8 @@ public class ReviseFanoutTests
 
         var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
         var submit = new SubmitService(db, new LiveReader(db), new DraftWriter(db), hub,
-            new DraftAuditStore(db, NullLogger<DraftAuditStore>.Instance));
+            new DraftAuditStore(db, NullLogger<DraftAuditStore>.Instance,
+                new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance)));
         return new Seeded(matchId, userId, questionId, submit, hub);
     }
 

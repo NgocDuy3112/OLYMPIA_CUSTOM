@@ -42,7 +42,7 @@ public sealed partial class LiveService
         var ordered = MatchRounds.OrderedMatchRounds(tournament.RoundsList, match.RoundConfigsMap);
         var now = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
 
-        var store = new PgLiveStore(db, matchId);
+        var store = new PgLiveStore(db, matchId, hub);
         var next = await Apply.ApplyLiveAction(store, expectedVersion, async (current, tx) =>
         {
             if (action is LiveAction.ScoreAdjust scoreAdjust)

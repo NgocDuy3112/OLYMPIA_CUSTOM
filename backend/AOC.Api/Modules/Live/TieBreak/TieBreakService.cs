@@ -68,7 +68,7 @@ public sealed class TieBreakService(
         var state = TieBreakTurn.StartTieBreak(
             playerIds, bank.Select(question => question.Id.ToString()).ToList());
 
-        var store = new TieBreakStore(db, match.Id);
+        var store = new TieBreakStore(db, match.Id, hubs);
         var next = await store.Transact(tx =>
         {
             LiveConflictError.AssertVersion(expectedVersion, tx.Version);
@@ -100,7 +100,7 @@ public sealed class TieBreakService(
         Func<TieBreakState, TieBreakState> change,
         bool allowEnded = false)
     {
-        var store = new TieBreakStore(db, matchId);
+        var store = new TieBreakStore(db, matchId, hubs);
         var next = await store.Transact(tx =>
         {
             LiveConflictError.AssertVersion(expectedVersion, tx.Version);

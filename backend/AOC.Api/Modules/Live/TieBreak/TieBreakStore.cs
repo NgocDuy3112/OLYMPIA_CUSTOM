@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Http;
+using AOC.Api.Realtime;
 using AOC.Domain.Gameplay.Turns;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Live.TieBreak;
 
-public sealed class TieBreakStore(AOCDbContext db, Guid matchId)
+public sealed class TieBreakStore(AOCDbContext db, Guid matchId, MatchHubRegistry hub)
 {
     public Task<T> Transact<T>(Func<TieBreakTx, Task<T>> fn)
         => TransactLive((_, tieBreak) => fn(tieBreak));
@@ -22,9 +23,13 @@ public sealed class TieBreakStore(AOCDbContext db, Guid matchId)
 
         if (row is null) throw new LiveNotFoundError(matchId.ToString());
 
-        var result = await fn(new PgLiveTx(db, matchId, row, []), new TieBreakTx(row));
+        var liveTx = new PgLiveTx(db, matchId, row, []);
+        var result = await fn(liveTx, new TieBreakTx(row));
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        if (liveTx.RecordedEvents.Count > 0)
+            await hub.PublishLogAsync(matchId.ToString(),
+                () => MatchLogEntry.FromEventsAsync(db, matchId, liveTx.RecordedEvents));
         return result;
     }
 }

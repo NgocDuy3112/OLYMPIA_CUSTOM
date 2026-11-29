@@ -29,6 +29,7 @@ function startRefusal(error: Error): string {
 }
 
 export interface ConsoleControl {
+    matchId: string
     blocked: boolean
     holding: boolean
     controllerName: string | null
@@ -147,6 +148,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         if (controller !== null) controllerName = controller.name
     }
     const control: ConsoleControl = {
+        matchId,
         blocked,
         holding: !blocked,
         controllerName,

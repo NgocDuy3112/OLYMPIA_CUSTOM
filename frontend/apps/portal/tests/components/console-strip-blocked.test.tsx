@@ -6,6 +6,7 @@ import { ConsoleStage } from "@/components/stage/screen"
 import { ConsoleControlContext } from "@/console/control-context"
 import type { ConsoleControl } from "@/console/use-console-model"
 import type { StripItem } from "@shared/deck/stage"
+import { renderWithProviders } from "../helpers/render"
 
 // The shared renderRound helper mounts no ConsoleControlContext, so the blocked
 // strip gets its own tree here instead of a new prop on that helper.
@@ -18,6 +19,7 @@ const ACTIONS: StripItem[] = [
 
 function controlOf(blocked: boolean): ConsoleControl {
     return {
+        matchId: "m1",
         blocked,
         holding: !blocked,
         controllerName: blocked ? "Operator" : null,
@@ -25,11 +27,16 @@ function controlOf(blocked: boolean): ConsoleControl {
     }
 }
 
+const LOG_ROUTE = {
+    "GET /portal/matches/m1/audit-log?limit=50": { body: { items: [], hasMore: false } },
+}
+
 function renderStrip(control?: ConsoleControl) {
     const stage = <ConsoleStage actions={ACTIONS} flash={null}>nội dung</ConsoleStage>
     if (!control) return render(stage)
-    return render(
-        <ConsoleControlContext.Provider value={control}>{stage}</ConsoleControlContext.Provider>
+    return renderWithProviders(
+        <ConsoleControlContext.Provider value={control}>{stage}</ConsoleControlContext.Provider>,
+        { routes: LOG_ROUTE }
     )
 }
 

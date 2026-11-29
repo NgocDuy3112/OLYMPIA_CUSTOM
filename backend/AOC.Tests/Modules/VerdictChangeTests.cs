@@ -1,9 +1,11 @@
 using AOC.Api.Modules.Live;
+using AOC.Api.Realtime;
 using AOC.Domain.Contracts;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
 using AOC.Tests.Auth;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace AOC.Tests.Modules;
@@ -104,7 +106,8 @@ public class VerdictChangeTests
 
     private static async Task<List<VerdictChange>> JudgeAsync(Seeded seeded, Verdict verdict)
     {
-        var store = new PgLiveStore(seeded.Db, seeded.MatchId);
+        var store = new PgLiveStore(seeded.Db, seeded.MatchId,
+            new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance));
         await store.Transact(async tx =>
         {
             await tx.RecordFacts([new JudgeFact(

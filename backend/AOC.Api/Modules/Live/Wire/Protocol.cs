@@ -68,6 +68,11 @@ public static class Protocol
 
     public sealed record AuditFrame(object Event);
 
+    public static Dictionary<string, object?> MatchLog(object entry)
+        => Envelope("match_log", null, new MatchLogFrame(entry));
+
+    public sealed record MatchLogFrame(object Entry);
+
     public static Dictionary<string, object?> SfxStop()
         => Envelope("sfx", null, new Dictionary<string, object?> { ["stop"] = true });
 

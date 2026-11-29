@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Http;
+using AOC.Api.Realtime;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
 using AOC.Domain.Gameplay.Turns;
@@ -9,7 +10,7 @@ using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Live;
 
-public sealed class PgLiveStore(AOCDbContext db, Guid matchId) : ILiveStore<JsonElement>
+public sealed class PgLiveStore(AOCDbContext db, Guid matchId, MatchHubRegistry hub) : ILiveStore<JsonElement>
 {
     public List<VerdictChange> VerdictChanges { get; } = [];
 
@@ -23,8 +24,12 @@ public sealed class PgLiveStore(AOCDbContext db, Guid matchId) : ILiveStore<Json
 
         if (row is null) throw new LiveNotFoundError(matchId.ToString());
 
-        var result = await fn(new PgLiveTx(db, matchId, row, VerdictChanges));
+        var tx = new PgLiveTx(db, matchId, row, VerdictChanges);
+        var result = await fn(tx);
         await transaction.CommitAsync();
+        if (tx.RecordedEvents.Count > 0)
+            await hub.PublishLogAsync(matchId.ToString(),
+                () => MatchLogEntry.FromEventsAsync(db, matchId, tx.RecordedEvents));
         return result;
     }
 }
@@ -33,6 +38,9 @@ internal sealed class PgLiveTx(
     AOCDbContext db, Guid matchId, MatchLiveEntity row, List<VerdictChange> verdictChanges)
     : ILiveTx<JsonElement>
 {
+    /// <summary>Match events written by this transaction — flushed to the match log
+    /// stream only after the surrounding transaction commits.</summary>
+    public List<MatchEventEntity> RecordedEvents { get; } = [];
     public Task<LiveRecord<JsonElement>> Load() => Task.FromResult(new LiveRecord<JsonElement>(
         row.Version,
         row.RoundId,
@@ -161,7 +169,7 @@ internal sealed class PgLiveTx(
             }
             if (duplicate) continue;
 
-            db.MatchEvents.Add(new MatchEventEntity
+            var recorded = new MatchEventEntity
             {
                 MatchId = matchId,
                 QuestionId = questionId,
@@ -170,7 +178,9 @@ internal sealed class PgLiveTx(
                 Kind = evt.Kind,
                 Payload = evt.Payload,
                 At = DateTime.UtcNow
-            });
+            };
+            db.MatchEvents.Add(recorded);
+            RecordedEvents.Add(recorded);
         }
 
         foreach (var regrade in facts.OfType<RegradeFact>())

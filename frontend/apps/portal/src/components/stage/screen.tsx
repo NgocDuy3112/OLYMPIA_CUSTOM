@@ -4,6 +4,7 @@ import { StageLayout, Status, Strip, type StripItem } from "@shared/deck/stage"
 import { useActionFlash, type ActionSignal } from "@shared/deck/action-flash"
 import { ActionFlashLayer } from "@shared/deck/action-flash-view"
 import { ConsoleControlContext } from "@/console/control-context"
+import { MatchLogPanel } from "@/components/stage/match-log-panel"
 
 export function ConsoleStage({ rail, actions, flash, actionSignals, children }: {
     rail?: ReactNode
@@ -21,7 +22,7 @@ export function ConsoleStage({ rail, actions, flash, actionSignals, children }: 
     }
     return (
         <>
-            <StageLayout rail={rail}>
+            <StageLayout rail={control ? <>{rail}<MatchLogPanel matchId={control.matchId} /></> : rail}>
                 {children}
                 <div className="flex min-w-0 flex-wrap items-center gap-[1cqw] overflow-x-auto">
                     <Strip items={items} />
