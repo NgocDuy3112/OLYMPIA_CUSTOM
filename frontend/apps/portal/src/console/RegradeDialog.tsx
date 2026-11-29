@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react"
+import { COPY } from "@shared/deck/copy"
 import { ROUND_LABEL } from "@shared/deck/geometry"
 import { Button } from "@shared/ui/button"
 import {
@@ -12,19 +13,41 @@ import {
 import { Input } from "@shared/ui/input"
 import { Label } from "@shared/ui/label"
 
+export type RegradeVerdict = "CORRECT" | "INCORRECT"
+
+const VERDICT_OPTION: Array<{ value: RegradeVerdict; label: string }> = [
+    { value: "CORRECT", label: COPY.correct },
+    { value: "INCORRECT", label: COPY.wrong },
+]
+
+function storedVerdictText(verdict: RegradeVerdict | null): string {
+    if (verdict === null) return "Chưa chấm"
+    if (verdict === "CORRECT") return "Đã lưu: " + COPY.correct
+    return "Đã lưu: " + COPY.wrong
+}
+
 export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSubmit }: {
     playerName: string
-    rows: Array<{ questionId: string; text: string; points: number | null; roundId: string }>
+    rows: Array<{
+        questionId: string
+        text: string
+        points: number | null
+        roundId: string
+        verdict: RegradeVerdict | null
+    }>
     pending: boolean
     error: string | null
     onCancel: () => void
-    onSubmit: (questionId: string, delta: number) => void
+    onSubmit: (questionId: string, delta: number, verdict?: RegradeVerdict) => void
 }) {
     const formId = useId()
     const [questionId, setQuestionId] = useState<string | null>(null)
     const [delta, setDelta] = useState("")
     const [activeRound, setActiveRound] = useState<string | null>(null)
     const [search, setSearch] = useState("")
+    // One choice per question, so a question the operator visits twice keeps its pick.
+    // No choice means the stored verdict rides the write unchanged.
+    const [choices, setChoices] = useState<Record<string, RegradeVerdict>>({})
 
     const roundIds = useMemo(() => {
         const seen = new Set<string>()
@@ -55,6 +78,12 @@ export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSu
     const parsed = Number.parseInt(delta, 10)
     const valid = questionId !== null && Number.isInteger(parsed) && parsed !== 0
 
+    const storedVerdict = rows.find((row) => row.questionId === questionId)?.verdict ?? null
+    let shownVerdict: RegradeVerdict | null = storedVerdict
+    if (questionId !== null && choices[questionId] !== undefined) {
+        shownVerdict = choices[questionId]
+    }
+
     return (
         <Dialog open onOpenChange={(next) => { if (!next && !pending) onCancel() }}>
             <DialogContent
@@ -74,7 +103,8 @@ export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSu
                     className="flex min-h-0 flex-1 flex-col gap-3"
                     onSubmit={(event) => {
                         event.preventDefault()
-                        if (valid && questionId !== null) onSubmit(questionId, parsed)
+                        if (!valid || questionId === null) return
+                        onSubmit(questionId, parsed, choices[questionId])
                     }}
                 >
                     {roundIds.length > 1 && (
@@ -156,6 +186,39 @@ export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSu
                     </div>
 
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+                    {questionId !== null && (
+                        <div className="grid gap-1.5">
+                            <Label id={`${formId}-verdict`}>Kết luận</Label>
+                            <div
+                                role="group"
+                                aria-labelledby={`${formId}-verdict`}
+                                className="flex flex-wrap items-center gap-1.5"
+                            >
+                                {VERDICT_OPTION.map((option) => {
+                                    const active = shownVerdict === option.value
+                                    return (
+                                        <Button
+                                            key={option.value}
+                                            type="button"
+                                            size="xs"
+                                            variant={active ? "default" : "outline"}
+                                            aria-pressed={active}
+                                            disabled={pending}
+                                            onClick={() =>
+                                                setChoices((was) => ({ ...was, [questionId]: option.value }))
+                                            }
+                                        >
+                                            {option.label}
+                                        </Button>
+                                    )
+                                })}
+                                <span className="text-xs text-muted-foreground">
+                                    {storedVerdictText(storedVerdict)}
+                                </span>
+                            </div>
+                        </div>
+                    )}
                 </form>
 
                 <DialogFooter>

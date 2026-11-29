@@ -62,7 +62,7 @@ export type LiveAction =
     | { kind: "round.goTo"; roundId: string }
     | { kind: "round.waiting" }
     | { kind: "score.adjust"; userId: string; delta: number; reason: string }
-    | { kind: "answer.regrade"; questionId: string; playerId: string; delta: number }
+    | { kind: "answer.regrade"; questionId: string; playerId: string; delta: number; verdict?: "CORRECT" | "INCORRECT" }
     | { kind: "reveal.answer"; questionId: string }
 
 /**
@@ -77,6 +77,7 @@ type FieldSpec =
     | "string[]"
     | "phase"
     | "power"
+    | "verdict"
     | "verdicts"
     | "keywordVerdicts"
 
@@ -97,6 +98,8 @@ const fieldOk = (spec: FieldSpec, value: unknown): boolean => {
             return value === 1 || value === 2
         case "power":
             return value === "STAR" || value === "ASSIGN" || value === null
+        case "verdict":
+            return value === "CORRECT" || value === "INCORRECT"
         case "verdicts":
             return (
                 Array.isArray(value) &&
@@ -186,6 +189,7 @@ const OPTIONAL_FIELDS: Partial<Record<LiveAction["kind"], Record<string, FieldSp
     "ve-dich.start": { phase: "phase" },
     "ve-dich.resolve": { buzzer: "boolean" },
     "ve-dich.declarePower": { targetId: "string" },
+    "answer.regrade": { verdict: "verdict" },
 }
 
 function isLiveActionKind(kind: string): kind is LiveAction["kind"] {

@@ -104,3 +104,34 @@ describe("useConsoleAdjust — a regrade the backend clamp swallows", () => {
         expect(result.current.regradeFor).toBeNull()
     })
 })
+
+describe("useConsoleAdjust — a regrade carries the verdict the operator picked", () => {
+    it("sends the verdict with the points", () => {
+        const sendScore = vi.fn(stillPending)
+        const { result } = renderHook(() =>
+            useConsoleAdjust({ sendScore, projection: projection(10, 4) })
+        )
+
+        act(() => result.current.openRegrade("u1"))
+        act(() => result.current.submitRegrade("q1", 5, "INCORRECT"))
+
+        expect(sendScore).toHaveBeenCalledWith({
+            kind: "answer.regrade", questionId: "q1", playerId: "u1", delta: 5, verdict: "INCORRECT",
+        })
+    })
+
+    it("leaves the field out when the operator kept the stored verdict", () => {
+        const sendScore = vi.fn(stillPending)
+        const { result } = renderHook(() =>
+            useConsoleAdjust({ sendScore, projection: projection(10, 4) })
+        )
+
+        act(() => result.current.openRegrade("u1"))
+        act(() => result.current.submitRegrade("q1", 5))
+
+        // An absent verdict keeps the stored one, so it must not ride the wire as null.
+        expect(sendScore).toHaveBeenCalledWith({
+            kind: "answer.regrade", questionId: "q1", playerId: "u1", delta: 5,
+        })
+    })
+})

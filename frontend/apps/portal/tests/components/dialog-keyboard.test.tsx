@@ -45,7 +45,7 @@ describe("a dialog the operator opened from the keyboard", () => {
 
 describe("RegradeDialog — the search box owns its Enter", () => {
     const rows = [
-        { questionId: "q1", text: "Hà Nội là thủ đô", points: 10, roundId: "khoi-dong" },
+        { questionId: "q1", text: "Hà Nội là thủ đô", points: 10, roundId: "khoi-dong", verdict: null },
     ]
 
     it("typing a search and pressing Enter does not submit the delta", async () => {

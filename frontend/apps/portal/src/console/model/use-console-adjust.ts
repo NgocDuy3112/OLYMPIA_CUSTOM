@@ -33,7 +33,7 @@ interface ConsoleAdjust {
     regradeError: string | null
     openRegrade: (userId: string) => void
     closeRegrade: () => void
-    submitRegrade: (questionId: string, delta: number) => void
+    submitRegrade: (questionId: string, delta: number, verdict?: "CORRECT" | "INCORRECT") => void
 }
 
 export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
@@ -96,7 +96,7 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
         setRegradeError(null)
         setRegradeFor(null)
     }
-    const submitRegrade = (questionId: string, delta: number) => {
+    const submitRegrade = (questionId: string, delta: number, verdict?: "CORRECT" | "INCORRECT") => {
         if (!regradeFor || regradePending) return
         const playerId = regradeFor
         const current = projection?.answers?.find(
@@ -112,7 +112,13 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
         }
         setRegradeError(null)
         setRegradeAwaiting({ questionId, playerId, expected })
-        void input.sendScore({ kind: "answer.regrade", questionId, playerId, delta }).catch((error) => {
+        // An absent verdict keeps the stored one. A verdict the operator picked rides
+        // the same write as the points, and the backend never recomputes one from the other.
+        let action: LiveAction = { kind: "answer.regrade", questionId, playerId, delta }
+        if (verdict !== undefined) {
+            action = { kind: "answer.regrade", questionId, playerId, delta, verdict }
+        }
+        void input.sendScore(action).catch((error) => {
             setRegradeAwaiting(null)
             setRegradeError(errorMessage(error))
         })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { collapseKeywordVerdicts, collapseVeDichJudges, startAction, type LiveAction } from "@/lib/live-actions"
+import { collapseKeywordVerdicts, collapseVeDichJudges, isLiveAction, startAction, type LiveAction } from "@/lib/live-actions"
 import type { ConsoleQuestion } from "@/lib/live"
 
 
@@ -126,5 +126,22 @@ describe("collapseKeywordVerdicts", () => {
     it("leaves an empty chain untouched", () => {
         const actions: LiveAction[] = []
         expect(collapseKeywordVerdicts(actions)).toBe(actions)
+    })
+})
+
+describe("isLiveAction — the regrade verdict", () => {
+    const base = { kind: "answer.regrade", questionId: "q1", playerId: "u1", delta: 5 }
+
+    it("accepts both verdict names and the absent field", () => {
+        expect(isLiveAction({ ...base, verdict: "CORRECT" })).toBe(true)
+        expect(isLiveAction({ ...base, verdict: "INCORRECT" })).toBe(true)
+        expect(isLiveAction(base)).toBe(true)
+    })
+
+    it("refuses any other verdict, so a misshapen body never reaches the wire", () => {
+        expect(isLiveAction({ ...base, verdict: "correct" })).toBe(false)
+        expect(isLiveAction({ ...base, verdict: "Đúng" })).toBe(false)
+        expect(isLiveAction({ ...base, verdict: null })).toBe(false)
+        expect(isLiveAction({ ...base, verdict: true })).toBe(false)
     })
 })

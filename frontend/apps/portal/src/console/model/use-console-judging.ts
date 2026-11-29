@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { judgingIdsOf, type JudgingIds } from "@/console/lib/judging"
 import { type ConsoleQuestion, type QuestionAnswerRow } from "@/lib/live"
 import type { LiveAction } from "@/lib/live-actions"
@@ -43,12 +43,43 @@ interface JudgingScopeInput {
 
 export const NO_SEAT_REFUSAL = "Chọn thí sinh trước khi chấm"
 
+/** The questions the server holds a verdict for: the resolve of each one landed. */
+function resolvedQuestionsOf(answerRows: QuestionAnswerRow[]): ReadonlySet<string> {
+    const resolved = new Set<string>()
+    for (const row of answerRows) {
+        if (row.verdict === null || row.verdict === undefined) continue
+        resolved.add(row.questionId)
+    }
+    return resolved
+}
+
 export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
     const [overrides, setOverrides] = useState<Record<string, boolean>>({})
     const [selectedQ, setSelectedQ] = useState<string | null>(null)
     const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null)
     const [picked, setPicked] = useState<Picked>(() => ({ qid: null, ids: EMPTY_PICKS }))
     const [verdictRefusal, setVerdictRefusal] = useState<string | null>(null)
+
+    // The resolve lands as a stored verdict on the answer row. From that moment the
+    // server row is the record, so the console stops reading its own press.
+    const resolved = useMemo(() => resolvedQuestionsOf(input.answerRows), [input.answerRows])
+    useEffect(() => {
+        if (resolved.size === 0) return
+        setOverrides((was) => {
+            const next: Record<string, boolean> = {}
+            let dropped = false
+            for (const [key, correct] of Object.entries(was)) {
+                const questionId = key.slice(0, key.indexOf(":"))
+                if (resolved.has(questionId)) {
+                    dropped = true
+                    continue
+                }
+                next[key] = correct
+            }
+            if (!dropped) return was
+            return next
+        })
+    }, [resolved])
 
     const ids = judgingIdsOf({
         roundId: input.roundId,

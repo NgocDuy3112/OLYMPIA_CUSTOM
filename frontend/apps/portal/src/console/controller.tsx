@@ -147,6 +147,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                                 text: facts.byId(a.questionId)?.questionText ?? a.questionId,
                                 points: a.pointsAwarded ?? 0,
                                 roundId: facts.byId(a.questionId)?.roundId ?? "",
+                                verdict: a.verdict ?? null,
                             }))}
                         onCancel={model.closeRegrade}
                         onSubmit={model.submitRegrade}
