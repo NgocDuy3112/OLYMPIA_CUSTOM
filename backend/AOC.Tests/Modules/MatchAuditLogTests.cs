@@ -609,7 +609,7 @@ public class MatchAuditLogTests : IDisposable
 
             var drafts = new DraftAuditStore(db, NullLogger<DraftAuditStore>.Instance, hub);
             await drafts.RecordReviseAsync(seeded.MatchId, "khoi-dong", seeded.FirstQuestionId,
-                seeded.PlayerId, "127.0.0.1", "vitest");
+                seeded.PlayerId, "Hà Nội", "127.0.0.1", "vitest");
 
             // The draft shows up in the GET with names resolved …
             var page = await new MatchAuditLogService(db)
@@ -618,6 +618,8 @@ public class MatchAuditLogTests : IDisposable
             Assert.Equal("answer_drafted", drafted.Action);
             Assert.Equal("Trần Thị B", drafted.TargetName);
             Assert.Equal("khoi-dong", drafted.QuestionRef!.RoundId);
+            // … carrying the answer the journal line prints.
+            Assert.Equal("Hà Nội", drafted.Details?.GetProperty("answer").GetString());
 
             // … and the same entry is streamed to the console subscribers of the match.
             var frame = Assert.Single(received);
@@ -629,10 +631,16 @@ public class MatchAuditLogTests : IDisposable
             Assert.True(entry.At > DateTime.UtcNow.AddMinutes(-1),
                 "the streamed entry must carry the stored time, not the CLR default");
 
-            // A resubmit only bumps `attempts` in place — no second frame for one entry.
+            // A resubmit only bumps `attempts` in place — no second frame for one
+            // entry, and the answer the line was written with stays as it was.
             await drafts.RecordReviseAsync(seeded.MatchId, "khoi-dong", seeded.FirstQuestionId,
-                seeded.PlayerId, "127.0.0.1", "vitest");
+                seeded.PlayerId, "Đà Nẵng", "127.0.0.1", "vitest");
             Assert.Single(received);
+            var after = await new MatchAuditLogService(db)
+                .ListAsync(seeded.MatchId, seeded.OperatorId, 50, null);
+            var bumped = Assert.Single(after.Items);
+            Assert.Equal("Hà Nội", bumped.Details?.GetProperty("answer").GetString());
+            Assert.Equal(2, bumped.Details?.GetProperty("attempts").GetInt32());
         }
         finally
         {

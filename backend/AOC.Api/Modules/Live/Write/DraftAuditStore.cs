@@ -15,7 +15,7 @@ public sealed class DraftAuditStore(
 
     public async Task RecordReviseAsync(
         Guid matchId, string roundId, Guid questionId, Guid userId,
-        string? ip, string? userAgent)
+        string? answer, string? ip, string? userAgent)
     {
         try
         {
@@ -41,11 +41,15 @@ public sealed class DraftAuditStore(
             {
                 Action = Action,
                 MatchId = matchId,
+                // The line is written once with the answer as it stood: a resubmit
+                // bumps `attempts` and never rewrites or re-streams the entry, so
+                // the journal and the frame always say the same thing.
                 Details = JsonSerializer.SerializeToElement(new
                 {
                     roundId,
                     questionId,
                     userId,
+                    answer,
                     attempts = 1
                 }),
                 Ip = ip,

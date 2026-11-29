@@ -90,6 +90,29 @@ describe("MatchLogPanel", () => {
         expect(panel.textContent).not.toContain("(")
     })
 
+    it("prints the draft's answer, its millisecond time and the question number alone", async () => {
+        renderPanel([
+            {
+                ...judged,
+                id: "audit:a4",
+                action: "answer_drafted",
+                at: "2026-11-26T12:00:03.123Z",
+                actorName: null,
+                targetName: "Trần Thị B",
+                questionRef: { roundId: "khoi-dong", order: 3, text: "Thủ đô của Pháp là gì?" },
+                details: { roundId: "khoi-dong", answer: "Paris", attempts: 1 },
+            },
+        ])
+        await screen.findByText(/Gửi đáp án/)
+        const panel = screen.getByRole("region", { name: "Nhật ký trận đấu" })
+
+        expect(panel).toHaveTextContent("Trần Thị B — Gửi đáp án: Paris")
+        expect(panel).toHaveTextContent("· Câu 3")
+        expect(panel.textContent).not.toContain("Thủ đô của Pháp")
+        // The millisecond tail survives any timezone — offsets are whole minutes.
+        expect(panel.textContent).toMatch(/\d{2}:\d{2}:\d{2}\.123/)
+    })
+
     it("prepends streamed entries and never duplicates an id", async () => {
         renderPanel([judged])
         await screen.findByText(/Chấm đáp án/)

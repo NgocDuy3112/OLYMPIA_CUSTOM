@@ -4,6 +4,7 @@ using AOC.Api.Http;
 using AOC.Api.Modules.Live.TieBreak;
 using AOC.Api.Modules.Matches;
 using AOC.Api.Realtime;
+using AOC.Api.Shared;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
 using AOC.Domain.Gameplay.Turns;
@@ -109,22 +110,27 @@ public sealed class SubmitService(
     private async Task<AnswerResult> DraftAsync(
         Loaded loaded, SubmitContext ctx, int answeredMs)
     {
-        if (loaded.Match.QuestionsList.All(q => q.Id != ctx.QuestionId.ToString()))
-            throw new SubmitError(400, "NOT_IN_MATCH", "question is not part of this match");
+        var question = loaded.Match.QuestionsList.FirstOrDefault(q => q.Id == ctx.QuestionId.ToString())
+            ?? throw new SubmitError(400, "NOT_IN_MATCH", "question is not part of this match");
         var changed = await drafts.WriteDraftAsync(ctx.MatchId, ctx.QuestionId, ctx.UserId,
             ctx.Value, answeredMs: answeredMs);
         if (!changed) return new AnswerResult();
 
-        await DraftAuditAsync(ctx, loaded.Live.RoundId);
+        await DraftAuditAsync(ctx, loaded.Live.RoundId, question);
 
         await hub.PublishAsync(ctx.MatchId.ToString());
         return new AnswerResult();
     }
 
-    private async Task DraftAuditAsync(SubmitContext ctx, string roundId)
+    private async Task DraftAuditAsync(SubmitContext ctx, string roundId, MatchQuestion question)
     {
+        // The value was parsed on the way in (ParseValue), so it reads back as an
+        // AnswerValue here; the journal line prints the resolved display text —
+        // a choice answers with its option text, never the raw option id.
+        var submitted = ctx.Value.Deserialize<AnswerValue>();
+        var answer = submitted is null ? null : QuestionView.AnswerRowDisplay(submitted, question);
         await audit.RecordReviseAsync(ctx.MatchId, roundId, ctx.QuestionId, ctx.UserId,
-            ctx.Ip, ctx.UserAgent);
+            answer, ctx.Ip, ctx.UserAgent);
     }
 
     private static Transition<JsonElement> ToTransition<TState>(TState nextState, List<LiveFact> facts)
