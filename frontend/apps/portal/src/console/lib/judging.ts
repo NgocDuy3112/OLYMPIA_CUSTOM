@@ -71,3 +71,17 @@ export function veDichVerdictSeatsOf(
     if (buzzerId !== null && buzzerId !== "" && !seats.includes(buzzerId)) seats.push(buzzerId)
     return seats
 }
+
+/**
+ * The seats a press may grade — only Về đích names them, because only its turn
+ * scores a fixed set. Every other round grades whatever the operator ticked (or
+ * selected), so it passes no list at all: an empty list would take the branch
+ * that refuses every press, seat ticked or not, and Bứt phá went dark that way.
+ */
+export function verdictSeatsOf(
+    roundId: string,
+    veDich: { answererId: string | null; buzzerId: string | null; assignedToId: string | null } | null
+): readonly string[] | undefined {
+    if (roundId !== "ve-dich") return undefined
+    return veDichVerdictSeatsOf(veDich)
+}

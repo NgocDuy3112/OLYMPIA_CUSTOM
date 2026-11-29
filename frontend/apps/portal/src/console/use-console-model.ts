@@ -17,7 +17,7 @@ import { useConsolePlans } from "./model/use-console-plans"
 import { useConsoleAdjust } from "./model/use-console-adjust"
 import { navigatorStartPlan } from "./navigator-plan"
 import { railCardsOf } from "./lib/rail-cards"
-import { veDichVerdictSeatsOf } from "./lib/judging"
+import { verdictSeatsOf } from "./lib/judging"
 import { lobbyViewOf } from "./lib/lobby-view"
 import { consoleFactsOf } from "./lib/facts"
 import { readinessOf } from "./lib/phase"
@@ -94,7 +94,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         openIds: open.map((q) => q.questionId),
         answerRows: v?.projection.answers ?? [],
         send,
-        verdictSeats: veDichVerdictSeatsOf(consoleVeDich),
+        verdictSeats: verdictSeatsOf(roundId, consoleVeDich),
     })
     const { rows, keywordRows, judgingId, resolvingId, keywordQuestionId, selectedIds, target } = judging
     const commits = useConsoleCommits({

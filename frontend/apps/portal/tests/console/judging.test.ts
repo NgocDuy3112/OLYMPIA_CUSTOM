@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { judgingIdsOf, type JudgingInput } from "@/console/lib/judging"
+import { judgingIdsOf, verdictSeatsOf, type JudgingInput } from "@/console/lib/judging"
 import type { ConsoleQuestion } from "@/lib/live"
 
 
@@ -84,5 +84,25 @@ describe("judgingIdsOf — unknown rounds", () => {
     it("reads nothing (no module, no ledger, the lobby owns it)", () => {
         const ids = judgingIdsOf(input({ roundId: "khong-ton-tai", openIds: ["x"] }))
         expect(ids).toEqual({ judgingId: null, resolvingId: null, keywordQuestionId: null })
+    })
+})
+
+describe("verdictSeatsOf — only ve-dich names the seats a press may grade", () => {
+    it("passes no list on the other rounds — an empty one would refuse every press", () => {
+        // Bứt phá went dark exactly this way: seats = [] took the branch that
+        // refuses, so a ticked card still read "choose a contestant first".
+        expect(verdictSeatsOf("but-pha", null)).toBeUndefined()
+        expect(verdictSeatsOf("khoi-dong", null)).toBeUndefined()
+        expect(verdictSeatsOf("giai-ma", null)).toBeUndefined()
+    })
+
+    it("hands ve-dich its seats, empty when the console names none", () => {
+        expect(verdictSeatsOf("ve-dich", null)).toEqual([])
+        expect(verdictSeatsOf("ve-dich", {
+            answererId: "u1", buzzerId: null, assignedToId: null,
+        })).toEqual(["u1"])
+        expect(verdictSeatsOf("ve-dich", {
+            answererId: "u1", buzzerId: "u2", assignedToId: null,
+        })).toEqual(["u1", "u2"])
     })
 })
