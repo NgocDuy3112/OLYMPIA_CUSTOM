@@ -21,7 +21,8 @@ public abstract record LiveAction
         ScoreAdjust adjust => ("score_adjusted",
             new ScoreAdjustDetails(adjust.UserId, adjust.Delta, adjust.Reason)),
         Regrade regrade => ("answer_regraded",
-            new RegradeDetails(roundId, regrade.QuestionId, regrade.PlayerId, regrade.Delta)),
+            new RegradeDetails(roundId, regrade.QuestionId, regrade.PlayerId, regrade.Delta,
+                regrade.Verdict)),
         _ => null
     };
 
@@ -37,7 +38,8 @@ public abstract record LiveAction
 
     public sealed record ScoreAdjustDetails(string UserId, int Delta, string Reason);
 
-    public sealed record RegradeDetails(string RoundId, string QuestionId, string PlayerId, int Delta);
+    public sealed record RegradeDetails(
+        string RoundId, string QuestionId, string PlayerId, int Delta, Verdict? Verdict);
 
     public sealed record GiaiMaStart(List<string> PlayerIds, List<string> HintIds) : LiveAction
     {
@@ -307,7 +309,8 @@ public abstract record LiveAction
         public override string Kind => "reveal.answer";
     }
 
-    public sealed record Regrade(string QuestionId, string PlayerId, int Delta) : LiveAction
+    public sealed record Regrade(string QuestionId, string PlayerId, int Delta, Verdict? Verdict)
+        : LiveAction
     {
         public override string Kind => "answer.regrade";
     }

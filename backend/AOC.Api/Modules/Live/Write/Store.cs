@@ -187,6 +187,15 @@ internal sealed class PgLiveTx(
             if (target is null)
                 throw new RuleError("NO_ANSWER",
                     $"no submitted answer from {regrade.UserId} to regrade");
+            // A regrade corrects the record, so a wrong verdict can be fixed later.
+            // Points never follow the verdict here: the caller sends both.
+            if (regrade.Verdict is { } verdict)
+            {
+                if (target.Verdict is { } previous && previous != verdict)
+                    verdictChanges.Add(new VerdictChange(
+                        row.RoundId, regrade.QuestionId, regrade.UserId, previous, verdict));
+                target.Verdict = verdict;
+            }
             target.PointsAwarded = regrade.PointsAwarded;
         }
 

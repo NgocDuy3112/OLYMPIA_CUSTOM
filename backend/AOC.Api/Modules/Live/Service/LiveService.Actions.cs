@@ -64,7 +64,7 @@ public sealed partial class LiveService
                 var newPoints = Math.Max(0, (answer.PointsAwarded ?? 0) + regrade.Delta);
                 var regradeFacts = new List<LiveFact>
                 {
-                    new RegradeFact(regrade.QuestionId, regrade.PlayerId, newPoints)
+                    new RegradeFact(regrade.QuestionId, regrade.PlayerId, newPoints, regrade.Verdict)
                 };
 
                 if (current.RoundId == "khoi-dong")

@@ -129,6 +129,17 @@ public sealed class LiveActionConverter : JsonConverter<LiveAction>
                 : throw new JsonException($"invalid value for '{name}'");
         }
 
+        // A verdict is an exact enum name. An absent field keeps the stored verdict,
+        // but a present one that is not "CORRECT" or "INCORRECT" is refused, never dropped.
+        Verdict? OptVerdict(string name)
+        {
+            if (!root.TryGetProperty(name, out var v)) return null;
+            var text = v.ValueKind == JsonValueKind.String ? v.GetString()! : null;
+            if (text is null || !Enum.TryParse<Verdict>(text, out var parsed) || parsed.ToString() != text)
+                throw new JsonException($"invalid value for '{name}'");
+            return parsed;
+        }
+
         return kind switch
         {
             "giai-ma.start" => new LiveAction.GiaiMaStart(StrList("playerIds"), StrList("hintIds")),
@@ -198,7 +209,8 @@ public sealed class LiveActionConverter : JsonConverter<LiveAction>
             "round.waiting" => new LiveAction.RoundWaiting(),
             "reveal.answer" => new LiveAction.RevealAnswer(Str("questionId")),
             "score.adjust" => new LiveAction.ScoreAdjust(Str("userId"), Int("delta"), Str("reason")),
-            "answer.regrade" => new LiveAction.Regrade(Str("questionId"), Str("playerId"), Int("delta")),
+            "answer.regrade" => new LiveAction.Regrade(
+                Str("questionId"), Str("playerId"), Int("delta"), OptVerdict("verdict")),
 
             _ => throw new JsonException($"unknown action kind \"{kind}\"")
         };
