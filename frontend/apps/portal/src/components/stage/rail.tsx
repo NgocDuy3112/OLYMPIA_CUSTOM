@@ -13,6 +13,9 @@ export interface CardData {
     answer?: string
     answeredMs?: number | null
     value?: string
+    /** The presses the console holds for this seat, keyed by question — the card
+     *  plays their mark the moment they land. */
+    heldVerdicts?: SeatVerdicts
     badge?: { text: string; tone: "primary" | "amber" | "emerald" }
     icon?: "star" | "swords"
     ring?: "selected" | "active"
@@ -43,6 +46,7 @@ function toCard(c: CardData): RailCardData {
         }),
         answer: c.answer ?? null,
         answeredMs: c.answeredMs ?? null,
+        heldVerdicts: c.heldVerdicts,
         value: c.value,
         badge: c.badge,
         icon: c.icon,

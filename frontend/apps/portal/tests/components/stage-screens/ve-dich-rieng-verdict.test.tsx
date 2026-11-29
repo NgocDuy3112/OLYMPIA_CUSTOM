@@ -54,6 +54,7 @@ function RiengHarness({
         resolvingId: judging.resolvingId,
         target: judging.target,
         selectedIds: judging.selectedIds,
+        overrides: judging.overrides,
         selectedPlayerId: projection.selectedPlayerId ?? null,
         videoOf: () => null,
         peerControls: new Map(),
@@ -283,25 +284,27 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
     })
 
-    it("a press leaves no mark on the card and no line on the strip", async () => {
+    it("a press plays the verdict flash on the card, and no line on the strip", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // No trace by request: the verdict rides the resolve, and the flash plays when
-        // the score moves.
-        expect(screen.queryByText("ĐÚNG")).toBeNull()
+        expect(screen.queryByRole("status", { name: /Đúng|Sai/ })).toBeNull()
 
         await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
-        expect(screen.queryByText("ĐÚNG")).toBeNull()
+
+        // The held press lands with the mark the resolve would play: a grade is
+        // never silent, and the strip still says nothing about it.
+        const flash = screen.getByRole("status", { name: /Đúng/ })
+        expect(flash.getAttribute("aria-label")).toContain("Đúng")
         expect(screen.queryByText(/còn \d+ chỗ|sẵn sàng chốt/)).toBeNull()
 
         await user.click(cardOf("An"))
         await user.click(cardOf("Bình"))
         await user.click(screen.getByRole("button", { name: "Sai" }))
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("INCORRECT")
-        expect(screen.queryByText("SAI")).toBeNull()
+        expect(screen.getByRole("status", { name: /Sai/ })).toBeTruthy()
     })
 
     it("Bỏ chấm takes the held verdict back", async () => {

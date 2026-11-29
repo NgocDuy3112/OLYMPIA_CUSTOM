@@ -107,6 +107,7 @@ function Console({
         resolvingId: judging.resolvingId,
         target: judging.target,
         selectedIds: judging.selectedIds,
+        overrides: judging.overrides,
         videoOf: () => null,
         peerControls: new Map(),
         giaiMa: null,
@@ -294,7 +295,7 @@ describe("Về Đích Riêng — Bỏ chấm takes the press back before the res
 })
 
 describe("Về Đích Riêng — the card marks the question its verdict lands on", () => {
-    it("a press marks nothing; the resolve does", async () => {
+    it("a press marks the card at once; the resolve re-marks it with the points", async () => {
         const user = userEvent.setup()
         const sent: LiveAction[] = []
         const view = render(
@@ -304,14 +305,16 @@ describe("Về Đích Riêng — the card marks the question its verdict lands o
         await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
-        // The trace the operator sees before the resolve is none.
-        expect(within(cardOf("An")).queryByRole("status")).toBeNull()
+        // The held press plays its mark right away — a grade is never silent.
+        expect(within(cardOf("An")).getByRole("status").getAttribute("aria-label"))
+            .toBe("Đúng, tổng 0")
 
         const rows = [row("u1", "CORRECT", VALUE)]
         view.rerender(
             <Console mc={turn()} projection={opened} rows={rows} table={tableOf(rows)} sent={sent} />,
         )
 
+        // The resolve stores the verdict and pays it: the same mark, now with delta.
         const mark = within(cardOf("An")).getByRole("status")
         expect(mark.getAttribute("aria-label")).toBe("Đúng, +20 điểm, tổng 20")
     })

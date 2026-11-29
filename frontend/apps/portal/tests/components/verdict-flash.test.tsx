@@ -4,8 +4,8 @@ import { useVerdictFlash, type SeatVerdicts } from "@shared/deck/score-flash"
 import { VerdictFlashLayer } from "@shared/deck/verdict-flash"
 import { PlayerCard, type RailCardData } from "@shared/deck/rail-card-view"
 
-function Probe({ points, verdicts }: { points: number; verdicts: SeatVerdicts }) {
-    const flash = useVerdictFlash(points, verdicts)
+function Probe({ points, verdicts, held }: { points: number; verdicts: SeatVerdicts; held?: SeatVerdicts }) {
+    const flash = useVerdictFlash(points, verdicts, held)
     return <VerdictFlashLayer flash={flash} points={points} size={34} />
 }
 
@@ -125,5 +125,73 @@ describe("verdict flash — the card marks the question its verdict lands on", (
             vi.advanceTimersByTime(2100)
         })
         expect(screen.getByText("Hữu Khang").closest(".contents-faded")).toBeNull()
+    })
+})
+
+describe("verdict flash — a press the console holds plays its own mark", () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it("marks the held press the moment it lands, with no points to move", () => {
+        const { rerender } = render(<Probe points={40} verdicts={{}} held={{}} />)
+        rerender(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" }} />)
+
+        const status = screen.getByRole("status")
+        expect(status.querySelector(".lucide-check")).not.toBeNull()
+        expect(status.getAttribute("aria-label")).toContain("Đúng")
+        // No delta to print: the points have not moved yet.
+        expect(status.textContent).toBe("")
+
+        act(() => {
+            vi.advanceTimersByTime(2100)
+        })
+        expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("crosses a held press that grades wrong", () => {
+        const { rerender } = render(<Probe points={40} verdicts={{}} held={{}} />)
+        rerender(<Probe points={40} verdicts={{}} held={{ q1: "INCORRECT" } } />)
+
+        const status = screen.getByRole("status")
+        expect(status.querySelector(".lucide-x")).not.toBeNull()
+        expect(status.getAttribute("aria-label")).toContain("Sai")
+    })
+
+    it("the resolve re-flashes with the points it moved, not the press", () => {
+        const { rerender } = render(<Probe points={40} verdicts={{}} held={{}} />)
+        // The press lands first — mark alone.
+        rerender(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
+        expect(screen.getByRole("status").textContent).toBe("")
+
+        // The resolve stores the verdict, pays the points and empties `held`
+        // in the same render: the delta flash plays over the held mark.
+        rerender(<Probe points={50} verdicts={{ q1: "CORRECT" }} held={{}} />)
+        const status = screen.getByRole("status")
+        expect(status.textContent).toContain("+10")
+        expect(status.getAttribute("aria-label")).toContain("tổng 50")
+    })
+
+    it("marks nothing for a press the view already holds when it opens", () => {
+        render(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
+        expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("stays quiet when only the points move under a held press", () => {
+        const { rerender } = render(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
+        rerender(<Probe points={55} verdicts={{}} held={{ q1: "CORRECT" } } />)
+        expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("hands the card back even when the held object is rebuilt mid-beat", () => {
+        const { rerender } = render(<Probe points={40} verdicts={{}} held={{}} />)
+        rerender(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
+        expect(screen.getByRole("status")).toBeTruthy()
+
+        // Every rail render rebuilds the held map — the hand-back must survive it.
+        rerender(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
+        act(() => {
+            vi.advanceTimersByTime(2100)
+        })
+        expect(screen.queryByRole("status")).toBeNull()
     })
 })

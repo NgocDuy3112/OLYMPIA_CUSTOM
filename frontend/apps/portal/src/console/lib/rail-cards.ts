@@ -28,6 +28,9 @@ export interface RailCardsInput {
     resolvingId: string | null
     target: string | null
     selectedIds: ReadonlySet<string>
+    /** The presses the console holds locally, keyed `${questionId}:${userId}` —
+     *  the card plays their mark before any server row exists. */
+    overrides?: Record<string, boolean>
     videoOf: (id: string) => RemoteVideoTrack | null
     peerControls: RtcPeerControlsMap
     giaiMa: GiaiMaConsole | null
@@ -51,6 +54,18 @@ function verdictsOf(userId: string, input: RailCardsInput): SeatVerdicts {
         if (row.userId !== userId) continue
         if (row.verdict === null || row.verdict === undefined) continue
         map[row.questionId] = row.verdict
+    }
+    return map
+}
+
+/** The held presses of one seat, keyed by question — the same shape the flash reads. */
+function heldVerdictsOf(userId: string, input: RailCardsInput): SeatVerdicts | undefined {
+    if (input.overrides === undefined) return undefined
+    const map: SeatVerdicts = {}
+    for (const [key, correct] of Object.entries(input.overrides)) {
+        const at = key.lastIndexOf(":")
+        if (at < 0 || key.slice(at + 1) !== userId) continue
+        map[key.slice(0, at)] = correct ? "CORRECT" : "INCORRECT"
     }
     return map
 }
@@ -145,6 +160,7 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
             name: seat.displayName,
             points: seat.points,
             verdicts: verdictsOf(seat.id, input),
+            heldVerdicts: heldVerdictsOf(seat.id, input),
             ring: ringOf(seat.id, input),
             video: input.videoOf(seat.id),
         }

@@ -33,6 +33,7 @@ function ButPhaHarness({ send }: { send: (action: LiveAction) => void }) {
         resolvingId: judging.resolvingId,
         target: judging.target,
         selectedIds: judging.selectedIds,
+        overrides: judging.overrides,
         videoOf: () => null,
         peerControls: new Map(),
         giaiMa: null,
@@ -80,6 +81,8 @@ describe("ButPha — a verdict press grades the card the operator ticked", () =>
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.queryByRole("alert")).toBeNull()
+        // The held press plays its mark right away — a grade is never silent.
+        expect(screen.getByRole("status", { name: /Đúng/ })).toBeTruthy()
         expect(send).toHaveBeenCalledWith({
             kind: "but-pha.finalize",
             questionId: openQ.questionId,

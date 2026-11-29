@@ -23,6 +23,9 @@ export interface RailCardData {
     /** The verdicts this view holds for the seat. The card marks a question when a
      *  verdict appears here, and at no other time. */
     verdicts?: SeatVerdicts
+    /** The verdicts the console holds locally — a press awaiting the resolve. The
+     *  card plays the same mark the moment it lands, so a grade is never silent. */
+    heldVerdicts?: SeatVerdicts
     icon?: TurnIconKind
     video?: RemoteVideoTrack | null
     selfVideo?: LocalVideoTrack | null
@@ -71,13 +74,14 @@ function VideoLayer({ track }: { track: RemoteVideoTrack | LocalVideoTrack }) {
     return <span ref={holder} className="absolute inset-0 overflow-hidden rounded-lg" aria-hidden />
 }
 
-function ScoreVerdict({ points, verdicts, scoreSize, onFlash }: {
+function ScoreVerdict({ points, verdicts, heldVerdicts, scoreSize, onFlash }: {
     points: number
     verdicts: SeatVerdicts
+    heldVerdicts: SeatVerdicts
     scoreSize: number
     onFlash: (flashing: boolean) => void
 }) {
-    const flash = useVerdictFlash(points, verdicts)
+    const flash = useVerdictFlash(points, verdicts, heldVerdicts)
     const flashing = flash !== null
     useEffect(() => {
         onFlash(flashing)
@@ -241,7 +245,7 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
                         <Score card={card} state={state} onScoreClick={onScoreClick} />
                         {statusNode}
                     </div>
-                    <ScoreVerdict points={card.points} verdicts={card.verdicts ?? NO_VERDICTS} scoreSize={TYPE.score} onFlash={onFlash} />
+                    <ScoreVerdict points={card.points} verdicts={card.verdicts ?? NO_VERDICTS} heldVerdicts={card.heldVerdicts ?? NO_VERDICTS} scoreSize={TYPE.score} onFlash={onFlash} />
                 </div>
             </div>
         </Tag>

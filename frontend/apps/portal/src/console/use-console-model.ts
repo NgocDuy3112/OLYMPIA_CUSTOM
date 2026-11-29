@@ -270,6 +270,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         resolvingId,
         target,
         selectedIds,
+        overrides: judging.overrides,
         videoOf: (id) => peers.get(id)?.video ?? null,
         peerControls,
         keywordQuestionId: judging.keywordQuestionId,
