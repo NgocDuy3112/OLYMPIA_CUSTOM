@@ -2,6 +2,7 @@ import { useState } from "react"
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer, VeDichPickBoard } from "@/components/stage/deck"
 import { RIENG_PICK_VALUES } from "@shared/deck/ve-dich-board"
 import { backToLobbyAction } from "@/components/stage/actions"
+import { actionSignalsOf } from "@/console/lib/action-signals"
 import type { VeDichPickCtx } from "./stage"
 
 function sameIds(a: string[], b: string[]): boolean {
@@ -137,6 +138,7 @@ export function VeDichPickStage({ variant, ctx }: { variant: "rieng" | "chung"; 
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
+            actionSignals={actionSignalsOf(v)}
         >
             <QuestionCard
                 round="Về đích"

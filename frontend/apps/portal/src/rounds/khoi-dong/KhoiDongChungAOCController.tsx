@@ -1,5 +1,6 @@
 import { ConsoleStage, QuestionCard, QuestionStepper, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
+import { actionSignalsOf } from "@/console/lib/action-signals"
 import type { KhoiDongConsole } from "@/lib/live"
 import type { ScreenCore } from "@/rounds/types"
 import { COPY } from "@shared/deck/copy"
@@ -61,6 +62,7 @@ export function KhoiDongChungAOCController({ ctx }: { ctx: KhoiDongChungCtx }) {
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
+            actionSignals={actionSignalsOf(v)}
         >
             <QuestionCard
                 round="Khởi động"

@@ -1,5 +1,6 @@
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction } from "@/components/stage/actions"
+import { actionSignalsOf } from "@/console/lib/action-signals"
 import type { LiveAction } from "@/lib/live-actions"
 import { COPY } from "@shared/deck/copy"
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board"
@@ -104,6 +105,7 @@ export function VeDichChungAOCController({ ctx }: { ctx: VeDichChungCtx }) {
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
+            actionSignals={actionSignalsOf(v)}
         >
             <QuestionCard
                 round="Về đích"

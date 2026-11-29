@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { ConsoleStage, QuestionCard, QuestionStepper, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
+import { actionSignalsOf } from "@/console/lib/action-signals"
 import type { ScreenCore } from "@/rounds/types"
 import { COPY } from "@shared/deck/copy"
 
@@ -69,6 +70,7 @@ export function KhoiDongRiengAOCController({ ctx }: { ctx: KhoiDongRiengCtx }) {
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
+            actionSignals={actionSignalsOf(v)}
         >
             <QuestionCard
                 round="Khởi động"

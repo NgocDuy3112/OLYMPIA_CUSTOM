@@ -1,5 +1,6 @@
 import { ConsoleStage, HintBars, KeywordLengthBanner, QuestionCard, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction } from "@/components/stage/actions"
+import { actionSignalsOf } from "@/console/lib/action-signals"
 import type { ConsoleQuestion, GiaiMaConsole } from "@/lib/live"
 import type { ScreenCore } from "@/rounds/types"
 import { COPY } from "@shared/deck/copy"
@@ -96,6 +97,7 @@ export function GiaiMaAOCController({ ctx }: { ctx: GiaiMaCtx }) {
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
+            actionSignals={actionSignalsOf(v)}
         >
             <KeywordLengthBanner
                 length={keywordLength}

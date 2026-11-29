@@ -1,22 +1,15 @@
 import { type ReactNode } from "react"
 import { Check, X } from "lucide-react"
+import { FlashRing } from "./flash-mark"
 import { TYPE, pt } from "./geometry"
 import { fmtDelta, type VerdictFlash } from "./score-flash"
-
-function VerdictRing() {
-    return (
-        <svg className="verdict-flash-ring" viewBox="0 0 52 52" aria-hidden>
-            <circle className="verdict-flash-ring-draw" cx="26" cy="26" r="24" />
-        </svg>
-    )
-}
 
 function VerdictMark({ correct, size }: { correct: boolean; size: number }) {
     const Icon = correct ? Check : X
     return (
-        <span className="verdict-flash-mark" style={{ width: pt(size), height: pt(size) }}>
-            <VerdictRing />
-            <Icon className="verdict-flash-icon" strokeWidth={3} aria-hidden />
+        <span className="flash-mark" style={{ width: pt(size), height: pt(size) }}>
+            <FlashRing />
+            <Icon className="flash-icon" strokeWidth={3} aria-hidden />
         </span>
     )
 }
@@ -39,7 +32,7 @@ export function VerdictFlashLayer({ flash, points, size }: {
     if (flash.delta !== 0) {
         label = word + ", " + fmtDelta(flash.delta) + " điểm, tổng " + points
         deltaNode = (
-            <span className="verdict-flash-delta font-display font-bold leading-none tabular-nums" style={{ fontSize: size ? pt(size * 0.6) : pt(TYPE.value) }}>
+            <span className="flash-rise font-display font-bold leading-none tabular-nums" style={{ fontSize: size ? pt(size * 0.6) : pt(TYPE.value) }}>
                 {fmtDelta(flash.delta)}
             </span>
         )
