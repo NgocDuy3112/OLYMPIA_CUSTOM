@@ -70,7 +70,7 @@ describe("deleting a tournament", () => {
             [`DELETE /portal/tournaments/${TOURNAMENT}`]: { body: "", status: 204 },
         })
 
-        await user.click(await screen.findByRole("button", { name: "Delete tournament" }))
+        await user.click(await screen.findByRole("button", { name: "Xoá giải đấu" }))
         const dialog = await screen.findByRole("dialog")
         expect(within(dialog).getByText("2026 Tournament")).toBeInTheDocument()
 
@@ -86,9 +86,9 @@ describe("deleting a tournament", () => {
     it("disables the control for an operator and explains why", async () => {
         draw("OPERATOR")
 
-        const button = await screen.findByRole("button", { name: "Delete tournament" })
+        const button = await screen.findByRole("button", { name: "Xoá giải đấu" })
         expect(button).toBeDisabled()
-        expect(button).toHaveAttribute("title", "Only an admin can delete a tournament")
+        expect(button).toHaveAttribute("title", "Chỉ admin mới xoá được giải đấu")
     })
 })
 
@@ -99,9 +99,9 @@ describe("closing a tournament", () => {
             [`POST /portal/tournaments/${TOURNAMENT}/close`]: { body: season },
         })
 
-        await user.click(await screen.findByRole("button", { name: "Close tournament" }))
+        await user.click(await screen.findByRole("button", { name: "Đóng giải đấu" }))
         const dialog = await screen.findByRole("dialog")
-        await user.click(within(dialog).getByRole("button", { name: "Close tournament" }))
+        await user.click(within(dialog).getByRole("button", { name: "Đóng giải đấu" }))
 
         if (!fetchMock) throw new Error("fetch was not stubbed")
         await waitFor(() =>
@@ -124,9 +124,9 @@ describe("closing a tournament", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: "Close tournament" }))
+        await user.click(await screen.findByRole("button", { name: "Đóng giải đấu" }))
         const dialog = await screen.findByRole("dialog")
-        await user.click(within(dialog).getByRole("button", { name: "Close tournament" }))
+        await user.click(within(dialog).getByRole("button", { name: "Đóng giải đấu" }))
 
         expect(await within(dialog).findByRole("alert")).toHaveTextContent(
             `tournament ${TOURNAMENT} still has a LIVE match`
@@ -140,8 +140,8 @@ describe("closing a tournament", () => {
             },
         })
 
-        const button = await screen.findByRole("button", { name: "Close tournament" })
+        const button = await screen.findByRole("button", { name: "Đóng giải đấu" })
         expect(button).toBeDisabled()
-        expect(button).toHaveAttribute("title", "Tournament already closed")
+        expect(button).toHaveAttribute("title", "Giải đấu đã đóng")
     })
 })

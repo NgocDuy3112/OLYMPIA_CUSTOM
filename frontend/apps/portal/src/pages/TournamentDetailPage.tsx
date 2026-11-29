@@ -54,11 +54,11 @@ export function TournamentDetailPage() {
     const isAdmin = me.data?.role === "ADMIN"
     const isOwner = me.data?.id === s.ownerId
     const canClose = (isAdmin || isOwner) && s.closedAt === null
-    let closeTitle = "Close tournament"
-    if (s.closedAt !== null) closeTitle = "Tournament already closed"
-    else if (!canClose) closeTitle = "Only the owner or an admin can close a tournament"
-    let deleteTitle = "Only an admin can delete a tournament"
-    if (isAdmin) deleteTitle = "Delete tournament"
+    let closeTitle = "Đóng giải đấu"
+    if (s.closedAt !== null) closeTitle = "Giải đấu đã đóng"
+    else if (!canClose) closeTitle = "Chỉ chủ giải hoặc admin mới đóng được giải"
+    let deleteTitle = "Chỉ admin mới xoá được giải đấu"
+    if (isAdmin) deleteTitle = "Xoá giải đấu"
     let deleteError: string | null = null
     if (remove.isError) deleteError = remove.error.message
     let closeError: string | null = null
@@ -66,54 +66,54 @@ export function TournamentDetailPage() {
 
     return (
         <Page>
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <nav aria-label="Đường dẫn" className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Link
                     className="rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                     to="/"
                 >
-                    Tournaments
+                    Giải đấu
                 </Link>
                 <ChevronRight className="size-3.5" aria-hidden />
                 <span className="text-foreground">{s.name}</span>
             </nav>
             <PageHeader
                 title={s.name}
-                description="Matches, standings, groups and stages of this tournament."
+                description="Trận đấu, bảng xếp hạng, bảng đấu và các giai đoạn của giải này."
                 actions={
                     <div className="flex flex-wrap items-center justify-end gap-2">
-                        {s.current && <Badge>Current</Badge>}
-                        {s.closedAt && <Badge variant="secondary">Closed</Badge>}
-                        {frozen && <Badge variant="outline">Rules frozen</Badge>}
+                        {s.current && <Badge>Hiện tại</Badge>}
+                        {s.closedAt && <Badge variant="secondary">Đã đóng</Badge>}
+                        {frozen && <Badge variant="outline">Luật đã chốt</Badge>}
                         <Button
                             size="sm"
                             variant="outline"
-                            aria-label="Close tournament"
+                            aria-label="Đóng giải đấu"
                             title={closeTitle}
                             disabled={!canClose || close.isPending}
                             onClick={() => setClosing(true)}
                         >
-                            <Lock className="size-4" aria-hidden /> Close
+                            <Lock className="size-4" aria-hidden /> Đóng
                         </Button>
                         <Button
                             size="sm"
                             variant="destructive"
-                            aria-label="Delete tournament"
+                            aria-label="Xoá giải đấu"
                             title={deleteTitle}
                             disabled={!isAdmin || remove.isPending}
                             onClick={() => setConfirming(true)}
                         >
-                            <Trash2 className="size-4" aria-hidden /> Delete
+                            <Trash2 className="size-4" aria-hidden /> Xoá
                         </Button>
                     </div>
                 }
             />
 
             <Tabs defaultValue="matches">
-                <TabsList variant="line" className="justify-start gap-6 border-b">
-                    <TabsTrigger value="matches">Matches</TabsTrigger>
-                    <TabsTrigger value="standings">Standings</TabsTrigger>
-                    <TabsTrigger value="groups">Groups</TabsTrigger>
-                    <TabsTrigger value="stages">Stages</TabsTrigger>
+                <TabsList variant="line" className="justify-start gap-6 overflow-x-auto border-b">
+                    <TabsTrigger value="matches" className="flex-none">Trận đấu</TabsTrigger>
+                    <TabsTrigger value="standings" className="flex-none">Bảng xếp hạng</TabsTrigger>
+                    <TabsTrigger value="groups" className="flex-none">Bảng đấu</TabsTrigger>
+                    <TabsTrigger value="stages" className="flex-none">Giai đoạn</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="matches">
@@ -142,25 +142,25 @@ export function TournamentDetailPage() {
                 <Dialog open onOpenChange={(next) => { if (!next) setClosing(false) }}>
                     <DialogContent className="sm:max-w-md">
                         <DialogHeader>
-                            <DialogTitle>Close this tournament?</DialogTitle>
+                            <DialogTitle>Đóng giải đấu này?</DialogTitle>
                         </DialogHeader>
                         <div className="grid gap-3">
                             <p className="rounded-lg border px-3 py-2 text-sm text-foreground">{s.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                It stops being the current tournament and refuses further changes. Its matches,
-                                standings and assembled questions stay.
+                                Giải thôi là giải hiện tại và từ chối mọi thay đổi. Trận đấu, bảng xếp hạng
+                                và câu hỏi đã ghép vẫn được giữ lại.
                             </p>
                         </div>
                         {closeError && <p role="alert" className="text-sm text-destructive">{closeError}</p>}
                         <DialogFooter className="gap-2">
                             <Button variant="outline" onClick={() => setClosing(false)} disabled={close.isPending}>
-                                Cancel
+                                Huỷ
                             </Button>
                             <Button
                                 disabled={close.isPending}
                                 onClick={() => close.mutate(undefined, { onSuccess: () => setClosing(false) })}
                             >
-                                Close tournament
+                                Đóng giải đấu
                             </Button>
                         </DialogFooter>
                     </DialogContent>
@@ -169,9 +169,9 @@ export function TournamentDetailPage() {
 
             {confirming && (
                 <ConfirmDeleteDialog
-                    title="Delete this tournament?"
+                    title="Xoá giải đấu này?"
                     subject={s.name}
-                    description="It disappears from every list. Its matches, standings and assembled questions stay in the database."
+                    description="Giải biến mất khỏi mọi danh sách. Trận đấu, bảng xếp hạng và câu hỏi đã ghép vẫn nằm trong cơ sở dữ liệu."
                     error={deleteError}
                     pending={remove.isPending}
                     onCancel={() => setConfirming(false)}

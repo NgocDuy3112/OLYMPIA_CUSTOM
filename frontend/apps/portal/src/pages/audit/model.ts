@@ -72,9 +72,9 @@ export function useAuditFilters(): AuditFilters {
         canGoBack: offset > 0,
         canGoForward: (total) => offset + PAGE_SIZE < total,
         rangeText: (total) => {
-            if (total === 0) return "Nothing yet"
+            if (total === 0) return "Chưa có gì"
             const first = offset + 1
-            return `${first}–${Math.min(offset + PAGE_SIZE, total)} of ${total}`
+            return `${first}–${Math.min(offset + PAGE_SIZE, total)} trên ${total}`
         },
         setSearch: (value) => edit({ searchInput: value }),
         setAction: (value) => edit({ action: value }),
@@ -124,7 +124,7 @@ export const shortId = (id: string | null): string => {
     return id.slice(0, 8)
 }
 
-export const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+export const dateTimeFormat = new Intl.DateTimeFormat("vi-VN", {
     dateStyle: "medium",
     timeStyle: "medium",
 })

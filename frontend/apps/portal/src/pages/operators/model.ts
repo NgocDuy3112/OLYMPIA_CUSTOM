@@ -14,7 +14,7 @@ export interface Operator {
     email: string | null
 }
 
-export const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
+export const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" })
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/
 const MIN_PASSWORD_LENGTH = 12
@@ -106,16 +106,16 @@ export function useInviteOperatorForm(): InviteForm {
     const usernameOk = USERNAME_PATTERN.test(fields.username.trim())
     const emailOk = !fields.email.trim() || EMAIL_PATTERN.test(fields.email.trim())
     let createReason: string | null = null
-    if (!usernameOk) createReason = "3–50 chars: letters, digits, dot, dash, underscore"
-    if (!fields.username.trim()) createReason = "A username is required"
-    if (!emailOk) createReason = "That email address does not look right"
+    if (!usernameOk) createReason = "3–50 ký tự: chữ, số, dấu chấm, gạch ngang, gạch dưới"
+    if (!fields.username.trim()) createReason = "Cần có tên đăng nhập"
+    if (!emailOk) createReason = "Email này trông chưa đúng"
 
-    let createLabel = "Create operator"
-    if (create.isPending) createLabel = "Creating…"
+    let createLabel = "Tạo người vận hành"
+    if (create.isPending) createLabel = "Đang tạo…"
 
     let acceptReason: string | null = null
-    if (fields.password.length < MIN_PASSWORD_LENGTH) acceptReason = "At least 12 characters"
-    else if (fields.confirmPassword !== fields.password) acceptReason = "Passwords do not match"
+    if (fields.password.length < MIN_PASSWORD_LENGTH) acceptReason = "Ít nhất 12 ký tự"
+    else if (fields.confirmPassword !== fields.password) acceptReason = "Hai mật khẩu chưa giống nhau"
 
     return {
         fields,

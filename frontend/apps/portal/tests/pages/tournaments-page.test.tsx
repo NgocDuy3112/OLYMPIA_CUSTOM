@@ -38,7 +38,7 @@ describe("TournamentsPage", () => {
         renderTournaments()
 
         expect(await screen.findByText("2026 Tournament")).toBeInTheDocument()
-        expect(screen.getByText("Current")).toBeInTheDocument()
+        expect(screen.getByText("Hiện tại")).toBeInTheDocument()
     })
 
     it("creates a tournament with its name and visibility", async () => {
@@ -49,7 +49,7 @@ describe("TournamentsPage", () => {
         })
         renderTournaments()
 
-        await user.click(screen.getByRole("button", { name: "New tournament" }))
+        await user.click(screen.getByRole("button", { name: "Giải đấu mới" }))
         await user.type(await screen.findByLabelText("Name"), "2027 Tournament")
         await user.click(screen.getByRole("button", { name: "Create tournament" }))
 
@@ -70,6 +70,6 @@ describe("TournamentsPage", () => {
         })
         renderTournaments()
 
-        expect(await screen.findByText("No tournaments yet")).toBeInTheDocument()
+        expect(await screen.findByText("Chưa có giải đấu nào")).toBeInTheDocument()
     })
 })

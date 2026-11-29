@@ -34,7 +34,7 @@ describe("PortalShell", () => {
 
         await user.tab()
         expect(document.activeElement).toBe(
-            screen.getByRole("link", { name: "Skip to content" })
+            screen.getByRole("link", { name: "Bỏ qua, tới nội dung" })
         )
         expect(screen.getByRole("main")).toHaveAttribute("id", "portal-main")
     })
@@ -44,7 +44,7 @@ describe("PortalShell", () => {
         // accessible name and the tooltip have to carry the item on their own.
         renderShell()
 
-        for (const label of ["Tournaments", "Thí sinh", "Questions", "MCP keys", "Operators", "Audit log"]) {
+        for (const label of ["Giải đấu", "Thí sinh", "Câu hỏi", "Khoá MCP", "Người vận hành", "Nhật ký thao tác"]) {
             const link = await screen.findByRole("link", { name: label })
             expect(link).toHaveAttribute("title", label)
         }
@@ -53,14 +53,14 @@ describe("PortalShell", () => {
     it("names the nav landmark, so the shell has no anonymous navigation region", async () => {
         renderShell()
 
-        const nav = await screen.findByRole("navigation", { name: "Main navigation" })
+        const nav = await screen.findByRole("navigation", { name: "Điều hướng chính" })
         expect(nav).toBeInTheDocument()
     })
 
     it("marks the current section for assistive tech", async () => {
         renderShell()
 
-        const current = await screen.findByRole("link", { name: "Tournaments" })
+        const current = await screen.findByRole("link", { name: "Giải đấu" })
         expect(current).toHaveAttribute("aria-current", "page")
     })
 })

@@ -43,9 +43,9 @@ describe("revoking an MCP key", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /Revoke/ }))
+        await user.click(await screen.findByRole("button", { name: /Thu hồi/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.click(within(dialog).getByRole("button", { name: "Revoke key" }))
+        await user.click(within(dialog).getByRole("button", { name: "Thu hồi khoá" }))
 
         if (!fetchMock) throw new Error("fetch was not stubbed")
         await waitFor(() =>
@@ -69,7 +69,7 @@ describe("scope catalogue", () => {
             },
         })
 
-        await screen.findByText("No keys yet")
+        await screen.findByText("Chưa có khoá nào")
         if (!fetchMock) throw new Error("fetch was not stubbed")
         expect(fetchMock.mock.calls.some(([url]) => url === "/portal/mcp-keys/scopes")).toBe(true)
     })
@@ -83,7 +83,7 @@ describe("scope catalogue", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New key/ }))
+        await user.click(await screen.findByRole("button", { name: /Khoá mới/ }))
         const dialog = await screen.findByRole("dialog")
 
         expect(within(dialog).getByRole("checkbox", { name: /Read tournaments/ })).toBeChecked()
@@ -104,11 +104,11 @@ describe("scope catalogue", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New key/ }))
+        await user.click(await screen.findByRole("button", { name: /Khoá mới/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.type(within(dialog).getByLabelText("Label"), "Analyst bot")
+        await user.type(within(dialog).getByLabelText("Nhãn"), "Analyst bot")
         await user.click(within(dialog).getByRole("checkbox", { name: /Write results/ }))
-        await user.click(within(dialog).getByRole("button", { name: "Issue key" }))
+        await user.click(within(dialog).getByRole("button", { name: "Cấp khoá" }))
 
         if (!fetchMock) throw new Error("fetch was not stubbed")
         await waitFor(() =>
@@ -143,7 +143,7 @@ describe("scope catalogue", () => {
 
         const alerts = await screen.findAllByRole("alert")
         expect(alerts.some((alert) => alert.textContent?.includes("boom"))).toBe(true)
-        expect(screen.queryByRole("button", { name: /New key/ })).toBeDisabled()
+        expect(screen.queryByRole("button", { name: /Khoá mới/ })).toBeDisabled()
     })
 })
 
@@ -158,9 +158,9 @@ describe("keyboard and in-flight actions", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New key/ }))
+        await user.click(await screen.findByRole("button", { name: /Khoá mới/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.type(within(dialog).getByLabelText("Label"), "Analyst bot")
+        await user.type(within(dialog).getByLabelText("Nhãn"), "Analyst bot")
         await user.keyboard("{Enter}")
 
         if (!fetchMock) throw new Error("fetch was not stubbed")
@@ -184,7 +184,7 @@ describe("keyboard and in-flight actions", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /Revoke/ }))
+        await user.click(await screen.findByRole("button", { name: /Thu hồi/ }))
         const dialog = await screen.findByRole("dialog")
 
         const realFetch = globalThis.fetch
@@ -196,8 +196,8 @@ describe("keyboard and in-flight actions", () => {
             return realFetch(input, init)
         })
 
-        await user.click(within(dialog).getByRole("button", { name: "Revoke key" }))
-        await waitFor(() => expect(within(dialog).getByRole("button", { name: /Revoking/ })).toBeDisabled())
+        await user.click(within(dialog).getByRole("button", { name: "Thu hồi khoá" }))
+        await waitFor(() => expect(within(dialog).getByRole("button", { name: /Đang thu hồi/ })).toBeDisabled())
 
         await user.keyboard("{Escape}")
         expect(screen.getByRole("dialog")).toBeInTheDocument()

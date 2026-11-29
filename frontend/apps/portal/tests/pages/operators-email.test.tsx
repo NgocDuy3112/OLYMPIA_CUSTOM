@@ -20,11 +20,11 @@ describe("OperatorsPage — the optional email on the invite", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New operator/ }))
+        await user.click(await screen.findByRole("button", { name: /Người vận hành mới/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.type(within(dialog).getByLabelText("Username"), "ngoc.duy")
-        await user.type(within(dialog).getByLabelText("Email (optional)"), "duy@example.com")
-        await user.click(within(dialog).getByRole("button", { name: "Create operator" }))
+        await user.type(within(dialog).getByLabelText("Tên đăng nhập"), "ngoc.duy")
+        await user.type(within(dialog).getByLabelText("Email (không bắt buộc)"), "duy@example.com")
+        await user.click(within(dialog).getByRole("button", { name: "Tạo người vận hành" }))
 
         const call = fetchMock!.mock.calls.find(
             ([url, init]) => url === "/portal/operators" && init?.method === "POST"
@@ -44,10 +44,10 @@ describe("OperatorsPage — the optional email on the invite", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New operator/ }))
+        await user.click(await screen.findByRole("button", { name: /Người vận hành mới/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.type(within(dialog).getByLabelText("Username"), "ngoc.duy")
-        await user.click(within(dialog).getByRole("button", { name: "Create operator" }))
+        await user.type(within(dialog).getByLabelText("Tên đăng nhập"), "ngoc.duy")
+        await user.click(within(dialog).getByRole("button", { name: "Tạo người vận hành" }))
 
         const call = fetchMock!.mock.calls.find(
             ([url, init]) => url === "/portal/operators" && init?.method === "POST"
@@ -61,13 +61,13 @@ describe("OperatorsPage — the optional email on the invite", () => {
             routes: { "GET /portal/operators": { body: { items: [] } } },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New operator/ }))
+        await user.click(await screen.findByRole("button", { name: /Người vận hành mới/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.type(within(dialog).getByLabelText("Username"), "ngoc.duy")
-        await user.type(within(dialog).getByLabelText("Email (optional)"), "duy@example")
+        await user.type(within(dialog).getByLabelText("Tên đăng nhập"), "ngoc.duy")
+        await user.type(within(dialog).getByLabelText("Email (không bắt buộc)"), "duy@example")
 
-        expect(await within(dialog).findByText(/does not look right/)).toBeInTheDocument()
-        expect(within(dialog).getByRole("button", { name: "Create operator" })).toBeDisabled()
+        expect(await within(dialog).findByText(/trông chưa đúng/)).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Tạo người vận hành" })).toBeDisabled()
     })
 
     it("shows the address in the table, and a dash when there is none", async () => {

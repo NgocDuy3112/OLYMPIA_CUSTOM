@@ -30,7 +30,7 @@ export interface McpKeyPage {
     total: number
 }
 
-export const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
+export const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" })
 
 export function toolsOfScopeIds(catalogue: ScopeInfo[], scopeIds: string[]): string[] {
     const granted = new Set(scopeIds)
@@ -49,11 +49,11 @@ export type KeyStatus = {
 }
 
 export function statusOf(key: McpKey): KeyStatus {
-    if (key.revokedAt) return { label: "Revoked", variant: "outline", className: "line-through opacity-60" }
+    if (key.revokedAt) return { label: "Đã thu hồi", variant: "outline", className: "line-through opacity-60" }
     if (key.expiresAt && new Date(key.expiresAt).getTime() < Date.now()) {
-        return { label: "Expired", variant: "outline", className: "opacity-60" }
+        return { label: "Đã hết hạn", variant: "outline", className: "opacity-60" }
     }
-    return { label: "Active", variant: "default" }
+    return { label: "Đang dùng", variant: "default" }
 }
 
 interface IssueFields {
@@ -106,11 +106,11 @@ export function useIssueKeyForm(catalogue: ScopeInfo[]): IssueForm {
     const issued = issue.data?.token ?? null
 
     let reason: string | null = null
-    if (fields.selected.length === 0) reason = "Pick at least one scope"
-    if (!fields.label.trim()) reason = "A label says what this key is for"
+    if (fields.selected.length === 0) reason = "Chọn ít nhất một phạm vi"
+    if (!fields.label.trim()) reason = "Nhãn cho biết khoá này dùng vào việc gì"
 
-    let issueLabel = "Issue key"
-    if (issue.isPending) issueLabel = "Issuing…"
+    let issueLabel = "Cấp khoá"
+    if (issue.isPending) issueLabel = "Đang cấp…"
 
     return {
         fields,

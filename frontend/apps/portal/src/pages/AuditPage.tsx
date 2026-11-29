@@ -15,9 +15,9 @@ const SELECT_CLASS =
     "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
 function streamLabel(status: StreamStatus): string {
-    if (status === "live") return "Live"
-    if (status === "reconnecting" || status === "connecting") return "Reconnecting"
-    return "Paused"
+    if (status === "live") return "Trực tiếp"
+    if (status === "reconnecting" || status === "connecting") return "Đang nối lại"
+    return "Tạm dừng"
 }
 
 export function AuditPage() {
@@ -33,11 +33,11 @@ export function AuditPage() {
 
     let listSlot = <AuditEventTable rows={items} model={rows} />
     if (items.length === 0) {
-        let emptyTitle = "No audit events yet"
-        let emptyDescription = "Actions taken in the portal will show up here."
+        let emptyTitle = "Chưa có thao tác nào"
+        let emptyDescription = "Thao tác trong portal sẽ hiện ở đây."
         if (filters.filtering) {
-            emptyTitle = "No audit event matches these filters"
-            emptyDescription = "Try a different search or clear the filters."
+            emptyTitle = "Không có thao tác nào khớp bộ lọc"
+            emptyDescription = "Thử từ khoá khác hoặc xoá bộ lọc."
         }
         listSlot = (
             <EmptyState
@@ -53,8 +53,8 @@ export function AuditPage() {
     return (
         <Page>
             <PageHeader
-                title="Audit log"
-                description="Every action taken in the portal, newest first."
+                title="Nhật ký thao tác"
+                description="Mọi thao tác trong portal, mới nhất trước."
                 actions={
                     <>
                         <Badge variant={streamStatus === "live" ? "default" : "outline"}>
@@ -65,7 +65,7 @@ export function AuditPage() {
                             href={auditExportUrl(filters.params)}
                             download
                         >
-                            <Download className="size-4" aria-hidden /> Export CSV
+                            <Download className="size-4" aria-hidden /> Xuất CSV
                         </a>
                     </>
                 }
@@ -74,19 +74,19 @@ export function AuditPage() {
             <div className="flex flex-wrap items-end gap-3">
                 <Input
                     className="w-full sm:w-64"
-                    placeholder="Search…"
-                    aria-label="Search audit events"
+                    placeholder="Tìm…"
+                    aria-label="Tìm trong nhật ký"
                     maxLength={200}
                     value={filters.input.searchInput}
                     onChange={(event) => filters.setSearch(event.target.value)}
                 />
                 <select
-                    aria-label="Action"
+                    aria-label="Hành động"
                     className={SELECT_CLASS}
                     value={filters.input.action}
                     onChange={(event) => filters.setAction(event.target.value)}
                 >
-                    <option value="">All actions</option>
+                    <option value="">Mọi hành động</option>
                     {actions.data?.actions.map((name) => (
                         <option key={name} value={name}>
                             {name}
@@ -96,14 +96,14 @@ export function AuditPage() {
                 <Input
                     className="w-40"
                     type="date"
-                    aria-label="From"
+                    aria-label="Từ ngày"
                     value={filters.input.from}
                     onChange={(event) => filters.setFrom(event.target.value)}
                 />
                 <Input
                     className="w-40"
                     type="date"
-                    aria-label="To"
+                    aria-label="Đến ngày"
                     value={filters.input.to}
                     onChange={(event) => filters.setTo(event.target.value)}
                 />
@@ -112,7 +112,7 @@ export function AuditPage() {
                     disabled={!filters.filtering && filters.input.searchInput.length === 0}
                     onClick={filters.clear}
                 >
-                    Clear filters
+                    Xoá bộ lọc
                 </Button>
                 <span className="ml-auto text-sm text-muted-foreground">{filters.rangeText(total)}</span>
             </div>
@@ -126,7 +126,7 @@ export function AuditPage() {
                         disabled={!filters.canGoBack || list.isFetching}
                         onClick={filters.previousPage}
                     >
-                        Previous
+                        Trước
                     </Button>
                     <Button
                         size="sm"
@@ -134,7 +134,7 @@ export function AuditPage() {
                         disabled={!filters.canGoForward(total) || list.isFetching}
                         onClick={filters.nextPage}
                     >
-                        Next
+                        Sau
                     </Button>
                 </CardFooter>
             </Card>

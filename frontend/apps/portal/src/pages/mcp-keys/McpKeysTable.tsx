@@ -17,25 +17,25 @@ export function McpKeysTable({
         <Table>
             <TableHeader>
                 <TableRow>
-                    <TableHead className="w-40">Prefix</TableHead>
-                    <TableHead>Label</TableHead>
-                    <TableHead className="w-44">Scopes</TableHead>
-                    <TableHead>Tools</TableHead>
-                    <TableHead className="w-28">Status</TableHead>
-                    <TableHead className="w-32">Last used</TableHead>
-                    <TableHead className="w-32">Expires</TableHead>
-                    <TableHead className="w-28 text-right">Actions</TableHead>
+                    <TableHead className="w-40">Tiền tố</TableHead>
+                    <TableHead>Nhãn</TableHead>
+                    <TableHead className="w-44">Phạm vi</TableHead>
+                    <TableHead>Công cụ</TableHead>
+                    <TableHead className="w-28">Trạng thái</TableHead>
+                    <TableHead className="w-32">Dùng lần cuối</TableHead>
+                    <TableHead className="w-32">Hết hạn</TableHead>
+                    <TableHead className="w-28 text-right">Thao tác</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {keys.map((key) => {
                     const status = statusOf(key)
-                    let lastUsed = "never"
+                    let lastUsed = "chưa dùng"
                     if (key.lastUsedAt) lastUsed = dateFormat.format(new Date(key.lastUsedAt))
-                    let expires = "never"
+                    let expires = "không hết hạn"
                     if (key.expiresAt) expires = dateFormat.format(new Date(key.expiresAt))
-                    let revokeTitle = "Stop this key from working"
-                    if (key.revokedAt) revokeTitle = "Already revoked"
+                    let revokeTitle = "Thu hồi khoá này"
+                    if (key.revokedAt) revokeTitle = "Khoá đã thu hồi"
                     return (
                         <TableRow key={key.id}>
                             <TableCell className="font-mono text-sm">{key.prefix}…</TableCell>
@@ -71,7 +71,7 @@ export function McpKeysTable({
                                     title={revokeTitle}
                                     onClick={() => onRevoke(key)}
                                 >
-                                    <Trash2 className="size-3.5" aria-hidden /> Revoke
+                                    <Trash2 className="size-3.5" aria-hidden /> Thu hồi
                                 </Button>
                             </TableCell>
                         </TableRow>

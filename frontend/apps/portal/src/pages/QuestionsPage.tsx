@@ -13,11 +13,11 @@ export function QuestionsPage() {
     return (
         <Page>
             <PageHeader
-                title="Questions"
-                description="The question bank every round draws from."
+                title="Câu hỏi"
+                description="Ngân hàng câu hỏi mà mọi vòng đấu lấy ra."
                 actions={
                     <Button size="sm" onClick={() => model.openNew()}>
-                        <Plus className="size-4" aria-hidden /> New question
+                        <Plus className="size-4" aria-hidden /> Câu hỏi mới
                     </Button>
                 }
             />

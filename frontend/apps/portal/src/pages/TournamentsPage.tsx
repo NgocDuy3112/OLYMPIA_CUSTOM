@@ -27,7 +27,7 @@ import { SEASONS_PAGE_SIZE, useTournaments } from "@/lib/tournaments"
 import { useDebouncedValue } from "@/lib/use-debounced-value"
 import { NewTournamentDialog } from "@/components/new-tournament-dialog"
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
+const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" })
 
 
 export function TournamentsPage() {
@@ -51,25 +51,25 @@ export function TournamentsPage() {
     const canGoBack = offset > 0
     const canGoForward = offset + SEASONS_PAGE_SIZE < total
 
-    let rangeText = `${first}–${last} of ${total}`
-    if (total === 0) rangeText = "Nothing yet"
+    let rangeText = `${first}–${last} trên ${total}`
+    if (total === 0) rangeText = "Chưa có gì"
     let emptyIcon = CalendarDays
     if (searchInput) emptyIcon = SearchX
-    let emptyTitle = "No tournaments yet"
-    if (searchInput) emptyTitle = "No tournament matches that search"
-    let emptyDescription = "Create the first tournament to start a run."
-    if (searchInput) emptyDescription = "Try a different name."
-    let errorMessage = "Could not load the tournaments."
+    let emptyTitle = "Chưa có giải đấu nào"
+    if (searchInput) emptyTitle = "Không có giải đấu nào khớp tìm kiếm"
+    let emptyDescription = "Tạo giải đấu đầu tiên để bắt đầu một mùa thi."
+    if (searchInput) emptyDescription = "Thử tên khác."
+    let errorMessage = "Không tải được danh sách giải đấu."
     if (error instanceof Error) errorMessage = error.message
 
     let listSlot: ReactNode = (
         <Table>
             <TableHeader>
                 <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Stages</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>Tên</TableHead>
+                    <TableHead>Giai đoạn</TableHead>
+                    <TableHead>Ngày tạo</TableHead>
+                    <TableHead>Trạng thái</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -88,12 +88,12 @@ export function TournamentsPage() {
                             {dateFormat.format(new Date(tournament.createdAt))}
                         </TableCell>
                         <TableCell className="flex gap-2">
-                            {tournament.current && <Badge>Current</Badge>}
+                            {tournament.current && <Badge>Hiện tại</Badge>}
                             {tournament.closedAt && (
-                                <Badge variant="secondary">Closed</Badge>
+                                <Badge variant="secondary">Đã đóng</Badge>
                             )}
                             {tournament.visibility === "PRIVATE" && (
-                                <Badge variant="outline">Private</Badge>
+                                <Badge variant="outline">Riêng tư</Badge>
                             )}
                             {!tournament.current &&
                                 !tournament.closedAt &&
@@ -125,22 +125,23 @@ export function TournamentsPage() {
     return (
         <Page>
             <PageHeader
-                title="Tournaments"
-                description="One run of a show — its roster, stages, matches and standings."
+                title="Giải đấu"
+                description="Một mùa thi — danh sách thí sinh, giai đoạn, trận đấu và bảng xếp hạng."
                 actions={
                     <Button size="sm" onClick={() => setCreating(true)}>
-                        <Plus className="size-4" aria-hidden /> New tournament
+                        <Plus className="size-4" aria-hidden /> Giải đấu mới
                     </Button>
                 }
             />
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">All tournaments</CardTitle>
+                    <CardTitle className="text-base">Tất cả giải đấu</CardTitle>
                     <CardAction>
                         <Input
                             className="w-full sm:w-64"
-                            placeholder="Search…"
+                            placeholder="Tìm theo tên…"
+                            aria-label="Tìm giải đấu theo tên"
                             value={searchInput}
                             onChange={(event) => {
                                 setSearchInput(event.target.value)
@@ -165,7 +166,7 @@ export function TournamentsPage() {
                             disabled={!canGoBack || isFetching}
                             onClick={() => setOffset(Math.max(0, offset - SEASONS_PAGE_SIZE))}
                         >
-                            Previous
+                            Trước
                         </Button>
                         <Button
                             size="sm"
@@ -173,7 +174,7 @@ export function TournamentsPage() {
                             disabled={!canGoForward || isFetching}
                             onClick={() => setOffset(offset + SEASONS_PAGE_SIZE)}
                         >
-                            Next
+                            Sau
                         </Button>
                     </div>
                 </CardFooter>

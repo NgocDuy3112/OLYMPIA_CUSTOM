@@ -23,8 +23,8 @@ export function RevokeDialog({ keyRow, onClose }: { keyRow: McpKey | null; onClo
         onError: (cause) => setError(errorMessage(cause)),
     })
 
-    let revokeLabel = "Revoke key"
-    if (revoke.isPending) revokeLabel = "Revoking…"
+    let revokeLabel = "Thu hồi khoá"
+    if (revoke.isPending) revokeLabel = "Đang thu hồi…"
 
     return (
         <Dialog
@@ -38,11 +38,11 @@ export function RevokeDialog({ keyRow, onClose }: { keyRow: McpKey | null; onClo
         >
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Revoke this key?</DialogTitle>
+                    <DialogTitle>Thu hồi khoá này?</DialogTitle>
                 </DialogHeader>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <DialogFooter className="gap-2">
-                    <Button variant="outline" onClick={onClose}>Cancel</Button>
+                    <Button variant="outline" onClick={onClose}>Huỷ</Button>
                     <Button
                         variant="destructive"
                         disabled={revoke.isPending}

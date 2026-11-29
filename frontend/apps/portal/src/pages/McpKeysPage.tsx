@@ -33,11 +33,11 @@ export function McpKeysPage() {
     return (
         <Page>
             <PageHeader
-                title="MCP keys"
-                description="Tokens for the agents that read and write through MCP."
+                title="Khoá MCP"
+                description="Token cho các agent đọc và ghi qua MCP."
                 actions={
                     <Button size="sm" disabled={!scopes.data} onClick={() => setDialog({ kind: "issue" })}>
-                        <Plus className="size-4" aria-hidden /> New key
+                        <Plus className="size-4" aria-hidden /> Khoá mới
                     </Button>
                 }
             />
@@ -49,8 +49,8 @@ export function McpKeysPage() {
             {list.data && keys.length === 0 && (
                 <EmptyState
                     icon={Copy}
-                    title="No keys yet"
-                    description="Issue the first key for the agent that should read your tournaments."
+                    title="Chưa có khoá nào"
+                    description="Cấp khoá đầu tiên cho agent cần đọc giải đấu của bạn."
                 />
             )}
 

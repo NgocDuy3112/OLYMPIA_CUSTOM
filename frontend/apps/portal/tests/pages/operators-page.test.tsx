@@ -20,17 +20,17 @@ describe("OperatorsPage", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New operator/ }))
+        await user.click(await screen.findByRole("button", { name: /Người vận hành mới/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.type(within(dialog).getByLabelText("Username"), "ngoc.duy")
-        await user.click(within(dialog).getByRole("button", { name: "Create operator" }))
+        await user.type(within(dialog).getByLabelText("Tên đăng nhập"), "ngoc.duy")
+        await user.click(within(dialog).getByRole("button", { name: "Tạo người vận hành" }))
 
         expect(await within(dialog).findByText("invite-token-1")).toBeInTheDocument()
         expect(within(dialog).queryByText(/curl/)).toBeNull()
 
-        await user.type(within(dialog).getByLabelText("Password"), "correct-horse-battery")
-        await user.type(within(dialog).getByLabelText("Confirm password"), "correct-horse-battery")
-        await user.click(await within(dialog).findByRole("button", { name: "Accept invite" }))
+        await user.type(within(dialog).getByLabelText("Mật khẩu"), "correct-horse-battery")
+        await user.type(within(dialog).getByLabelText("Nhập lại mật khẩu"), "correct-horse-battery")
+        await user.click(await within(dialog).findByRole("button", { name: "Nhận lời mời" }))
 
         const call = fetchMock?.mock.calls.find(
             ([url, init]) => url === "/portal/invites/accept" && init?.method === "POST"
@@ -39,7 +39,7 @@ describe("OperatorsPage", () => {
             token: "invite-token-1",
             password: "correct-horse-battery",
         })
-        expect(await within(dialog).findByRole("status")).toHaveTextContent(/Invite accepted/)
+        expect(await within(dialog).findByRole("status")).toHaveTextContent(/Đã nhận lời mời/)
     })
 
     it("blocks the accept until the two passwords match", async () => {
@@ -51,15 +51,15 @@ describe("OperatorsPage", () => {
             },
         })
 
-        await user.click(await screen.findByRole("button", { name: /New operator/ }))
+        await user.click(await screen.findByRole("button", { name: /Người vận hành mới/ }))
         const dialog = await screen.findByRole("dialog")
-        await user.type(within(dialog).getByLabelText("Username"), "ngoc.duy")
-        await user.click(within(dialog).getByRole("button", { name: "Create operator" }))
+        await user.type(within(dialog).getByLabelText("Tên đăng nhập"), "ngoc.duy")
+        await user.click(within(dialog).getByRole("button", { name: "Tạo người vận hành" }))
 
-        await user.type(await within(dialog).findByLabelText("Password"), "correct-horse-battery")
-        await user.type(within(dialog).getByLabelText("Confirm password"), "different")
+        await user.type(await within(dialog).findByLabelText("Mật khẩu"), "correct-horse-battery")
+        await user.type(within(dialog).getByLabelText("Nhập lại mật khẩu"), "different")
 
-        expect(within(dialog).getByRole("button", { name: "Accept invite" })).toBeDisabled()
-        expect(within(dialog).getByText("Passwords do not match")).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Nhận lời mời" })).toBeDisabled()
+        expect(within(dialog).getByText("Hai mật khẩu chưa giống nhau")).toBeInTheDocument()
     })
 })

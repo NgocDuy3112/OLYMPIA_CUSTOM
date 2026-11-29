@@ -7,12 +7,12 @@ export function OperatorsTable({ operators }: { operators: Operator[] }) {
         <Table>
             <TableHeader>
                 <TableRow>
-                    <TableHead>Username</TableHead>
-                    <TableHead>Name</TableHead>
+                    <TableHead>Tên đăng nhập</TableHead>
+                    <TableHead>Tên hiển thị</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead className="w-28">Role</TableHead>
-                    <TableHead className="w-32">Created</TableHead>
-                    <TableHead className="w-28">State</TableHead>
+                    <TableHead className="w-28">Vai trò</TableHead>
+                    <TableHead className="w-32">Ngày tạo</TableHead>
+                    <TableHead className="w-28">Trạng thái</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

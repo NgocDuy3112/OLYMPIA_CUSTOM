@@ -17,7 +17,7 @@ function AcceptInviteForm({ form, token }: { form: InviteForm; token: string }) 
     if (form.accepted) {
         return (
             <p role="status" className="text-sm text-muted-foreground">
-                Invite accepted — {form.fields.username} can now sign in with this password.
+                Đã nhận lời mời — {form.fields.username} có thể đăng nhập bằng mật khẩu này.
             </p>
         )
     }
@@ -30,7 +30,7 @@ function AcceptInviteForm({ form, token }: { form: InviteForm; token: string }) 
                 form.accept.mutate({ token, password: form.fields.password })
             }}
         >
-            <label className="text-sm font-medium" htmlFor="invite-password">Password</label>
+            <label className="text-sm font-medium" htmlFor="invite-password">Mật khẩu</label>
             <Input
                 id="invite-password"
                 type="password"
@@ -38,7 +38,7 @@ function AcceptInviteForm({ form, token }: { form: InviteForm; token: string }) 
                 value={form.fields.password}
                 onChange={(event) => form.setPassword(event.target.value)}
             />
-            <label className="text-sm font-medium" htmlFor="invite-confirm">Confirm password</label>
+            <label className="text-sm font-medium" htmlFor="invite-confirm">Nhập lại mật khẩu</label>
             <Input
                 id="invite-confirm"
                 type="password"
@@ -51,7 +51,7 @@ function AcceptInviteForm({ form, token }: { form: InviteForm; token: string }) 
             )}
             {form.accept.isError && <ErrorPanel message={errorMessage(form.accept.error)} />}
             <Button type="submit" disabled={form.acceptReason !== null || form.accept.isPending}>
-                Accept invite
+                Nhận lời mời
             </Button>
         </form>
     )
@@ -78,20 +78,20 @@ export function InviteOperatorDialog({ open, onClose }: { open: boolean; onClose
             <Dialog open={open} onOpenChange={handleOpenChange}>
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Invite created — shown once</DialogTitle>
+                        <DialogTitle>Đã tạo lời mời — chỉ hiện một lần</DialogTitle>
                     </DialogHeader>
                     <div className="grid gap-2">
                         <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-3">
                             <code className="min-w-0 flex-1 break-all font-mono text-xs">{inviteToken}</code>
                             <Button type="button" variant="outline" size="sm" onClick={() => copy(inviteToken)}>
                                 <Copy className="size-3.5" aria-hidden />
-                                <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                                <span aria-live="polite">{copied ? "Đã chép" : "Chép"}</span>
                             </Button>
                         </div>
                         <AcceptInviteForm form={form} token={inviteToken} />
                     </div>
                     <DialogFooter>
-                        <Button onClick={close}>Done</Button>
+                        <Button onClick={close}>Xong</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -109,12 +109,12 @@ export function InviteOperatorDialog({ open, onClose }: { open: boolean; onClose
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>New operator</DialogTitle>
+                        <DialogTitle>Người vận hành mới</DialogTitle>
                     </DialogHeader>
 
                     <div className="grid gap-4">
                         <div className="grid gap-2">
-                            <label className="text-sm font-medium" htmlFor="op-username">Username</label>
+                            <label className="text-sm font-medium" htmlFor="op-username">Tên đăng nhập</label>
                             <Input
                                 id="op-username"
                                 value={form.fields.username}
@@ -124,7 +124,7 @@ export function InviteOperatorDialog({ open, onClose }: { open: boolean; onClose
                             />
                         </div>
                         <div className="grid gap-2">
-                            <label className="text-sm font-medium" htmlFor="op-name">Display name (optional)</label>
+                            <label className="text-sm font-medium" htmlFor="op-name">Tên hiển thị (không bắt buộc)</label>
                             <Input
                                 id="op-name"
                                 value={form.fields.displayName}
@@ -134,7 +134,7 @@ export function InviteOperatorDialog({ open, onClose }: { open: boolean; onClose
                             />
                         </div>
                         <div className="grid gap-2">
-                            <label className="text-sm font-medium" htmlFor="op-email">Email (optional)</label>
+                            <label className="text-sm font-medium" htmlFor="op-email">Email (không bắt buộc)</label>
                             <Input
                                 id="op-email"
                                 type="email"
@@ -145,7 +145,7 @@ export function InviteOperatorDialog({ open, onClose }: { open: boolean; onClose
                                 maxLength={255}
                             />
                             <p className="text-xs text-muted-foreground">
-                                Only used to recover the account — no verification email exists yet.
+                                Chỉ dùng để khôi phục tài khoản — chưa có email xác thực.
                             </p>
                         </div>
                         {form.fields.error && <p role="alert" className="text-sm text-destructive">{form.fields.error}</p>}
@@ -154,7 +154,7 @@ export function InviteOperatorDialog({ open, onClose }: { open: boolean; onClose
                     <DialogFooter className="items-center gap-2">
                         <span className="mr-auto text-xs text-muted-foreground">{form.createReason}</span>
                         <Button type="button" variant="outline" onClick={close}>
-                            Cancel
+                            Huỷ
                         </Button>
                         <Button type="submit" disabled={form.createReason !== null || form.create.isPending}>
                             {form.createLabel}

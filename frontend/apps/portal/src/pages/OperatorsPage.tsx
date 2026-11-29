@@ -24,11 +24,11 @@ export function OperatorsPage() {
     return (
         <Page>
             <PageHeader
-                title="Operators"
-                description="Staff accounts that can run a live match."
+                title="Người vận hành"
+                description="Tài khoản nhân sự có thể điều hành một trận trực tiếp."
                 actions={
                     <Button size="sm" onClick={() => setInviting(true)}>
-                        <UserPlus className="size-4" aria-hidden /> New operator
+                        <UserPlus className="size-4" aria-hidden /> Người vận hành mới
                     </Button>
                 }
             />
@@ -39,8 +39,8 @@ export function OperatorsPage() {
             {list.data && operators.length === 0 && (
                 <EmptyState
                     icon={UserPlus}
-                    title="No staff accounts"
-                    description="Create the first operator — their invite token is shown once."
+                    title="Chưa có tài khoản nhân sự"
+                    description="Tạo người vận hành đầu tiên — token mời chỉ hiện một lần."
                 />
             )}
 

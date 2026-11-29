@@ -13,11 +13,11 @@ export function AuditEventTable({ rows, model }: { rows: AuditEventRow[]; model:
             <TableHeader>
                 <TableRow>
                     <TableHead className="w-10" />
-                    <TableHead className="w-44">When</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Actor</TableHead>
-                    <TableHead>Target</TableHead>
-                    <TableHead className="w-24">Match</TableHead>
+                    <TableHead className="w-44">Thời điểm</TableHead>
+                    <TableHead>Hành động</TableHead>
+                    <TableHead>Người thực hiện</TableHead>
+                    <TableHead>Đối tượng</TableHead>
+                    <TableHead className="w-24">Trận</TableHead>
                     <TableHead className="w-32">IP</TableHead>
                 </TableRow>
             </TableHeader>
@@ -32,7 +32,7 @@ export function AuditEventTable({ rows, model }: { rows: AuditEventRow[]; model:
                                         variant="ghost"
                                         size="icon-sm"
                                         aria-expanded={open}
-                                        aria-label={open ? "Collapse event" : "Expand event"}
+                                        aria-label={open ? "Thu gọn sự kiện" : "Mở rộng sự kiện"}
                                         onClick={() => model.toggle(row.id)}
                                     >
                                         {open ? (
@@ -93,7 +93,7 @@ export function AuditEventTable({ rows, model }: { rows: AuditEventRow[]; model:
                                                     onClick={() => model.copy(row)}
                                                 >
                                                     <Copy className="size-3.5" aria-hidden />
-                                                    {model.copiedId === row.id ? "Copied" : "Copy JSON"}
+                                                    {model.copiedId === row.id ? "Đã chép" : "Chép JSON"}
                                                 </Button>
                                             </div>
                                         </div>

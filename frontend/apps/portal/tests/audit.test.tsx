@@ -91,7 +91,7 @@ describe("AuditPage", () => {
             },
         })
 
-        expect(await screen.findByText("No audit events yet")).toBeInTheDocument()
+        expect(await screen.findByText("Chưa có thao tác nào")).toBeInTheDocument()
     })
 
     it("refetches with the trimmed search after the debounce", async () => {
@@ -104,7 +104,7 @@ describe("AuditPage", () => {
         })
 
         await screen.findByRole("table")
-        const search = screen.getByLabelText("Search audit events")
+        const search = screen.getByLabelText("Tìm trong nhật ký")
         expect(search).toHaveAttribute("maxLength", "200")
         await user.type(search, "key")
 
@@ -119,17 +119,17 @@ describe("AuditPage", () => {
     it("populates the action dropdown from the actions endpoint", async () => {
         renderWithProviders(<AuditPage />, { routes: baseRoutes })
 
-        const select = screen.getByLabelText("Action")
+        const select = screen.getByLabelText("Hành động")
         expect(await within(select).findByRole("option", { name: "account_disabled" })).toBeInTheDocument()
         expect(within(select).getByRole("option", { name: "mcp_key_issued" })).toBeInTheDocument()
-        expect(within(select).getByRole("option", { name: "All actions" })).toBeInTheDocument()
+        expect(within(select).getByRole("option", { name: "Mọi hành động" })).toBeInTheDocument()
     })
 
     it("expands a row into its formatted details JSON", async () => {
         const user = userEvent.setup()
         renderWithProviders(<AuditPage />, { routes: baseRoutes })
 
-        const expand = await screen.findByRole("button", { name: "Expand event" })
+        const expand = await screen.findByRole("button", { name: "Mở rộng sự kiện" })
         expect(expand).toHaveAttribute("aria-expanded", "false")
         await user.click(expand)
 
@@ -150,11 +150,11 @@ describe("AuditPage", () => {
         })
         renderWithProviders(<AuditPage />, { routes: baseRoutes })
 
-        await user.click(await screen.findByRole("button", { name: "Expand event" }))
-        await user.click(screen.getByRole("button", { name: /Copy JSON/ }))
+        await user.click(await screen.findByRole("button", { name: "Mở rộng sự kiện" }))
+        await user.click(screen.getByRole("button", { name: /Chép JSON/ }))
 
         expect(writeText).toHaveBeenCalledWith(JSON.stringify(details, null, 2))
-        expect(screen.getByRole("button", { name: /Copied/ })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: /Đã chép/ })).toBeInTheDocument()
     })
 
     it("prepends an audit_event frame on page 1 with no filters", async () => {
@@ -186,7 +186,7 @@ describe("AuditPage", () => {
             },
         })
 
-        await user.type(screen.getByLabelText("Search audit events"), "key")
+        await user.type(screen.getByLabelText("Tìm trong nhật ký"), "key")
         await waitFor(() =>
             expect(screen.getByRole("table")).toBeInTheDocument()
         )
@@ -214,11 +214,11 @@ describe("AuditPage", () => {
             },
         })
 
-        const link = await screen.findByRole("link", { name: /Export CSV/ })
+        const link = await screen.findByRole("link", { name: /Xuất CSV/ })
         expect(link).toHaveAttribute("href", "/portal/audit-events/export")
         expect(link).toHaveAttribute("download")
 
-        await user.type(screen.getByLabelText("Search audit events"), "key")
+        await user.type(screen.getByLabelText("Tìm trong nhật ký"), "key")
         await waitFor(() =>
             expect(link).toHaveAttribute("href", "/portal/audit-events/export?q=key")
         )

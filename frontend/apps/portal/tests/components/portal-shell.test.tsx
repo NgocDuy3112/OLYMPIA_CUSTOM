@@ -45,20 +45,20 @@ describe("PortalShell", () => {
         renderShell("/")
 
         expect(await screen.findByText("list page")).toBeInTheDocument()
-        expect(screen.getByText("Tournaments")).toBeInTheDocument()
+        expect(screen.getByText("Giải đấu")).toBeInTheDocument()
         expect(screen.getByText("Thí sinh")).toBeInTheDocument()
-        expect(screen.getByText("Questions")).toBeInTheDocument()
-        expect(screen.getByText("MCP keys")).toBeInTheDocument()
-        expect(await screen.findByText("Operators")).toBeInTheDocument()
-        expect(screen.getByRole("button", { name: /Sign out/ })).toBeInTheDocument()
+        expect(screen.getByText("Câu hỏi")).toBeInTheDocument()
+        expect(screen.getByText("Khoá MCP")).toBeInTheDocument()
+        expect(await screen.findByText("Người vận hành")).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: /Đăng xuất/ })).toBeInTheDocument()
     })
 
     it("hides the Operators item from a non-admin", async () => {
         stubFetch({ "GET /portal/auth/me": me("OPERATOR") })
         renderShell("/")
 
-        expect(await screen.findByText("Questions")).toBeInTheDocument()
-        expect(screen.queryByText("Operators")).toBeNull()
+        expect(await screen.findByText("Câu hỏi")).toBeInTheDocument()
+        expect(screen.queryByText("Người vận hành")).toBeNull()
     })
 
     it("marks the nav item of the open page as current", async () => {
@@ -66,8 +66,8 @@ describe("PortalShell", () => {
         renderShell("/questions")
 
         expect(await screen.findByText("questions page")).toBeInTheDocument()
-        expect(screen.getByRole("link", { name: "Questions" })).toHaveAttribute("aria-current", "page")
-        expect(screen.getByRole("link", { name: "Tournaments" })).not.toHaveAttribute("aria-current")
+        expect(screen.getByRole("link", { name: "Câu hỏi" })).toHaveAttribute("aria-current", "page")
+        expect(screen.getByRole("link", { name: "Giải đấu" })).not.toHaveAttribute("aria-current")
     })
 
     it("shows NO context block on a match page either (removed — the page itself is the context)", async () => {
@@ -99,7 +99,7 @@ describe("PortalShell", () => {
         })
         renderShell("/")
 
-        await user.click(await screen.findByRole("button", { name: /Sign out/ }))
+        await user.click(await screen.findByRole("button", { name: /Đăng xuất/ }))
 
         expect(
             fetchMock.mock.calls.some(

@@ -8,15 +8,15 @@ import { useLogout, useMe } from "@/lib/session"
 const NAV = [
     {
         to: "/",
-        label: "Tournaments",
+        label: "Giải đấu",
         icon: Trophy,
         match: (path: string) => path === "/" || path.startsWith("/tournaments"),
     },
     { to: "/players", label: "Thí sinh", icon: UsersRound, match: (p: string) => p === "/players" || p.startsWith("/players") },
-    { to: "/questions", label: "Questions", icon: BookOpen, match: (p: string) => p.startsWith("/questions") },
-    { to: "/mcp-keys", label: "MCP keys", icon: KeyRound, match: (p: string) => p.startsWith("/mcp-keys") },
-    { to: "/operators", label: "Operators", icon: Users, match: (p: string) => p.startsWith("/operators"), adminOnly: true },
-    { to: "/audit", label: "Audit log", icon: ScrollText, match: (p: string) => p.startsWith("/audit"), adminOnly: true },
+    { to: "/questions", label: "Câu hỏi", icon: BookOpen, match: (p: string) => p.startsWith("/questions") },
+    { to: "/mcp-keys", label: "Khoá MCP", icon: KeyRound, match: (p: string) => p.startsWith("/mcp-keys") },
+    { to: "/operators", label: "Người vận hành", icon: Users, match: (p: string) => p.startsWith("/operators"), adminOnly: true },
+    { to: "/audit", label: "Nhật ký thao tác", icon: ScrollText, match: (p: string) => p.startsWith("/audit"), adminOnly: true },
     { to: "/account", label: "Tài khoản", icon: UserRound, match: (p: string) => p.startsWith("/account") },
 ] as const
 
@@ -32,12 +32,12 @@ export function PortalShell() {
                 href="#portal-main"
                 className="sr-only rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-                Skip to content
+                Bỏ qua, tới nội dung
             </a>
             <aside className="sticky top-0 flex h-dvh w-14 shrink-0 flex-col overflow-y-auto border-r bg-muted/30 lg:w-56">
                 <Link
                     to="/"
-                    aria-label="AOC home"
+                    aria-label="Trang chủ AOC"
                     className="flex items-center justify-center gap-2 border-b px-2 py-4 font-medium transition-colors outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 lg:justify-start lg:px-4"
                 >
                     <span
@@ -49,7 +49,7 @@ export function PortalShell() {
                     <span className="hidden lg:inline">AOC</span>
                 </Link>
 
-                <nav aria-label="Main navigation" className="flex flex-col gap-1 p-2">
+                <nav aria-label="Điều hướng chính" className="flex flex-col gap-1 p-2">
                     {NAV.map((item) => {
                         if ("adminOnly" in item && item.adminOnly && me?.role !== "ADMIN") return null
                         const active = item.match(pathname)
@@ -84,12 +84,12 @@ export function PortalShell() {
                     <Button
                         variant="ghost"
                         className="w-full justify-center gap-2.5 lg:justify-start"
-                        aria-label="Sign out"
+                        aria-label="Đăng xuất"
                         disabled={logout.isPending}
                         onClick={() => logout.mutate()}
                     >
                         <LogOut className="size-4 shrink-0" aria-hidden />
-                        <span className="hidden lg:inline">Sign out</span>
+                        <span className="hidden lg:inline">Đăng xuất</span>
                     </Button>
                 </div>
             </aside>

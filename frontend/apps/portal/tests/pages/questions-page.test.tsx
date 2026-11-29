@@ -58,7 +58,7 @@ describe("QuestionsPage", () => {
         const fetchMock = stubBank()
         renderWithProviders(<QuestionsPage />)
 
-        await user.click(await screen.findByRole("button", { name: /New question/ }))
+        await user.click(await screen.findByRole("button", { name: /Câu hỏi mới/ }))
         const dialog = await screen.findByRole("dialog")
 
         await user.type(within(dialog).getByLabelText("Question"), "Thủ đô của Việt Nam là?")
@@ -89,7 +89,7 @@ describe("QuestionsPage", () => {
         const fetchMock = stubBank()
         renderWithProviders(<QuestionsPage />)
 
-        await user.click(await screen.findByRole("button", { name: /New question/ }))
+        await user.click(await screen.findByRole("button", { name: /Câu hỏi mới/ }))
         const dialog = await screen.findByRole("dialog")
 
         await user.type(within(dialog).getByLabelText("Question"), "Có hình minh hoạ")
@@ -125,7 +125,7 @@ describe("QuestionsPage", () => {
         stubBank()
         renderWithProviders(<QuestionsPage />)
 
-        await user.click(await screen.findByRole("button", { name: /New question/ }))
+        await user.click(await screen.findByRole("button", { name: /Câu hỏi mới/ }))
         const dialog = await screen.findByRole("dialog")
 
         expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled()

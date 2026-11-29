@@ -50,7 +50,7 @@ export function MatchPage() {
                     description="Nó có thể đã bị xóa — quay lại danh sách trận của giải."
                     action={
                         <Link to={back} className={buttonVariants({ variant: "link", size: "sm" })}>
-                            Quay lại Matches
+                            Quay lại danh sách trận
                         </Link>
                     }
                 />
@@ -63,8 +63,8 @@ export function MatchPage() {
 
     return (
         <Page>
-            <nav aria-label="Breadcrumb" className={crumbs}>
-                <Link className={crumbLink} to="/">Tournaments</Link>
+            <nav aria-label="Đường dẫn" className={crumbs}>
+                <Link className={crumbLink} to="/">Giải đấu</Link>
                 <ChevronRight className="size-3.5" aria-hidden />
                 <Link className={crumbLink} to={back}>
                     {tournament.data?.name ?? "…"}

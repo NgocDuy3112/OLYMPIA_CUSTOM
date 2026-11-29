@@ -34,17 +34,17 @@ export function IssueKeyDialog({
             <Dialog open={open} onOpenChange={(next) => { if (!next) close() }}>
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Key issued — shown once</DialogTitle>
+                        <DialogTitle>Đã cấp khoá — chỉ hiện một lần</DialogTitle>
                     </DialogHeader>
                     <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-3">
                         <code className="min-w-0 flex-1 break-all font-mono text-xs">{issued}</code>
                         <Button type="button" variant="outline" size="sm" onClick={() => copy(issued)}>
                             <Copy className="size-3.5" aria-hidden />
-                            <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                            <span aria-live="polite">{copied ? "Đã chép" : "Chép"}</span>
                         </Button>
                     </div>
                     <DialogFooter>
-                        <Button onClick={close}>Done</Button>
+                        <Button onClick={close}>Xong</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -69,31 +69,31 @@ export function IssueKeyDialog({
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>New MCP key</DialogTitle>
+                        <DialogTitle>Khoá MCP mới</DialogTitle>
                     </DialogHeader>
 
                     <div className="grid gap-4">
                         <div className="grid gap-2">
-                            <label className="text-sm font-medium" htmlFor="key-label">Label</label>
+                            <label className="text-sm font-medium" htmlFor="key-label">Nhãn</label>
                             <Input
                                 id="key-label"
                                 value={form.fields.label}
                                 onChange={(event) => form.setLabel(event.target.value)}
-                                placeholder="CI bot · read-only"
+                                placeholder="CI bot · chỉ đọc"
                                 maxLength={100}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <span className="text-sm font-medium">Scopes</span>
+                            <span className="text-sm font-medium">Phạm vi</span>
                             <div className="grid gap-2">
                                 {catalogue.map((scope) => (
-                                    <label key={scope.id} className="flex items-center gap-2 text-sm">
+                                    <label key={scope.id} className="flex cursor-pointer items-center gap-2 text-sm">
                                         <input
                                             type="checkbox"
                                             checked={form.fields.selected.includes(scope.id)}
                                             onChange={() => form.toggleScope(scope.id)}
-                                            className="size-4"
+                                            className="size-4 shrink-0"
                                         />
                                         <span>{scope.title}</span>
                                         <span className="font-mono text-xs text-muted-foreground">{scope.id}</span>
@@ -103,7 +103,7 @@ export function IssueKeyDialog({
                         </div>
 
                         <div className="grid gap-2">
-                            <label className="text-sm font-medium" htmlFor="key-expires">Expires (optional)</label>
+                            <label className="text-sm font-medium" htmlFor="key-expires">Hết hạn (không bắt buộc)</label>
                             <Input
                                 id="key-expires"
                                 type="date"
@@ -118,7 +118,7 @@ export function IssueKeyDialog({
                     <DialogFooter className="items-center gap-2">
                         <span className="mr-auto text-xs text-muted-foreground">{form.reason}</span>
                         <Button type="button" variant="outline" onClick={close}>
-                            Cancel
+                            Huỷ
                         </Button>
                         <Button type="submit" disabled={form.reason !== null || form.isPending}>
                             {form.issueLabel}
