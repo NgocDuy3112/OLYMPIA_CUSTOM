@@ -30,11 +30,17 @@ export function MatchCard({ match, featured = false, onOpen }: MatchCardProps) {
             className={cn(
                 SOLID_SURFACE,
                 isLive && "ring-1 ring-destructive/40",
-                featured && "ring-2 ring-destructive"
+                featured && "ring-2 ring-destructive",
+                onOpen && "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
             )}
             role={cardRole}
             tabIndex={cardTabIndex}
             onClick={onOpen}
+            onKeyDown={onOpen ? (event) => {
+                if (event.key !== "Enter" && event.key !== " ") return
+                event.preventDefault()
+                onOpen()
+            } : undefined}
         >
             <CardContent className="flex flex-col gap-3 sm:flex-row sm:gap-5">
                 <div className="flex shrink-0 flex-row items-center justify-center gap-3 self-stretch border-b border-border pb-2 sm:w-36 sm:flex-col sm:border-b-0 sm:border-r sm:gap-1 sm:pb-0 sm:pr-4">

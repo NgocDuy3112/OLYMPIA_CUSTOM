@@ -98,7 +98,7 @@ export function PlayerDrawer({
                                 {player.name}
                             </DialogTitle>
                         </div>
-                        <DialogPrimitive.Close className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                        <DialogPrimitive.Close className="rounded-md p-2 text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
                             <X className="size-4" aria-hidden />
                             <span className="sr-only">Đóng</span>
                         </DialogPrimitive.Close>

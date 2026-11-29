@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { buttonVariants } from "@shared/ui/button"
+import { Input } from "@shared/ui/input"
 import {
     Card,
     CardContent,
@@ -106,9 +107,6 @@ export function LoginPage() {
         )
     }
 
-    const inputClass =
-        "h-10 w-full rounded-lg border border-input bg-background px-3 font-sans text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
-
     return (
         <div className="mx-auto flex w-full max-w-96 flex-col gap-4 px-4 py-12">
             <Card>
@@ -134,9 +132,10 @@ export function LoginPage() {
                     <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
                         <button
                             type="button"
+                            aria-pressed={mode === "login"}
                             onClick={() => setMode("login")}
                             className={cn(
-                                "rounded-md px-2 py-1.5 font-sans text-sm font-semibold transition",
+                                "rounded-md px-2 py-2 font-sans text-sm font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                 mode === "login"
                                     ? "bg-background text-foreground shadow-sm"
                                     : "text-muted-foreground",
@@ -146,9 +145,10 @@ export function LoginPage() {
                         </button>
                         <button
                             type="button"
+                            aria-pressed={mode === "register"}
                             onClick={() => setMode("register")}
                             className={cn(
-                                "rounded-md px-2 py-1.5 font-sans text-sm font-semibold transition",
+                                "rounded-md px-2 py-2 font-sans text-sm font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                 mode === "register"
                                     ? "bg-background text-foreground shadow-sm"
                                     : "text-muted-foreground",
@@ -160,34 +160,34 @@ export function LoginPage() {
 
                     <form className="flex flex-col gap-2" onSubmit={submit} aria-busy={busy}>
                         {mode === "register" && (
-                            <input
+                            <Input
                                 type="text"
                                 value={displayName}
                                 onChange={(event) => setDisplayName(event.target.value)}
                                 placeholder="Tên hiển thị (không bắt buộc)"
-                                className={inputClass}
+                                className="h-10 font-sans"
                                 aria-label="Tên hiển thị"
                                 maxLength={80}
                             />
                         )}
-                        <input
+                        <Input
                             type="email"
                             required
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
                             placeholder="Email"
-                            className={inputClass}
+                            className="h-10 font-sans"
                             aria-label="Email"
                             autoComplete="email"
                         />
-                        <input
+                        <Input
                             type="password"
                             required
                             minLength={8}
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder={mode === "register" ? "Mật khẩu (tối thiểu 8 ký tự)" : "Mật khẩu"}
-                            className={inputClass}
+                            className="h-10 font-sans"
                             aria-label="Mật khẩu"
                             autoComplete={mode === "register" ? "new-password" : "current-password"}
                         />
@@ -212,7 +212,7 @@ export function LoginPage() {
                             aria-busy={busy}
                             className={cn(buttonVariants({ size: "lg" }), "h-10 w-full disabled:opacity-60")}
                         >
-                            {busy ? "…" : mode === "login" ? "Vào trận" : "Tạo tài khoản"}
+                            {busy ? "Đang gửi…" : mode === "login" ? "Vào trận" : "Tạo tài khoản"}
                         </button>
                     </form>
                 </CardContent>
@@ -220,6 +220,7 @@ export function LoginPage() {
             </Card>
 
             <p className="text-center font-sans text-xs leading-relaxed text-muted-foreground">
+                Xem{" "}
                 <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">
                     Chính sách quyền riêng tư
                 </Link>

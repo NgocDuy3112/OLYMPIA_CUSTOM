@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { Button } from "@shared/ui/button"
+import { cn } from "cn"
+import { Button, buttonVariants } from "@shared/ui/button"
 import { Card, CardContent } from "@shared/ui/card"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@shared/ui/field"
 import { Input } from "@shared/ui/input"
@@ -59,7 +60,7 @@ export function CodePage() {
                         </div>
                         <Link
                             to={loginLink("/code")}
-                            className="mx-auto rounded-lg bg-primary px-4 py-2 font-sans text-sm font-semibold text-primary-foreground"
+                            className={cn(buttonVariants({ size: "lg" }), "mx-auto")}
                         >
                             Đăng nhập
                         </Link>
@@ -139,7 +140,7 @@ export function CodePage() {
             </Card>
 
             <p className="text-center font-sans text-xs leading-relaxed text-muted-foreground">
-                
+                Xem{" "}
                 <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">
                     Chính sách quyền riêng tư
                 </Link>

@@ -153,6 +153,15 @@ function ScheduleRoute() {
         () => schedule.data?.items.map((row) => toMatch(row, tournament.rounds)) ?? [],
         [schedule.data, tournament.rounds],
     )
+    if (schedule.error) {
+        return (
+            <ErrorPanel
+                title="Không tải được lịch thi đấu"
+                message="Kết nối tới máy chủ thất bại. Vui lòng thử lại."
+                onRetry={() => void schedule.refetch()}
+            />
+        )
+    }
     return <SchedulePage tournament={tournament} matches={matches} loading={schedule.isPending} />
 }
 
@@ -167,8 +176,25 @@ function StandingsRoute() {
     )
     const rows = useMemo(() => toStandings(standings.data?.rows ?? []), [standings.data])
 
-    if (standings.isPending || schedule.isPending) return <PageLoading />
-    return <StandingsPage rows={rows} matches={matches} loading={standings.isPending} />
+    if (standings.error || schedule.error) {
+        return (
+            <ErrorPanel
+                title="Không tải được bảng xếp hạng"
+                message="Kết nối tới máy chủ thất bại. Vui lòng thử lại."
+                onRetry={() => {
+                    void standings.refetch()
+                    void schedule.refetch()
+                }}
+            />
+        )
+    }
+    return (
+        <StandingsPage
+            rows={rows}
+            matches={matches}
+            loading={standings.isPending || schedule.isPending}
+        />
+    )
 }
 
 function PlainLayout() {
@@ -215,6 +241,12 @@ function NotFoundPage() {
     return (
         <div className="mx-auto flex w-full max-w-360 flex-col items-center gap-3 px-4 py-16 text-center">
             <p className="font-medium">Không tìm thấy trang</p>
+            <p className="text-sm text-muted-foreground">
+                Đường dẫn này không còn tồn tại. Quay về lịch thi đấu để xem các trận đang diễn ra.
+            </p>
+            <Link to="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                Về lịch thi đấu
+            </Link>
         </div>
     )
 }

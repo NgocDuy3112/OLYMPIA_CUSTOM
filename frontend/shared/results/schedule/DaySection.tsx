@@ -9,14 +9,14 @@ interface DaySectionProps {
 }
 
 export function DaySection({ date, matches, onOpenMatch }: DaySectionProps) {
-    let matchSuffix = "es"
-    if (matches.length === 1) matchSuffix = ""
+    let countText = `${matches.length} trận`
+    if (matches.length === 1) countText = "1 trận"
     return (
         <section className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3 border-b pb-2">
                 <h2 className="font-heading text-lg font-semibold">{formatDay(date)}</h2>
                 <span className="text-xs tabular-nums text-muted-foreground">
-                    {matches.length} match{matchSuffix}
+                    {countText}
                 </span>
             </div>
             {matches.map((match) => (

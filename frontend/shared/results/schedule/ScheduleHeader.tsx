@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Settings } from "lucide-react";
 
 
 interface ScheduleHeaderProps {
-    title?: string
+    title: string
     dayLabel?: string
     onPrevDay?: () => void
     onNextDay?: () => void
@@ -14,7 +14,7 @@ interface ScheduleHeaderProps {
 
 
 export function ScheduleHeader({
-    title = "Sớm Nay",
+    title,
     dayLabel = "Hôm nay",
     onPrevDay,
     onNextDay,
@@ -31,7 +31,7 @@ export function ScheduleHeader({
                             variant="ghost"
                             size="icon"
                             className="rounded-none"
-                            aria-label="Previous day"
+                            aria-label="Ngày trước"
                             onClick={onPrevDay}
                         >
                             <ArrowLeft />
@@ -48,21 +48,23 @@ export function ScheduleHeader({
                             variant="ghost"
                             size="icon"
                             className="rounded-none"
-                            aria-label="Next day"
+                            aria-label="Ngày sau"
                             onClick={onNextDay}
                         >
                             <ArrowRight />
                         </Button>
                     </div>
 
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Settings"
-                        onClick={onSettings}
-                    >
-                        <Settings />
-                    </Button>
+                    {onSettings && (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Cài đặt"
+                            onClick={onSettings}
+                        >
+                            <Settings />
+                        </Button>
+                    )}
                 </>
             }
         />

@@ -1,5 +1,7 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { cn } from "cn"
 import { Card, CardContent } from "@shared/ui/card"
+import { buttonVariants } from "@shared/ui/button"
 import { ApiError } from "@shared/lib/api"
 import { isUnauthorized, loginLink, useChangePassword, useMe } from "@shared/session"
 import { authNextTarget } from "@shared/results/links"
@@ -41,7 +43,7 @@ export function ChangePasswordPage({ minLength = PASSWORD_MIN }: { minLength?: n
                         </div>
                         <Link
                             to={loginLink(`/password?next=${encodeURIComponent(back)}`)}
-                            className="mx-auto rounded-lg bg-primary px-4 py-2 font-sans text-sm font-semibold text-primary-foreground"
+                            className={cn(buttonVariants({ size: "lg" }), "mx-auto")}
                         >
                             Đăng nhập
                         </Link>
@@ -85,7 +87,7 @@ export function ChangePasswordPage({ minLength = PASSWORD_MIN }: { minLength?: n
             </Card>
 
             <p className="text-center font-sans text-xs leading-relaxed text-muted-foreground">
-                Đây là mật khẩu của bạn
+                Đây là mật khẩu của bạn — xem{" "}
                 <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">
                     Chính sách quyền riêng tư
                 </Link>

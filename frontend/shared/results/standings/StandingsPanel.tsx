@@ -37,7 +37,7 @@ export function StandingsPanel({
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-xl">
                     <Trophy className="size-4" aria-hidden />
-                    AOC Ranking
+                    Bảng xếp hạng AOC
                 </CardTitle>
                 <CardDescription>
                     Xếp hạng theo tiến độ — thí sinh càng đi sâu, thứ hạng càng cao

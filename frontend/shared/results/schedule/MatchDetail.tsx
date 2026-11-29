@@ -101,10 +101,10 @@ export function MatchDetail({ match, rounds, onBack, variant = "page" }: MatchDe
             </Card>
 
             <Tabs defaultValue="general">
-                <TabsList className="w-full!">
-                    <TabsTrigger value="general">Tổng Quan</TabsTrigger>
+                <TabsList className="w-full! justify-start overflow-x-auto">
+                    <TabsTrigger value="general" className="flex-none">Tổng quan</TabsTrigger>
                     {rounds.map((round) => (
-                        <TabsTrigger key={round.id} value={round.id}>
+                        <TabsTrigger key={round.id} value={round.id} className="flex-none">
                             {round.name}
                         </TabsTrigger>
                     ))}
