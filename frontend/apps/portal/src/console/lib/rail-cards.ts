@@ -62,7 +62,16 @@ function ringOf(id: string, input: RailCardsInput): CardData["ring"] {
         return undefined
     }
     if (input.roundId === "giai-ma") return undefined
-    if (input.selectedPlayerId === id) return "selected"
+    if (input.selectedPlayerId === id) {
+        // Ve-dich's designation means two things: during the pick stage it is the
+        // turn the operator just chose, but with a question open the engine names
+        // its own subject — the answerer. That one wears the subtle "active" ring:
+        // reading it as "picked" lit the card while the console held no tick, and
+        // a correct click then refused with "chọn thí sinh trước khi chấm".
+        const engineSubject = input.roundId === "ve-dich"
+            && (input.judgingId !== null || input.resolvingId !== null)
+        return engineSubject ? "active" : "selected"
+    }
     const targetIsLive = (input.judgingId ?? input.resolvingId) !== null
     if (input.target === id && targetIsLive) return "selected"
     return undefined

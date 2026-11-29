@@ -54,6 +54,7 @@ function RiengHarness({
         resolvingId: judging.resolvingId,
         target: judging.target,
         selectedIds: judging.selectedIds,
+        selectedPlayerId: projection.selectedPlayerId ?? null,
         videoOf: () => null,
         peerControls: new Map(),
         giaiMa: null,
@@ -127,6 +128,27 @@ describe("VeDichRieng — a verdict press grades the seat the operator picked", 
         await user.click(screen.getByRole("button", { name: "Sai" }))
 
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("INCORRECT")
+    })
+
+    it("the engine's answerer never reads as picked — only the console's tick does", async () => {
+        const user = userEvent.setup()
+        render(
+            <RiengHarness
+                projection={{ ...opened, selectedPlayerId: "u1" }}
+                mc={veDichMc({ phase: 2, turnPlayerId: "u1", answererId: "u1", openStage: "buzz", clockStarted: true })}
+            />,
+        )
+
+        // The engine names its own subject: a subtle ring, not the console's pick —
+        // a lit card behind an empty tick is what refused a correct click.
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull()
+
+        await user.click(cardOf("An"))
+        expect(cardOf("An")).toHaveAttribute("aria-pressed", "true")
+
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
+        expect(screen.queryByRole("alert")).toBeNull()
     })
 
     it("a seat the turn does not score takes no verdict", async () => {

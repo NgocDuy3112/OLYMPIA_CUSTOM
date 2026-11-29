@@ -108,6 +108,31 @@ describe("railCardsOf — the ring: giai-ma marks the multi-select, other rounds
         expect(ringOf(cards, "u1")).toBeUndefined()
     })
 
+    it("the open question's answerer is the engine's subject — active, never picked", () => {
+        // With a question open, ve-dich's selectedPlayerId is open.Answerer: the
+        // engine naming its own subject, not a console pick. Reading it as
+        // "picked" lit the card while the console held no tick.
+        const cards = railCardsOf(input({
+            roundId: "ve-dich",
+            judgingId: "q1",
+            resolvingId: "q1",
+            selectedPlayerId: "u1",
+            veDich: { phase: 2, turnPlayerId: "u1", answererId: "u1" } as never,
+        }))
+        expect(ringOf(cards, "u1")).toBe("active")
+        expect(ringOf(cards, "u2")).toBeUndefined()
+    })
+
+    it("a console tick on that same seat still reads picked", () => {
+        const cards = railCardsOf(input({
+            roundId: "ve-dich",
+            judgingId: "q1",
+            selectedPlayerId: "u1",
+            selectedIds: new Set(["u1"]),
+        }))
+        expect(ringOf(cards, "u1")).toBe("selected")
+    })
+
     it("lights only the player the controller picked, never the turn's first seat", () => {
         const cards = railCardsOf(input({
             roundId: "ve-dich",
