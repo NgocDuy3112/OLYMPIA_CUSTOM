@@ -3,37 +3,7 @@ import { ApiError } from "@shared/lib/api"
 import { useMatchAuditLog } from "@shared/http/match-log"
 import { DECK_PAD, TYPE, pt } from "@shared/deck/geometry"
 import type { MatchLogItem } from "@shared/wire/match-log"
-
-/** Verified against the actions the backend really writes (LiveAction.Describe,
- *  DraftAuditStore, MatchStatusChange, MatchRoutes, MatchCodesService, TieBreakRoutes).
- *  Anything outside this table keeps its raw action name. */
-const ACTION_LABELS: Record<string, string> = {
-    PICK: "Chọn câu hỏi",
-    BUZZ: "Bấm chuông",
-    POWER: "Dùng quyền trợ giúp",
-    answer_drafted: "Gửi đáp án",
-    answer_judged: "Chấm đáp án",
-    answers_judged: "Chấm nhiều đáp án",
-    answer_revealed: "Hiện đáp án",
-    answer_regraded: "Chấm lại đáp án",
-    answer_verdict_changed: "Đổi kết quả chấm",
-    ve_dich_resolved: "Xử lý Về đích",
-    score_adjusted: "Điều chỉnh điểm",
-    console_error: "Lỗi thao tác",
-    match_started: "Bắt đầu trận",
-    match_ended: "Kết thúc trận",
-    match_results_saved: "Lưu kết quả trận",
-    match_config_updated: "Sửa cấu hình trận",
-    match_announced: "Thông báo trận",
-    seat_claimed: "Nhận ghế",
-    seat_ejected: "Văng khỏi ghế",
-    code_rotated: "Đổi mã phòng",
-    tiebreak_started: "Bắt đầu câu hỏi phụ",
-    tiebreak_opened: "Mở chuông phụ",
-    tiebreak_judged: "Chấm câu hỏi phụ",
-    tiebreak_advanced: "Chuyển câu hỏi phụ",
-    tiebreak_ended: "Kết thúc câu hỏi phụ",
-}
+import { ACTION_LABELS } from "./action-labels"
 
 function timeOf(at: string): string {
     return new Date(at).toLocaleTimeString("vi-VN", {

@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useVerdictFlash, type SeatVerdicts } from "@shared/deck/score-flash"
 import { VerdictFlashLayer } from "@shared/deck/verdict-flash"
+import { PlayerCard, type RailCardData } from "@shared/deck/rail-card-view"
 
 function Probe({ points, verdicts }: { points: number; verdicts: SeatVerdicts }) {
     const flash = useVerdictFlash(points, verdicts)
@@ -93,5 +94,36 @@ describe("verdict flash — the card marks the question its verdict lands on", (
 
         rerender(<Probe points={5} verdicts={{ q1: "CORRECT" }} />)
         expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("hands the card back even when the view re-renders mid-beat", () => {
+        const { rerender } = render(<Probe points={20} verdicts={{}} />)
+        rerender(<Probe points={40} verdicts={{ q1: "CORRECT" }} />)
+        expect(screen.getByRole("status")).toBeTruthy()
+
+        // Same keys, a fresh object — exactly what every rail render produces.
+        // The re-render must not cancel the hand-back timer.
+        rerender(<Probe points={40} verdicts={{ q1: "CORRECT" }} />)
+        act(() => {
+            vi.advanceTimersByTime(2100)
+        })
+        expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("gives the card its name and score back after the beat", () => {
+        const base: RailCardData = { id: "u1", name: "Hữu Khang", points: 0, state: "waiting" }
+        const { rerender } = render(<PlayerCard card={{ ...base, verdicts: {} }} />)
+
+        // A verdict lands (wrong, no points): the card fades its own contents.
+        rerender(<PlayerCard card={{ ...base, verdicts: { q1: "INCORRECT" } }} />)
+        expect(screen.getByText("Hữu Khang").closest(".contents-faded")).not.toBeNull()
+
+        // A re-render mid-beat must not freeze the fade — the name and the
+        // score under it come back when the beat ends.
+        rerender(<PlayerCard card={{ ...base, verdicts: { q1: "INCORRECT" } }} />)
+        act(() => {
+            vi.advanceTimersByTime(2100)
+        })
+        expect(screen.getByText("Hữu Khang").closest(".contents-faded")).toBeNull()
     })
 })

@@ -57,6 +57,14 @@ public class LiveActionDescribeTests
     }
 
     [Fact]
-    public void An_action_outside_the_audit_set_has_no_description()
-        => Assert.Null(new LiveAction.VeDichStart(null).Describe("ve-dich"));
+    public void A_round_start_describes_the_round_it_started()
+    {
+        // Once every kind was owed a journal entry, the plain round start got
+        // one too — the reflection test keeps the rest of the kinds honest.
+        var described = new LiveAction.VeDichStart(null).Describe("ve-dich")!.Value;
+
+        Assert.Equal("round_started", described.Action);
+        var details = JsonDefaults.Serialize(described.Details);
+        Assert.Equal("ve-dich", details.GetProperty("roundId").GetString());
+    }
 }

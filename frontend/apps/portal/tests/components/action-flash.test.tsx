@@ -22,7 +22,7 @@ describe("action flash — the stage says which action just landed", () => {
     })
 
     it("records what the screen opens with and replays none of it", () => {
-        render(<Probe signals={[{ kind: "buzz", key: "q1:u1" }]} />)
+        render(<Probe signals={[{ kind: "keyword-wrong", key: "u1:INCORRECT" }]} />)
         expect(screen.queryByRole("status")).toBeNull()
     })
 
@@ -40,18 +40,18 @@ describe("action flash — the stage says which action just landed", () => {
     it("plays one cue when a chain lands two actions at once", () => {
         const { rerender } = render(<Probe signals={[]} />)
         rerender(<Probe signals={[
-            { kind: "open-question", key: "q1" },
-            { kind: "start-clock", key: "q1" },
+            { kind: "power-assign", key: "u1", detail: "An" },
+            { kind: "lock-hints", key: "h1" },
         ]} />)
 
         const status = screen.getByRole("status")
-        expect(status.textContent).toContain("Đếm giờ")
-        expect(status.querySelector(".lucide-timer")).not.toBeNull()
+        expect(status.textContent).toContain("Chốt gợi ý")
+        expect(status.querySelector(".lucide-lock")).not.toBeNull()
     })
 
     it("hands the stage back after the beat", () => {
         const { rerender } = render(<Probe signals={[]} />)
-        rerender(<Probe signals={[{ kind: "reveal", key: "q1" }]} />)
+        rerender(<Probe signals={[{ kind: "power-assign", key: "u1", detail: "An" }]} />)
         expect(screen.getByRole("status")).toBeTruthy()
 
         act(() => {
@@ -62,14 +62,14 @@ describe("action flash — the stage says which action just landed", () => {
 
     it("replays the same action when it lands again", () => {
         const { rerender } = render(<Probe signals={[]} />)
-        rerender(<Probe signals={[{ kind: "buzz", key: "q1:u1" }]} />)
+        rerender(<Probe signals={[{ kind: "keyword-correct", key: "u1:CORRECT", detail: "An" }]} />)
         act(() => {
             vi.advanceTimersByTime(ACTION_FLASH_MS + 100)
         })
         expect(screen.queryByRole("status")).toBeNull()
 
-        rerender(<Probe signals={[{ kind: "buzz", key: "q2:u1" }]} />)
-        expect(screen.getByRole("status").textContent).toContain("Đã bấm chuông")
+        rerender(<Probe signals={[{ kind: "keyword-correct", key: "u2:CORRECT", detail: "Bình" }]} />)
+        expect(screen.getByRole("status").textContent).toContain("Từ khoá đúng")
     })
 
     it("falls back to the plain label when the action names no seat", () => {
@@ -154,27 +154,6 @@ describe("action signals — read off the view, never off a timer", () => {
         expect(kinds(signals)).not.toContain("power-assign")
     })
 
-    it("reads the open question, its reveal, its clock and its buzz", () => {
-        const signals = actionSignalsOf(view({
-            console: veDichConsole({ revealed: true, clockStarted: true, openStage: "buzz" }),
-            projection: { open: [{ questionId: "q1", deadlineAt: null, question: null }] },
-        }))
-        expect(kinds(signals)).toContain("open-question")
-        expect(kinds(signals)).toContain("reveal")
-        expect(kinds(signals)).toContain("start-clock")
-        expect(kinds(signals)).toContain("open-buzz")
-    })
-
-    it("names the seat that buzzed", () => {
-        const signals = actionSignalsOf(view({
-            console: veDichConsole({ buzzerId: "u2" }),
-            projection: { open: [{ questionId: "q1", deadlineAt: null, question: null }] },
-        }))
-        const buzz = signals.filter((s) => s.kind === "buzz")
-        expect(buzz[0].key).toBe("q1:u2")
-        expect(buzz[0].detail).toBe("Bình")
-    })
-
     it("keys each keyword verdict to its seat and its reading", () => {
         const keyword = {
             _id: "kw", roundId: "giai-ma", turnId: "keyword", position: 0,
@@ -198,7 +177,6 @@ describe("action signals — read off the view, never off a timer", () => {
                 ],
             },
         }))
-        expect(kinds(signals)).toContain("keyword-window")
         const correct = signals.filter((s) => s.kind === "keyword-correct")
         const wrong = signals.filter((s) => s.kind === "keyword-wrong")
         expect(correct[0].key).toBe("u1:CORRECT")

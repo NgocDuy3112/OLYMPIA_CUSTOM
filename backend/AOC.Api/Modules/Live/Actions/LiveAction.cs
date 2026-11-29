@@ -23,6 +23,93 @@ public abstract record LiveAction
         Regrade regrade => ("answer_regraded",
             new RegradeDetails(roundId, regrade.QuestionId, regrade.PlayerId, regrade.Delta,
                 regrade.Verdict)),
+
+        // giai-ma
+        GiaiMaStart start => ("round_started", new { roundId, players = start.PlayerIds }),
+        GiaiMaOpenHint => ("open_hint", new { roundId }),
+        GiaiMaStartKeywordWindow => ("start_keyword_window", new { roundId }),
+        GiaiMaLockHints => ("lock_hints", new { roundId }),
+        GiaiMaStartWindow => ("start_window", new { roundId }),
+        GiaiMaCloseHintWindow => ("close_hint_window", new { roundId }),
+        GiaiMaResolveHint hint => ("resolve_hint", new
+        {
+            roundId,
+            verdicts = hint.Verdicts
+                .Select(v => new { playerId = v.PlayerId, correct = v.Correct }).ToList()
+        }),
+        GiaiMaSubmitKeyword keyword => ("submit_keyword",
+            new { roundId, playerId = keyword.PlayerId, questionId = keyword.QuestionId }),
+        GiaiMaJudgeKeyword judged => ("judge_keyword",
+            new { roundId, playerId = judged.PlayerId, questionId = judged.QuestionId, correct = judged.Correct }),
+        GiaiMaJudgeKeywords batch => ("judge_keywords", new
+        {
+            roundId,
+            verdicts = batch.Verdicts
+                .Select(v => new { playerId = v.PlayerId, questionId = v.QuestionId, correct = v.Correct })
+                .ToList()
+        }),
+        GiaiMaEndRound => ("round_ended", new { roundId }),
+
+        // but-pha
+        ButPhaStart => ("round_started", new { roundId }),
+        ButPhaOpenQuestion => ("open_question", new { roundId }),
+        ButPhaCloseQuestion => ("close_question", new { roundId }),
+        ButPhaStartClock => ("start_clock", new { roundId }),
+        ButPhaEndRound => ("round_ended", new { roundId }),
+        ButPhaFinalize finalize => ("finalize", new
+        {
+            roundId,
+            questionId = finalize.QuestionId,
+            verdicts = finalize.Verdicts
+                .Select(v => new { playerId = v.PlayerId, correct = v.Correct }).ToList()
+        }),
+
+        // khoi-dong
+        KhoiDongStart => ("round_started", new { roundId }),
+        KhoiDongRecordOral oral => ("record_oral",
+            new { roundId, playerId = oral.PlayerId, correct = oral.Correct }),
+        KhoiDongSetTurn turn => ("set_turn", new { roundId, playerId = turn.PlayerId }),
+        KhoiDongStartClock => ("start_clock", new { roundId }),
+        KhoiDongTimeOutRun => ("time_out_run", new { roundId }),
+        KhoiDongBeginPhase2 => ("begin_phase_2", new { roundId }),
+        KhoiDongStartWindow => ("start_window", new { roundId }),
+        KhoiDongNextQuestion => ("next_question", new { roundId }),
+        KhoiDongEndRound => ("round_ended", new { roundId }),
+
+        // ve-dich
+        VeDichStart => ("round_started", new { roundId }),
+        VeDichBeginPhase2 => ("begin_phase_2", new { roundId }),
+        VeDichOpenQuestion open => ("open_question", new { roundId, questionId = open.QuestionId }),
+        VeDichReveal => ("answer_revealed", new { roundId }),
+        VeDichStartClock => ("start_clock", new { roundId }),
+        VeDichCloseCurrentAnswer => ("close_current_answer", new { roundId }),
+        VeDichAdvanceTurn => ("advance_turn", new { roundId }),
+        VeDichSetTurn turn => ("set_turn", new { roundId, playerId = turn.PlayerId }),
+        VeDichEndRound => ("round_ended", new { roundId }),
+        VeDichPick pick => ("pick",
+            new { roundId, playerId = pick.PlayerId, questionId = pick.QuestionId }),
+        VeDichPickBatch batch => ("pick_batch",
+            new { roundId, playerId = batch.PlayerId, questionIds = batch.QuestionIds }),
+        VeDichPickRound picks => ("pick_round", new { roundId, questionIds = picks.QuestionIds }),
+        VeDichConfirmPicks => ("confirm_picks", new { roundId }),
+        VeDichOpenPending pending => ("open_pending", new { roundId, questionId = pending.QuestionId }),
+        VeDichSwitchQuestion switched => ("switch_question", new { roundId, questionId = switched.QuestionId }),
+        VeDichCloseQuestion => ("close_question", new { roundId }),
+        VeDichNextQuestion => ("next_question", new { roundId }),
+        VeDichClearPicks => ("clear_picks", new { roundId }),
+        VeDichDeclarePower use => ("declare_power", new
+        {
+            roundId,
+            playerId = use.PlayerId,
+            power = use.PowerValue,
+            targetId = use.TargetId
+        }),
+        VeDichBuzz buzz => ("buzz", new { roundId, playerId = buzz.PlayerId }),
+
+        // round-wide
+        RoundGoTo => ("go_to_round", new { roundId }),
+        RoundWaiting => ("round_waiting", new { roundId }),
+
         _ => null
     };
 

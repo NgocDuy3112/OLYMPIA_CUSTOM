@@ -1,23 +1,15 @@
 import {
-    ArrowRight,
-    Bell,
-    BellRing,
-    Eye,
-    Hand,
     KeyRound,
     Lock,
-    Search,
-    Sparkles,
     Star,
     Swords,
-    Timer,
     type LucideIcon,
 } from "lucide-react"
 import { TYPE, pt } from "./geometry"
 import { FlashRing } from "./flash-mark"
 import type { ActionFlash, ActionFlashKind } from "./action-flash"
 
-type ActionTone = "good" | "bad" | "info"
+type ActionTone = "good" | "bad"
 
 interface ActionCue {
     tone: ActionTone
@@ -27,25 +19,15 @@ interface ActionCue {
 
 /**
  * One cue per action, in the same tones as the verdict mark: green for what the
- * operator grants, red for what it closes, the room's blue for what moves the turn.
+ * operator grants, red for what it closes. The moves of the round carry no cue
+ * — the match log and the buttons say them.
  */
 const CUES: Record<ActionFlashKind, ActionCue> = {
     "power-star": { tone: "good", icon: Star, label: "Ngôi sao hy vọng" },
     "power-assign": { tone: "good", icon: Swords, label: "Chỉ định đối kháng" },
     "keyword-correct": { tone: "good", icon: KeyRound, label: "Từ khoá đúng" },
     "keyword-wrong": { tone: "bad", icon: KeyRound, label: "Từ khoá sai" },
-    "open-question": { tone: "info", icon: Eye, label: "Mở câu hỏi" },
-    reveal: { tone: "info", icon: Sparkles, label: "Hiện trả lời" },
-    "start-clock": { tone: "info", icon: Timer, label: "Đếm giờ" },
-    "open-buzz": { tone: "info", icon: Bell, label: "Mở chuông" },
-    buzz: { tone: "info", icon: BellRing, label: "Đã bấm chuông" },
-    turn: { tone: "info", icon: ArrowRight, label: "Lượt mới" },
-    "next-question": { tone: "info", icon: ArrowRight, label: "Câu tiếp" },
-    "open-hint": { tone: "info", icon: Search, label: "Mở gợi ý" },
-    "hint-window": { tone: "info", icon: Timer, label: "Đếm giờ gợi ý" },
-    "keyword-window": { tone: "info", icon: Timer, label: "Đếm giờ từ khoá" },
     "lock-hints": { tone: "bad", icon: Lock, label: "Chốt gợi ý" },
-    "select-seat": { tone: "info", icon: Hand, label: "Chọn thí sinh" },
 }
 
 function actionFlashLabel(flash: ActionFlash): string {

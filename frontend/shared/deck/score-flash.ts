@@ -41,9 +41,16 @@ export function useVerdictFlash(points: number, verdicts: SeatVerdicts): Verdict
         if (landed === undefined) return
         seq.current += 1
         setFlash({ delta, correct: landed[1] === "CORRECT", seq: seq.current })
+    }, [points, verdicts])
+
+    // The beat hands the card back on its own timer. The rails rebuild the
+    // verdicts object on every render, so the hand-back lives in its own effect:
+    // a re-render mid-beat must never cancel it and freeze the fade open.
+    useEffect(() => {
+        if (flash === null) return
         const timer = setTimeout(() => setFlash(null), FLASH_MS)
         return () => clearTimeout(timer)
-    }, [points, verdicts])
+    }, [flash])
 
     return flash
 }

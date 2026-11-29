@@ -1,7 +1,10 @@
 import { act, screen, waitFor } from "@testing-library/react"
+import { existsSync, readFileSync } from "node:fs"
+import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { MatchLogPanel } from "@/components/stage/match-log-panel"
+import { ACTION_LABELS } from "@/components/stage/action-labels"
 import { emitMatchLog } from "@shared/http/match-log"
 import type { MatchLogItem } from "@shared/wire/match-log"
 import { renderWithProviders } from "../helpers/render"
@@ -137,4 +140,32 @@ describe("MatchLogPanel", () => {
         expect(list.className).toContain("min-h-0")
         expect(list.className).toContain("overflow-y-auto")
     })
+
+    it("has a Vietnamese label for every action name the backend can write", () => {
+        // The backend reflection test forces every LiveAction kind through
+        // Describe — this reads those action names straight from that switch so
+        // the two sides cannot drift: a new backend action without a label
+        // fails here instead of falling back to its raw name on screen.
+        const names = backendActionNames()
+        expect(names.length).toBeGreaterThan(30)
+        for (const name of names) {
+            expect(ACTION_LABELS[name], `thiếu nhãn cho action "${name}"`).toBeDefined()
+        }
+    })
 })
+
+function backendActionNames(): string[] {
+    const relative = "backend/AOC.Api/Modules/Live/Actions/LiveAction.cs"
+    let dir = process.cwd()
+    let source: string | null = null
+    for (let up = 0; up < 6; up++) {
+        const candidate = path.resolve(dir, relative)
+        if (existsSync(candidate)) {
+            source = readFileSync(candidate, "utf8")
+            break
+        }
+        dir = path.dirname(dir)
+    }
+    if (source === null) throw new Error(`${relative} not found above ${process.cwd()}`)
+    return [...source.matchAll(/\("([a-z][a-z0-9_]*)",/g)].map((match) => match[1])
+}

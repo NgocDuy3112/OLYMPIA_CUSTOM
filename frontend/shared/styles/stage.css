@@ -257,9 +257,6 @@
 .action-flash-bad {
   --flash-tone: oklch(0.7 0.23 25.331);
 }
-.action-flash-info {
-  --flash-tone: oklch(0.62 0.19 262.881);
-}
 
 @keyframes flash-out {
   0% { opacity: 1; }

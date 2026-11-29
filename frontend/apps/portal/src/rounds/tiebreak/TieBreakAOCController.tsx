@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ConsoleStage, QuestionCard, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction } from "@/components/stage/actions"
 import type { CardData } from "@/components/stage/rail"
-import { tieBreakSignalsOf } from "@/console/lib/action-signals"
 import { api, ApiError } from "@shared/lib/api"
 import { useCountdown, useServerClock } from "@shared/lib/clock"
 import type { ScreenCore } from "@/rounds/types"
@@ -183,7 +182,6 @@ export function TieBreakAOCController({ ctx }: { ctx: TieBreakCtx }) {
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
-            actionSignals={tieBreakSignalsOf(view)}
         >
             <QuestionCard
                 round="Câu hỏi phụ"

@@ -3,26 +3,17 @@ import { useEffect, useRef, useState } from "react"
 /**
  * Every round action whose result the operator can see on the stage.
  *
- * A verdict pays on its own seat card (`useVerdictFlash`), so the actions that
- * carry a verdict are not here — only the ones that move the round.
+ * Only the cues that grant or close something remain: a verdict pays on its own
+ * seat card (`useVerdictFlash`) and the plain moves of the round are read off
+ * the match log and the buttons themselves — a flash for them said too little
+ * to be worth covering the stage.
  */
 export type ActionFlashKind =
     | "power-star"
     | "power-assign"
     | "keyword-correct"
     | "keyword-wrong"
-    | "open-question"
-    | "reveal"
-    | "start-clock"
-    | "open-buzz"
-    | "buzz"
-    | "turn"
-    | "next-question"
-    | "open-hint"
-    | "hint-window"
-    | "keyword-window"
     | "lock-hints"
-    | "select-seat"
 
 /**
  * An action that has landed: `kind` names the cue, `key` is the datum it landed
