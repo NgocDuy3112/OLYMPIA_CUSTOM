@@ -231,34 +231,18 @@ describe("VeDichRieng — a turn that scores two seats grades both, one press ea
         expect(screen.getAllByText("ĐÚNG")).toHaveLength(1)
     })
 
-    it("the strip names the seats still owed a verdict", async () => {
-        const user = userEvent.setup()
-        render(<RiengHarness projection={opened} mc={buzzed()} />)
-
-        // A statement of fact, not a precondition: the answerer's verdict never holds
-        // Hết lượt — an ungraded seat simply resolves as "không trả lời".
-        expect(screen.getByText("Chưa chấm: An, Bình")).toBeInTheDocument()
-
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-        expect(screen.getByText("Chưa chấm: Bình")).toBeInTheDocument()
-
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-        expect(screen.getByText("Đã chấm: An, Bình")).toBeInTheDocument()
-    })
-
-    it("the hint never claims to block the resolve", async () => {
+    it("the answerer never holds Hết lượt, even when ungraded", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
         // The one gate is the buzzer; with the buzzer graded, Hết lượt is live even
-        // though the answerer is not — and the strip may not suggest otherwise.
+        // though the answerer is not.
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByRole("button", { name: "Hết lượt" })).toBeInTheDocument()
-        expect(screen.queryByText(/Còn phải chấm/)).toBeNull()
     })
 
-    it("a duel nobody has buzzed says so instead of swallowing the press", async () => {
+    it("a duel nobody has buzzed swallows the press", async () => {
         const user = userEvent.setup()
         render(
             <RiengHarness
@@ -275,17 +259,14 @@ describe("VeDichRieng — a turn that scores two seats grades both, one press ea
             />,
         )
 
-        // The engine pays an unbuzzed duel by rule: no seat is gradeable yet, so the
-        // console has to say why rather than accept a press that changes nothing.
-        expect(screen.getByText("Lượt này chưa có ai để chấm")).toBeInTheDocument()
-
+        // The engine pays an unbuzzed duel by rule: no seat is gradeable yet, so a
+        // press changes nothing.
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.queryByText("ĐÚNG")).toBeNull()
-        expect(screen.getByText("Lượt này chưa có ai để chấm")).toBeInTheDocument()
     })
 
-    it("between questions the strip asks for a question instead of a verdict", async () => {
+    it("between questions a verdict press changes nothing", async () => {
         const user = userEvent.setup()
         render(
             <RiengHarness
@@ -294,8 +275,34 @@ describe("VeDichRieng — a turn that scores two seats grades both, one press ea
             />,
         )
 
-        expect(screen.getByText("Chưa mở câu hỏi để chấm")).toBeInTheDocument()
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.queryByText("ĐÚNG")).toBeNull()
+    })
+})
+
+describe("VeDichRieng — the round prints no hint line", () => {
+    // The hint is gone by request: no state of the turn prints a line under the card.
+    const HINT = /Chưa mở câu hỏi để chấm|Lượt này chưa có ai để chấm|Chưa chấm:|Đã chấm:/
+
+    it("prints nothing between questions, and nothing while seats are graded", async () => {
+        const user = userEvent.setup()
+        const first = render(
+            <RiengHarness
+                projection={{ open: [], table: TWO_PLAYERS }}
+                mc={veDichMc({ phase: 2, picksConfirmed: true, buzzerId: null })}
+            />,
+        )
+        expect(screen.queryByText(HINT)).toBeNull()
+        first.unmount()
+
+        const second = render(<RiengHarness projection={opened} mc={buzzed()} />)
+        expect(screen.queryByText(HINT)).toBeNull()
+
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        expect(screen.queryByText(HINT)).toBeNull()
+
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        expect(screen.queryByText(HINT)).toBeNull()
+        second.unmount()
     })
 })

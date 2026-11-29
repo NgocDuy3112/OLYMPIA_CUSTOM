@@ -80,8 +80,8 @@ export function VerdictIcon({ verdict }: { verdict: "CORRECT" | "INCORRECT" | nu
     return <Hourglass className="size-[1.15em] shrink-0 text-(--warning)" aria-label="Chưa chấm" />
 }
 
-export function Status({ error, hint }: { error?: string | null; hint?: ReactNode }) {
-    let statusSlot: ReactNode = <span className="text-muted-foreground">{hint}</span>
+export function Status({ error }: { error?: string | null }) {
+    let statusSlot: ReactNode = null
     if (error) {
         statusSlot = <span role="alert" className="font-semibold text-destructive">{error}</span>
     }

@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer } from "@/components/stage/deck"
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions"
-import { veDichVerdictSeatsOf } from "@/console/lib/judging"
 import type { LiveAction } from "@/lib/live-actions"
 import { COPY } from "@shared/deck/copy"
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board"
@@ -86,24 +85,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     let endTurn: (() => void) | undefined = undefined
     if (!buzzerUngraded && caps.canResolve) endTurn = () => ctx.hetLuot()
 
-    // A verdict lands on a local override that only the resolve reads back, so the
-    // strip says out loud what is left to grade: pressing Đúng/Sai otherwise looks
-    // exactly like a dead button. It is a fact, never a precondition — the only seat
-    // that holds Hết lượt is an ungraded buzzer (`buzzerUngraded` above), and an
-    // ungraded answerer resolves lawfully as "không trả lời" (−50%), so "còn phải"
-    // would be a lie.
-    const gradeableSeats = veDichVerdictSeatsOf(consoleVeDich)
-    const seatNames = (ids: string[]) => ids
-        .map((id) => baseCards.find((card) => card.id === id)?.name ?? id)
-        .join(", ")
-    let verdictHint = "Chưa mở câu hỏi để chấm"
-    if (openNow !== null) {
-        const pending = gradeableSeats.filter((id) => ctx.verdictOf(qid, id) === null)
-        if (gradeableSeats.length === 0) verdictHint = "Lượt này chưa có ai để chấm"
-        else if (pending.length > 0) verdictHint = `Chưa chấm: ${seatNames(pending)}`
-        else verdictHint = `Đã chấm: ${seatNames(gradeableSeats)}`
-    }
-
     let railCards = baseCards
     if (armed && turnPlayerId !== null) {
         railCards = baseCards.filter((card) => card.id !== turnPlayerId)
@@ -149,7 +130,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
                 backToLobbyAction(ctx.backToLobby),
             ]}
             flash={flash}
-            hint={verdictHint}
         >
             <QuestionCard
                 round="Về đích"
