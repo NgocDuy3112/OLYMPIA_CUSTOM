@@ -11,8 +11,6 @@ public enum MatchStatus { UPCOMING, LIVE, FINISHED }
 
 public enum MatchKind { STANDARD }
 
-public enum MatchEventKind { PICK, BUZZ, POWER }
-
 public enum Visibility { PUBLIC, PRIVATE }
 
 public enum QuestionStatus { DRAFT, PUBLISHED, ARCHIVED }

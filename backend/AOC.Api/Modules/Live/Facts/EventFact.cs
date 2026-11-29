@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AOC.Domain.Contracts;
 
 namespace AOC.Api.Modules.Live;
 

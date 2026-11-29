@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using AOC.Api.Http;
 using AOC.Api.Modules.Auth;
+using AOC.Domain.Contracts;
 using AOC.Infrastructure.Auth;
 using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;

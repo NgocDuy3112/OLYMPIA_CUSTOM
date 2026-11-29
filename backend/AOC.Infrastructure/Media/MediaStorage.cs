@@ -1,5 +1,6 @@
 using Amazon.S3;
 using Amazon.S3.Model;
+using AOC.Domain.Contracts;
 using AOC.Infrastructure.Configuration;
 
 namespace AOC.Infrastructure.Media;

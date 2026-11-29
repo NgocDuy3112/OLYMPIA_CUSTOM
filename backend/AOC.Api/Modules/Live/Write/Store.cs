@@ -140,19 +140,19 @@ internal sealed class PgLiveTx(
             {
                 duplicate = await db.MatchEvents.AnyAsync(e =>
                     e.MatchId == matchId && e.QuestionId == questionId
-                    && e.Kind == AOC.Infrastructure.Data.MatchEventKind.PICK);
+                    && e.Kind == MatchEventKind.PICK);
             }
             else if (evt.Kind == MatchEventKind.BUZZ)
             {
                 duplicate = await db.MatchEvents.AnyAsync(e =>
                     e.MatchId == matchId && e.QuestionId == questionId && e.UserId == userId
-                    && e.Kind == AOC.Infrastructure.Data.MatchEventKind.BUZZ);
+                    && e.Kind == MatchEventKind.BUZZ);
             }
             else
             {
                 var powers = await db.MatchEvents.AsNoTracking()
                     .Where(e => e.MatchId == matchId && e.UserId == userId
-                        && e.Kind == AOC.Infrastructure.Data.MatchEventKind.POWER)
+                        && e.Kind == MatchEventKind.POWER)
                     .Select(e => new { e.QuestionId, e.Payload })
                     .ToListAsync();
                 var wanted = evt.Payload.TryGetProperty("power", out var pw) ? pw.GetString() : null;
@@ -167,12 +167,7 @@ internal sealed class PgLiveTx(
                 QuestionId = questionId,
                 UserId = userId,
                 RoundId = evt.RoundId,
-                Kind = evt.Kind switch
-                {
-                    MatchEventKind.PICK => AOC.Infrastructure.Data.MatchEventKind.PICK,
-                    MatchEventKind.BUZZ => AOC.Infrastructure.Data.MatchEventKind.BUZZ,
-                    _ => AOC.Infrastructure.Data.MatchEventKind.POWER
-                },
+                Kind = evt.Kind,
                 Payload = evt.Payload,
                 At = DateTime.UtcNow
             });

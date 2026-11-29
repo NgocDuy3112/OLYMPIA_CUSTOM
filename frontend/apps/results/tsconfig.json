@@ -35,6 +35,7 @@
         "src",
         "tests",
         "vite.config.ts",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "../../shared/tests/setup-dom.ts"
     ]
 }

@@ -453,8 +453,7 @@ public static class ExcelImport
             {
                 Input = input with
                 {
-                    Media = new Media(stored.Url,
-                        Enum.Parse<AOC.Domain.Contracts.MediaKind>(stored.Type.ToString()))
+                    Media = new Media(stored.Url, stored.Type)
                 }
             };
         }
