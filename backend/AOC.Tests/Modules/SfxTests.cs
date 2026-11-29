@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AOC.Api.Modules.Live;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
@@ -188,7 +189,12 @@ public class SfxTests
         Assert.Contains($"/{bucket}/sfx/ping.mp3", url);
         Assert.Contains("X-Amz-Signature=", url);
         Assert.Contains("X-Amz-Credential=", url);
-        Assert.Contains("X-Amz-Expires=600", url);
+
+        // The SDK signs `Expires = now + 10 min` in whole seconds, so a tick between the
+        // two calls turns 600 into 599. A missing or out-of-window value still fails.
+        var expires = Regex.Match(url, "[?&]X-Amz-Expires=(\\d+)");
+        Assert.True(expires.Success, $"the signed URL carries no X-Amz-Expires: {url}");
+        Assert.InRange(int.Parse(expires.Groups[1].Value), 599, 600);
     }
 
     [Fact]
