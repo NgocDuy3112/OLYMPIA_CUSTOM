@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { useConsoleJudging } from "@/console/model/use-console-judging"
+import { useConsoleJudging, NO_SEAT_REFUSAL } from "@/console/model/use-console-judging"
 
 // Về đích grades the open turn's question: the rail's tick set belongs to that
 // question, so ticking cards on one question must not carry into the next.
@@ -71,54 +71,60 @@ describe("useConsoleJudging — the tick set follows the open ve-dich question",
     })
 })
 
-describe("useConsoleJudging — a turn that scores two seats grades both", () => {
-    it("takes the first seat still owed a verdict, and only that one", () => {
+describe("useConsoleJudging — the operator names the seat, the press grades it", () => {
+    it("grades nothing and says why with no seat selected", () => {
         const { result } = renderJudging(["q1"], ["u1", "u2"])
 
         act(() => result.current.setVerdict(true))
-        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
+
+        expect(result.current.verdictOf("q1", "u1")).toBeNull()
         expect(result.current.verdictOf("q1", "u2")).toBeNull()
+        expect(result.current.overrides).toEqual({})
+        expect(result.current.verdictRefusal).toBe(NO_SEAT_REFUSAL)
     })
 
-    it("a repeat press with nothing ticked pays no second seat", () => {
-        const { result } = renderJudging(["q1"], ["u1", "u2"])
-
-        act(() => result.current.setVerdict(true))
-        act(() => result.current.setVerdict(true))
-        act(() => result.current.setVerdict(false))
-
-        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
-        expect(result.current.verdictOf("q1", "u2")).toBeNull()
-    })
-
-    it("a tick grades the second seat", () => {
+    it("grades the ticked seat and clears the reason", () => {
         const { result } = renderJudging(["q1"], ["u1", "u2"])
 
         act(() => result.current.setVerdict(true))
         act(() => result.current.toggleSelect("u2"))
+        expect(result.current.verdictRefusal).toBeNull()
+
         act(() => result.current.setVerdict(false))
 
-        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
+        expect(result.current.verdictOf("q1", "u1")).toBeNull()
         expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
     })
 
-    it("does nothing when the turn has no seat the engine scores", () => {
+    it("grades the rail's selected seat when it is a seat of the turn", () => {
+        const { result } = renderJudging(["q1"], ["u1", "u2"])
+
+        act(() => result.current.setSelectedPlayer("u1"))
+        act(() => result.current.setVerdict(true))
+
+        expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
+        expect(result.current.verdictOf("q1", "u2")).toBeNull()
+    })
+
+    it("grades nothing when the tick sits on a seat the turn does not score", () => {
+        const { result } = renderJudging(["q1"], ["u1"])
+
+        act(() => result.current.toggleSelect("u2"))
+        act(() => result.current.setVerdict(true))
+
+        expect(result.current.verdictOf("q1", "u2")).toBeNull()
+        expect(result.current.verdictOf("q1", "u1")).toBeNull()
+        expect(result.current.verdictRefusal).toBe(NO_SEAT_REFUSAL)
+    })
+
+    it("grades nothing when the turn has no seat the engine scores", () => {
         const { result } = renderJudging(["q1"], [])
 
+        act(() => result.current.toggleSelect("u1"))
         act(() => result.current.setVerdict(true))
 
         expect(result.current.verdictOf("q1", "u1")).toBeNull()
         expect(result.current.overrides).toEqual({})
-    })
-
-    it("a tick still wins over the seat order", () => {
-        const { result } = renderJudging(["q1"], ["u1", "u2"])
-
-        act(() => result.current.toggleSelect("u2"))
-        act(() => result.current.setVerdict(false))
-
-        expect(result.current.verdictOf("q1", "u1")).toBeNull()
-        expect(result.current.verdictOf("q1", "u2")).toBe("INCORRECT")
     })
 })
 
@@ -126,6 +132,7 @@ describe("useConsoleJudging — a press can be taken back", () => {
     it("drops the held verdict of the question on screen", () => {
         const { result } = renderJudging(["q1"], ["u1", "u2"])
 
+        act(() => result.current.toggleSelect("u1"))
         act(() => result.current.setVerdict(true))
         act(() => result.current.clearVerdict())
 
@@ -136,8 +143,10 @@ describe("useConsoleJudging — a press can be taken back", () => {
     it("leaves the verdicts of another question alone", () => {
         const { result, rerender } = renderJudging(["q1"], ["u1"])
 
+        act(() => result.current.toggleSelect("u1"))
         act(() => result.current.setVerdict(true))
         rerender({ ids: ["q2"] })
+        act(() => result.current.toggleSelect("u1"))
         act(() => result.current.setVerdict(false))
         act(() => result.current.clearVerdict())
 

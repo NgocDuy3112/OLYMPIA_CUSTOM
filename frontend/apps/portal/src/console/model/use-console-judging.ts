@@ -20,6 +20,11 @@ export interface ConsoleJudging extends JudgingIds {
     setVerdict: (correct: boolean) => void
     clearVerdict: () => void
     toggleSelect: (userId: string) => void
+    /**
+     * Why the last verdict press did nothing, or null.
+     * The console prints it in the line that holds the server refusals.
+     */
+    verdictRefusal: string | null
 }
 
 interface JudgingScopeInput {
@@ -29,18 +34,21 @@ interface JudgingScopeInput {
     answerRows: QuestionAnswerRow[]
     send: (action: LiveAction) => void
     /**
-     * Seats this turn can grade, in the order the turn scores them. When given, a
-     * verdict press always lands on one of them, so a tick on a seat the engine
-     * ignores cannot swallow the press.
+     * Seats this turn can grade, in the order the turn scores them.
+     * When given, a verdict press grades a seat the engine scores and nothing else.
+     * The operator names the seat with a tick, so a press cannot land on its own.
      */
     verdictSeats?: readonly string[]
 }
+
+export const NO_SEAT_REFUSAL = "Chọn thí sinh trước khi chấm"
 
 export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
     const [overrides, setOverrides] = useState<Record<string, boolean>>({})
     const [selectedQ, setSelectedQ] = useState<string | null>(null)
     const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null)
     const [picked, setPicked] = useState<Picked>(() => ({ qid: null, ids: EMPTY_PICKS }))
+    const [verdictRefusal, setVerdictRefusal] = useState<string | null>(null)
 
     const ids = judgingIdsOf({
         roundId: input.roundId,
@@ -68,7 +76,7 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         return rows.find((r) => r.userId === userId)?.verdict ?? null
     }
 
-    const verdictTargets = (questionId: string): string[] => {
+    const verdictTargets = (): string[] => {
         const ticked = [...selectedIds]
         const seats = input.verdictSeats
         if (seats === undefined) {
@@ -76,22 +84,24 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
             if (target !== null) return [target]
             return []
         }
-        const gradeable = ticked.filter((id) => seats.includes(id))
-        if (gradeable.length > 0) return gradeable
-        // The rail may sit ticked on a seat with nothing to grade, or unticked: the
-        // press grades the first seat of the turn while the engine is still owed a
-        // verdict for it. It grades that seat only — the other seat needs a tick, so a
-        // stray repeat press cannot pay the buzzer by accident.
-        if (seats.length === 0) return []
-        if (verdictOf(questionId, seats[0]) === null) return [seats[0]]
+        // The seat is the operator's choice, never the console's. The press grades the
+        // ticked seat, or the rail's selected seat, and it has to be a seat the turn
+        // scores. With neither, nothing is graded and the press names its reason.
+        const tickedInTurn = ticked.filter((id) => seats.includes(id))
+        if (tickedInTurn.length > 0) return tickedInTurn
+        if (target !== null && seats.includes(target)) return [target]
         return []
     }
 
     const setVerdict = (correct: boolean) => {
         const qid = ids.judgingId ?? ids.resolvingId
         if (!qid) return
-        const targets = verdictTargets(qid)
-        if (targets.length === 0) return
+        const targets = verdictTargets()
+        if (targets.length === 0) {
+            setVerdictRefusal(NO_SEAT_REFUSAL)
+            return
+        }
+        setVerdictRefusal(null)
         setOverrides((o) => {
             const next = { ...o }
             for (const userId of targets) next[`${qid}:${userId}`] = correct
@@ -118,7 +128,8 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         })
     }
 
-    const toggleSelect = (userId: string) =>
+    const toggleSelect = (userId: string) => {
+        setVerdictRefusal(null)
         setPicked((prev) => {
             let base: ReadonlySet<string> = EMPTY_PICKS
             if (prev.qid === ids.judgingId) base = prev.ids
@@ -127,6 +138,12 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
             else next.add(userId)
             return { qid: ids.judgingId, ids: next }
         })
+    }
+
+    const selectPlayer = (userId: string) => {
+        setVerdictRefusal(null)
+        setSelectedPlayer(userId)
+    }
 
     return {
         ...ids,
@@ -136,12 +153,13 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
         selectedQ,
         setSelectedQ,
         selectedPlayer,
-        setSelectedPlayer,
+        setSelectedPlayer: selectPlayer,
         selectedIds,
         target,
         verdictOf,
         setVerdict,
         clearVerdict,
         toggleSelect,
+        verdictRefusal,
     }
 }

@@ -72,6 +72,9 @@ function RiengHarness({
         verdictOf: judging.verdictOf,
         setVerdict: judging.setVerdict,
         clearVerdict: judging.clearVerdict,
+        // The console merges the local refusal over the server flash; the harness has
+        // to do the same or it would test a wiring nobody runs.
+        flash: judging.verdictRefusal ?? base.flash,
     }
     const module = roundModuleOf("ve-dich")
     if (module === null) throw new Error("no ve-dich module")
@@ -86,8 +89,8 @@ function RiengHarness({
 
 const opened = { open: [openQ], table: TWO_PLAYERS }
 
-describe("VeDichRieng — a verdict press always lands on a seat the round scores", () => {
-    it("with nothing ticked, Đúng grades the answerer instead of vanishing", async () => {
+describe("VeDichRieng — a verdict press grades the seat the operator picked", () => {
+    it("with no seat picked, Đúng grades nothing and says why", async () => {
         const user = userEvent.setup()
         render(
             <RiengHarness
@@ -100,10 +103,32 @@ describe("VeDichRieng — a verdict press always lands on a seat the round score
 
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
+        // The console never picks the seat for the operator.
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
+        expect(screen.getByRole("alert")).toHaveTextContent("Chọn thí sinh trước khi chấm")
     })
 
-    it("a tick on a seat with nothing to grade still grades the turn's subject", async () => {
+    it("a picked seat takes the verdict, and the reason clears", async () => {
+        const user = userEvent.setup()
+        render(
+            <RiengHarness
+                projection={opened}
+                mc={veDichMc({ phase: 2, turnPlayerId: "u1", answererId: "u1", openStage: "buzz", clockStarted: true })}
+            />,
+        )
+
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        expect(screen.getByRole("alert")).toBeInTheDocument()
+
+        await user.click(cardOf("An"))
+        expect(screen.queryByRole("alert")).toBeNull()
+
+        await user.click(screen.getByRole("button", { name: "Sai" }))
+
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("INCORRECT")
+    })
+
+    it("a seat the turn does not score takes no verdict", async () => {
         const user = userEvent.setup()
         render(
             <RiengHarness
@@ -117,7 +142,8 @@ describe("VeDichRieng — a verdict press always lands on a seat the round score
         await user.click(screen.getByRole("button", { name: "Sai" }))
 
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("INCORRECT")
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
+        expect(screen.getByRole("alert")).toHaveTextContent("Chọn thí sinh trước khi chấm")
     })
 })
 
@@ -202,40 +228,51 @@ const buzzed = () => veDichMc({
     buzzerMs: 900,
 })
 
-describe("VeDichRieng — a turn that scores two seats grades both, one tick each", () => {
-    it("Đúng grades the answerer, and a repeat press pays nobody", async () => {
+describe("VeDichRieng — a turn that scores two seats grades the one the operator picked", () => {
+    it("a press with nothing picked grades neither seat", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // The engine scores the answerer AND the buzzer. A press with nothing ticked
-        // grades the first seat still owed a verdict, and only that one: a stray
-        // double press must not pay the buzzer.
+        // The engine scores the answerer AND the buzzer. The console picks neither:
+        // both presses name the missing seat instead of taking one.
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+        await user.click(screen.getByRole("button", { name: "Sai" }))
+
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
+        expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
+        expect(screen.getByRole("alert")).toHaveTextContent("Chọn thí sinh trước khi chấm")
+    })
+
+    it("one picked seat at a time, one verdict each", async () => {
+        const user = userEvent.setup()
+        render(<RiengHarness projection={opened} mc={buzzed()} />)
+
+        await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
 
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
-        expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
-
-        // The second seat takes a tick, which the strip names.
+        await user.click(cardOf("An"))
         await user.click(cardOf("Bình"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
     })
 
-    it("a press moves the held verdict and leaves no badge on the card", async () => {
+    it("a press leaves no mark on the card and no line on the strip", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // The card badge is gone by request: the verdict lives in the console's state
-        // and rides the resolve, and the flash plays when the score moves.
+        // No trace by request: the verdict rides the resolve, and the flash plays when
+        // the score moves.
         expect(screen.queryByText("ĐÚNG")).toBeNull()
 
+        await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
         expect(screen.queryByText("ĐÚNG")).toBeNull()
+        expect(screen.queryByText(/còn \d+ chỗ|sẵn sàng chốt/)).toBeNull()
 
+        await user.click(cardOf("An"))
         await user.click(cardOf("Bình"))
         await user.click(screen.getByRole("button", { name: "Sai" }))
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("INCORRECT")
@@ -249,29 +286,13 @@ describe("VeDichRieng — a turn that scores two seats grades both, one tick eac
         // Nothing stops the operator from taking a press back before the resolve.
         expect(screen.queryByRole("button", { name: "Bỏ chấm" })).toBeNull()
 
+        await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
 
         await user.click(screen.getByRole("button", { name: "Bỏ chấm" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
         expect(screen.queryByRole("button", { name: "Bỏ chấm" })).toBeNull()
-    })
-
-    it("the strip names the seats of the turn and the verdict held for each", async () => {
-        const user = userEvent.setup()
-        render(<RiengHarness projection={opened} mc={buzzed()} />)
-
-        // No mark on the card, so the strip is the only place the press can be read.
-        const tally = screen.getByText("còn 2 chỗ").parentElement
-        expect(tally).toHaveTextContent("An")
-        expect(tally).toHaveTextContent("Bình")
-
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-        expect(screen.getByText("còn 1 chỗ").parentElement).toHaveTextContent("An ✓")
-
-        await user.click(cardOf("Bình"))
-        await user.click(screen.getByRole("button", { name: "Sai" }))
-        expect(screen.getByText("sẵn sàng chốt").parentElement).toHaveTextContent("Bình ✗")
     })
 
     it("the answerer never holds Hết lượt, even when ungraded", async () => {

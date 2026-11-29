@@ -45,7 +45,8 @@ export function consoleFactsOf(parts: ConsoleFactsParts): ConsoleFacts {
         pickQuestion: plans.pickQuestion,
         byId: transport.byId,
         verdictOf: judging.verdictOf,
-        flash: transport.flash,
+        // A press that names no seat refuses in the same line the server refusals use.
+        flash: judging.verdictRefusal ?? transport.flash,
         openAdjust: parts.openAdjust,
         openRegrade: parts.openRegrade,
     }
