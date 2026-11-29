@@ -28,6 +28,6 @@ export type VeDichChungPickCtx = VeDichPickCtx
 
 export function capsOf(projection: ScreenCore["v"]["projection"]): VeDichCapabilities {
     const caps = projection.capabilities
-    if (caps === undefined) throw new Error("the ve-dich projection carries no capabilities")
+    if (caps === undefined) throw new Error("Máy chủ không gửi quyền của vòng Về đích — tải lại trận.")
     return caps
 }

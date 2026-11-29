@@ -65,9 +65,15 @@ describe("consoleRefusalOf — the operator reads Vietnamese, keyed by code", ()
     })
 
     it("turns a dead connection into a sentence about the connection", () => {
-        expect(consoleRefusalOf(new Error("Failed to fetch"))).toBe(
-            "Mất kết nối tới máy chủ — thử lại"
-        )
+        // The three messages a browser throws when the network is gone, one per engine.
+        const browserText = [
+            "Failed to fetch",
+            "Load failed",
+            "NetworkError when attempting to fetch resource.",
+        ]
+        for (const text of browserText) {
+            expect(consoleRefusalOf(new Error(text))).toBe("Mất kết nối tới máy chủ — thử lại")
+        }
         expect(consoleRefusalOf(new Error("boom"))).toBe("boom")
     })
 
