@@ -30,12 +30,6 @@ export interface RailCardsInput {
     khoiDong: KhoiDongConsole | null
     selectedPlayerId?: string | null
     keywordQuestionId?: string | null
-    /**
-     * The verdict the console holds for a seat on the question being judged. Về
-     * đích grades from the strip and writes nothing back to the wire until the
-     * turn resolves, so without this the rail shows no trace of a press at all.
-     */
-    verdictOf?: (questionId: string, userId: string) => "CORRECT" | "INCORRECT" | null
 }
 
 function applyBuzz(card: CardData, input: RailCardsInput): void {
@@ -105,13 +99,6 @@ function applyKeyword(card: CardData, row: QuestionAnswerRow | undefined): void 
     card.badge = { text: "TỪ KHOÁ", tone: "primary" }
 }
 
-function applyVerdict(card: CardData, input: RailCardsInput): void {
-    if (input.roundId !== "ve-dich" || input.railQ === null || !input.verdictOf) return
-    const verdict = input.verdictOf(input.railQ, card.id)
-    if (verdict === "CORRECT") card.badge = { text: "ĐÚNG", tone: "emerald" }
-    if (verdict === "INCORRECT") card.badge = { text: "SAI", tone: "amber" }
-}
-
 export function railCardsOf(input: RailCardsInput): CardData[] {
     const rowsFor = (userId: string): QuestionAnswerRow | undefined => {
         const pool = input.railQ
@@ -146,7 +133,6 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
             card.onToggleMic = () => controls.togglePlayerMic(seat.id)
         }
         applyAnswer(card, rowsFor(seat.id), input)
-        applyVerdict(card, input)
         applyGiaiMa(card, input)
         applyTurnIcon(card, input)
         applyBuzz(card, input)

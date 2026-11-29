@@ -54,7 +54,6 @@ function RiengHarness({
         giaiMa: null,
         veDich: mc,
         khoiDong: null,
-        verdictOf: judging.verdictOf,
     })
     const base = facts({ baseCards, ...over }, projection, mc, [], "ve-dich")
     const wired: ConsoleFacts = {
@@ -215,20 +214,21 @@ describe("VeDichRieng — a turn that scores two seats grades both, one press ea
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
     })
 
-    it("the pressed verdict shows on the seat's card", async () => {
+    it("a press moves the held verdict and leaves no badge on the card", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // The verdict only travels with the resolve, so the rail is the one place a
-        // press can be seen. Without it the button reads as dead.
+        // The card badge is gone by request: the verdict lives in the console's state
+        // and rides the resolve, and the flash plays when the score moves.
         expect(screen.queryByText("ĐÚNG")).toBeNull()
 
         await user.click(screen.getByRole("button", { name: "Đúng" }))
-        expect(screen.getByText("ĐÚNG")).toBeInTheDocument()
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
+        expect(screen.queryByText("ĐÚNG")).toBeNull()
 
         await user.click(screen.getByRole("button", { name: "Sai" }))
-        expect(screen.getByText("SAI")).toBeInTheDocument()
-        expect(screen.getAllByText("ĐÚNG")).toHaveLength(1)
+        expect(screen.getByTestId("verdict-u2")).toHaveTextContent("INCORRECT")
+        expect(screen.queryByText("SAI")).toBeNull()
     })
 
     it("the answerer never holds Hết lượt, even when ungraded", async () => {
@@ -264,6 +264,8 @@ describe("VeDichRieng — a turn that scores two seats grades both, one press ea
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.queryByText("ĐÚNG")).toBeNull()
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
+        expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
     })
 
     it("between questions a verdict press changes nothing", async () => {
@@ -277,6 +279,8 @@ describe("VeDichRieng — a turn that scores two seats grades both, one press ea
 
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.queryByText("ĐÚNG")).toBeNull()
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
+        expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
     })
 })
 

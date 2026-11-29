@@ -274,7 +274,6 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         veDich: consoleVeDich,
         khoiDong: consoleKhoiDong,
         selectedPlayerId: projection.selectedPlayerId ?? null,
-        verdictOf: judging.verdictOf,
     })
 
     const facts = consoleFactsOf({
