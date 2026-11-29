@@ -115,7 +115,7 @@ describe("useConsoleJudging — the operator names the seat, the press grades it
 
         expect(result.current.verdictOf("q1", "u2")).toBeNull()
         expect(result.current.verdictOf("q1", "u1")).toBeNull()
-        expect(result.current.verdictRefusal).toBe(NO_SEAT_REFUSAL)
+        expect(result.current.verdictRefusal).toBe("Thí sinh này không được chấm ở lượt này")
     })
 
     it("grades nothing when the turn has no seat the engine scores", () => {

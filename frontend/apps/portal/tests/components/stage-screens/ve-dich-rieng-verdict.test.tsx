@@ -144,7 +144,9 @@ describe("VeDichRieng — a verdict press grades the seat the operator picked", 
 
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-        expect(screen.getByRole("alert")).toHaveTextContent("Chọn thí sinh trước khi chấm")
+        // The card IS picked — the refusal has to say the seat is wrong, not ask
+        // for a pick the operator just made.
+        expect(screen.getByRole("alert")).toHaveTextContent("Thí sinh này không được chấm ở lượt này")
     })
 })
 
@@ -332,6 +334,32 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         expect(screen.queryByText("ĐÚNG")).toBeNull()
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
+    })
+
+    it("even a picked card says the turn scores nobody yet", async () => {
+        const user = userEvent.setup()
+        render(
+            <RiengHarness
+                projection={opened}
+                mc={veDichMc({
+                    phase: 2,
+                    turnPlayerId: "u1",
+                    answererId: "u1",
+                    power: "ASSIGN",
+                    assignedToId: "u2",
+                    openStage: "buzz",
+                    clockStarted: true,
+                })}
+            />,
+        )
+
+        // The operator picked the answerer — the refusal must not ask for a pick
+        // again; it names the real reason: this turn has no gradeable seat.
+        await user.click(cardOf("An"))
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Lượt này chưa có ai để chấm")
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
     })
 
     it("between questions a verdict press changes nothing", async () => {
