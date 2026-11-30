@@ -1,11 +1,14 @@
+import { StrictMode } from "react"
 import { expect, it, describe, vi } from "vitest"
-import { screen } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import type { VeDichConsole } from "@/lib/live"
+import { roundModuleOf } from "@/rounds"
 import {
     TWO_PLAYERS,
     expectButtonsInOrder,
+    facts,
     openQ,
     renderRound,
     veDichMc,
@@ -579,4 +582,51 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
             expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
         })
     })
+
+describe("VeDichRieng — a duel nobody answered settles itself at zero", () => {
+    const raced = { open: [{ ...openQ, deadlineAt: "2026-01-01T00:00:00.000Z" }] }
+    const duel = (over: Record<string, unknown> = {}) => veDichMc({
+        phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: true, ...over,
+    })
+
+    it("closes the question the moment the clock is spent, so the engine pays −50/−50", () => {
+        const f = renderRound("ve-dich", { remaining: 0 }, raced, duel())
+
+        expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeQuestion" })
+    })
+
+    it("leaves a duel that is still racing alone", () => {
+        const f = renderRound("ve-dich", { remaining: 12_000 }, raced, duel())
+
+        expect(f.send).not.toHaveBeenCalled()
+    })
+
+    it("leaves a buzzed duel alone — that one is graded, not settled", () => {
+        const f = renderRound(
+            "ve-dich", { remaining: 0 }, raced, duel({ buzzerId: "u2", buzzerMs: 900 }),
+        )
+
+        expect(f.send).not.toHaveBeenCalled()
+    })
+
+    it("waits for Đếm giờ: a question whose clock never started is not settled", () => {
+        const f = renderRound(
+            "ve-dich", { remaining: 0 }, { open: [openQ] }, duel({ clockStarted: false }),
+        )
+
+        expect(f.send).not.toHaveBeenCalled()
+    })
+
+    it("presses once, even under StrictMode's double mount", () => {
+        const mod = roundModuleOf("ve-dich")
+        if (!mod) throw new Error("no ve-dich module")
+        const f = facts({ remaining: 0 }, raced, duel(), [], "ve-dich")
+        render(<StrictMode>{mod.render(f)}</StrictMode>)
+
+        const closes = vi.mocked(f.send).mock.calls.filter(
+            ([action]) => (action as { kind: string }).kind === "ve-dich.closeQuestion",
+        )
+        expect(closes).toHaveLength(1)
+    })
+})
 })

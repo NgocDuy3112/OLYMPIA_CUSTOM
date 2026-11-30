@@ -163,8 +163,17 @@ public class SfxTests
         Assert.Equal("vd_30s.mp3", Sfx.FileFor(
             new LiveAction.VeDichStartClock(),
             StateFor(Open(40, AnswerMode.Buzz, PowerKind.ASSIGN)), "ve-dich"));
-        Assert.Equal("vd_30s.mp3", Sfx.FileFor(
+    }
+
+    [Fact]
+    public void VeDich_RevealingADuelIsSilent_TheClockPressPlaysTheMusic()
+    {
+        // §7.4: revealing shows the question; the race — and its music — start on "Đếm giờ".
+        Assert.Null(Sfx.FileFor(
             new LiveAction.VeDichReveal(),
+            StateFor(Open(40, AnswerMode.Buzz, PowerKind.ASSIGN, openedAt: null)), "ve-dich"));
+        Assert.Null(Sfx.FileFor(
+            new LiveAction.VeDichOpenQuestion("q1"),
             StateFor(Open(40, AnswerMode.Buzz, PowerKind.ASSIGN, openedAt: null)), "ve-dich"));
     }
 

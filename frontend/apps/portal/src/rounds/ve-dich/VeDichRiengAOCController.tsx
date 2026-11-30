@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ConsoleStage,
   QuestionCard,
@@ -62,6 +62,22 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     }
     ctx.toggleSelect(id);
   };
+
+  // §7.4: a duel nobody answered settles itself when its question clock runs out — the
+  // engine pays the nobody-buzzed row and takes the question off the board. The console
+  // presses the close it would have pressed anyway, so the turn never sits on a question
+  // with nobody left to grade. The ref keeps it to one press per question, StrictMode or not.
+  const duelOpen = consoleVeDich?.assignedToId != null && consoleVeDich?.buzzerId == null;
+  const duelSpent =
+    timerRemaining !== null && timerRemaining <= 0 && openNow !== null;
+  const settledQuestion = useRef<string | null>(null);
+  const sendAction = ctx.send;
+  useEffect(() => {
+    if (!duelOpen || !duelSpent || openNow === null) return;
+    if (settledQuestion.current === openNow.questionId) return;
+    settledQuestion.current = openNow.questionId;
+    sendAction({ kind: "ve-dich.closeQuestion" });
+  }, [duelOpen, duelSpent, openNow, sendAction]);
 
   let startClock: (() => void) | undefined = undefined;
   let startClockTitle: string | undefined = undefined;

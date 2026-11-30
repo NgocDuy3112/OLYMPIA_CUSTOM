@@ -114,12 +114,9 @@ public static class Sfx
             return open.Power is not null ? budget : "vd_5s.mp3";
         }
 
-        if (action is LiveAction.VeDichReveal)
-        {
-            return open.Window.Mode == AnswerMode.Buzz && open.Power is not null && open.Window.OpenedAt is null
-                ? budget
-                : null;
-        }
+        // Revealing a question only shows it — the clock music belongs to the clock press.
+        // A duel's race is opened by "Đếm giờ" (§7.4), so nothing plays here.
+        if (action is LiveAction.VeDichReveal) return null;
 
         return open.Window.OpenedAt is not null ? budget : null;
     }
