@@ -10,11 +10,31 @@ describe("railCardState", () => {
         expect(railScoreClass("wrong")).toContain("muted")
     })
 
-    it("the buzzed seat has the same THICK WHITE ring as a picked card", () => {
+    it("the buzzed seat wears the loudest ring — white, and nothing else does", () => {
         expect(railCardState({ buzzing: true })).toBe("buzzing")
         expect(railCardClass("buzzing")).toContain("ring-4")
         expect(railCardClass("buzzing")).toContain("ring-white")
-        expect(railCardClass("buzzing")).toBe(railCardClass("picked"))
+        expect(railCardClass("buzzing")).not.toBe(railCardClass("picked"))
+    })
+
+    it("the seat in the turn, the seat marked for grading and the buzz read differently", () => {
+        // §7.4: a Về đích turn holds at most three kinds of seat, and the operator has to
+        // tell them apart at a glance — one colour each, never two rings the same.
+        const active = railCardClass("active")
+        const picked = railCardClass("picked")
+        const buzzing = railCardClass("buzzing")
+        const submitted = railCardClass("submitted")
+
+        expect(new Set([active, picked, buzzing, submitted]).size).toBe(4)
+
+        // Amber edges the seat whose turn it is; green marks the seat being graded.
+        expect(active).toContain("warning")
+        expect(picked).toContain("success")
+        expect(submitted).toContain("info")
+
+        // The score wears the same hue as the edge, so the card reads at a glance.
+        expect(railScoreClass("active")).toContain("warning")
+        expect(railScoreClass("picked")).toContain("success")
     })
 
     it("locked beats the buzz — the seat is out either way", () => {

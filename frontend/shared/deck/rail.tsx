@@ -91,9 +91,11 @@ export function Rail({ view, myId, currentQid }: {
             verdicts: verdictsOf(row.id),
             state: railCardState({
                 buzzing: buzzed,
-                picked: isSelected,
                 submitted: keywordSubmitted,
-                active: activeRun,
+                // The seat the engine names — the one whose turn it is — wears the same
+                // amber edge as the console's, so one colour means one thing on both
+                // screens. The deck never grades, so it never wears the green mark.
+                active: isSelected || activeRun,
             }),
             mine,
             answer: revealedAnswer,

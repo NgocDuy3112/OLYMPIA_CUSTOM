@@ -274,7 +274,8 @@ describe("VeDichRieng — S8, phase 2 question", () => {
 
         const picked = document.querySelector('[aria-pressed="true"]')
         expect(picked?.textContent).toContain("An")
-        expect(picked?.className).toContain("ring-4")
+        // The seat marked for grading wears the green ring — one colour per meaning.
+        expect(picked?.className).toContain("ring-(--success)")
         expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1)
     })
 
