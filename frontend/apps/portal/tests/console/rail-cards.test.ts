@@ -192,6 +192,23 @@ describe("railCardsOf — the live answerer wears the purple card", () => {
         expect(cards.find((c) => c.id === "u1")?.buzzing).toBeUndefined()
     })
 
+    it("keeps Về đích's held press off the card — its row is the one mark", () => {
+        // The press is a server verdict in Về đích, so the card must not also flash the
+        // held copy: that played the mark twice, milliseconds apart.
+        const veDich = { buzzerId: null, power: null } as unknown as VeDichConsole
+        const cards = railCardsOf(input({
+            roundId: "ve-dich", veDich, judgingId: "q1", overrides: { "q1:u1": true },
+        }))
+        expect(cards[0].heldVerdicts).toBeUndefined()
+    })
+
+    it("still hands Bứt phá's held press to the card — that round holds it until the close", () => {
+        const cards = railCardsOf(input({
+            roundId: "but-pha", judgingId: "q1", overrides: { "q1:u1": true },
+        }))
+        expect(cards[0].heldVerdicts).toEqual({ q1: "CORRECT" })
+    })
+
     it("hands the card a bell and the buzz time, never the words", () => {
         const veDich = { buzzerId: "u2", buzzerMs: 1240, power: null } as unknown as VeDichConsole
         const cards = railCardsOf(input({ roundId: "ve-dich", veDich }))

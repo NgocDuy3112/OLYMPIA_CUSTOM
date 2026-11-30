@@ -279,7 +279,7 @@ describe("Về Đích Riêng — the opposite press is the way back", () => {
 })
 
 describe("Về Đích Riêng — the card marks the question its verdict lands on", () => {
-    it("a press marks the card at once; the resolve re-marks it with the points", async () => {
+    it("a press marks the card once — on the row the engine writes, with its points", async () => {
         const user = userEvent.setup()
         const sent: LiveAction[] = []
         const view = render(
@@ -289,16 +289,16 @@ describe("Về Đích Riêng — the card marks the question its verdict lands o
         await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
-        // The held press plays its mark right away — a grade is never silent.
-        expect(within(cardOf("An")).getByRole("status").getAttribute("aria-label"))
-            .toBe("Đúng, tổng 0")
+        // The press is the verdict, so the card waits for the row instead of flashing a
+        // placeholder mark first: one press, one animation.
+        expect(sent).toEqual([{ kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: true }] }])
+        expect(within(cardOf("An")).queryByRole("status")).toBeNull()
 
         const rows = [row("u1", "CORRECT", VALUE)]
         view.rerender(
             <Console mc={turn()} projection={opened} rows={rows} table={tableOf(rows)} sent={sent} />,
         )
 
-        // The resolve stores the verdict and pays it: the same mark, now with delta.
         const mark = within(cardOf("An")).getByRole("status")
         expect(mark.getAttribute("aria-label")).toBe("Đúng, +20 điểm, tổng 20")
     })

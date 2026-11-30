@@ -27,8 +27,8 @@ export interface RailCardsInput {
     resolvingId: string | null
     target: string | null
     selectedIds: ReadonlySet<string>
-    /** The presses the console holds locally, keyed `${questionId}:${userId}` —
-     *  the card plays their mark before any server row exists. */
+    /** The presses the console holds locally, keyed `${questionId}:${userId}`. Only
+     *  Bứt phá reads them on the card: Về đích's press is already a server verdict. */
     overrides?: Record<string, boolean>
     videoOf: (id: string) => RemoteVideoTrack | null
     peerControls: RtcPeerControlsMap
@@ -161,7 +161,11 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
             name: seat.displayName,
             points: seat.points,
             verdicts: verdictsOf(seat.id, input),
-            heldVerdicts: heldVerdictsOf(seat.id, input),
+            // Only Bứt phá holds a press until the round closes: there the card marks it
+            // at once and the resolve re-marks it with the points. Về đích grades on the
+            // press, so its row arrives immediately — feeding the held press here would
+            // play the mark twice, a few milliseconds apart.
+            heldVerdicts: input.roundId === "but-pha" ? heldVerdictsOf(seat.id, input) : undefined,
             ring: ringOf(seat.id, input),
             video: input.videoOf(seat.id),
         }

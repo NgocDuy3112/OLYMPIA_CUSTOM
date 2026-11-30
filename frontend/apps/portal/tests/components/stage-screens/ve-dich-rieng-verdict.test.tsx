@@ -258,7 +258,7 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
     })
 
-    it("a press plays the verdict flash on the card, and no line on the strip", async () => {
+    it("a press flashes once — on its row, never a placeholder mark first", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
@@ -268,17 +268,16 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
 
-        // The held press lands with the mark the resolve would play: a grade is
-        // never silent, and the strip still says nothing about it.
-        const flash = screen.getByRole("status", { name: /Đúng/ })
-        expect(flash.getAttribute("aria-label")).toContain("Đúng")
+        // The press is the verdict: the card marks the row the engine writes, so no
+        // second flash follows it. The strip still says nothing about the grade.
+        expect(screen.queryByRole("status", { name: /Đúng|Sai/ })).toBeNull()
         expect(screen.queryByText(/còn \d+ chỗ|sẵn sàng chốt/)).toBeNull()
 
         await user.click(cardOf("An"))
         await user.click(cardOf("Bình"))
         await user.click(screen.getByRole("button", { name: "Sai" }))
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("INCORRECT")
-        expect(screen.getByRole("status", { name: /Sai/ })).toBeTruthy()
+        expect(screen.queryByRole("status", { name: /Sai/ })).toBeNull()
     })
 
     it("a press is a verdict, not a draft: the opposite press flips it and there is no Bỏ chấm", async () => {
