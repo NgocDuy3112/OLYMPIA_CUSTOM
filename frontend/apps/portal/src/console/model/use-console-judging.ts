@@ -101,7 +101,12 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
             if (held[key]) return "CORRECT"
             return "INCORRECT"
         }
-        return rows.find((r) => r.userId === userId)?.verdict ?? null
+        // Every row of the round, not the ones on stage: a question that just closed
+        // keeps the verdict it earned, and reading it back must not answer "none".
+        const row = input.answerRows.find(
+            (entry) => entry.questionId === questionId && entry.userId === userId,
+        )
+        return row?.verdict ?? null
     }
 
     const verdictTargets = (): string[] => {

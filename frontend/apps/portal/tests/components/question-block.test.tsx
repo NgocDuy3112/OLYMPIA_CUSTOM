@@ -63,15 +63,15 @@ describe("QuestionBlock — media alignment", () => {
 })
 
 describe("QuestionCard — the card's height", () => {
-    it("defaults to a stage-wide 720px: the pick board's four value rows have to fit", () => {
+    it("defaults to a stage-wide 790px: the pick board's four value rows have to fit", () => {
         const { container } = render(<QuestionCard round="Về đích" question="x" />)
-        expect(container.querySelector("section")!.className).toContain("h-[720px]")
+        expect(container.querySelector("section")!.className).toContain("h-[790px]")
     })
 
     it("a caller that wants its own height names it once — no second height class", () => {
         const { container } = render(<QuestionCard round="Giải mã" question="x" height="h-[150px]" />)
         const card = container.querySelector("section")!.className
         expect(card).toContain("h-[150px]")
-        expect(card).not.toContain("h-[720px]")
+        expect(card).not.toContain("h-[790px]")
     })
 })

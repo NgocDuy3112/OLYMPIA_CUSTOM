@@ -144,4 +144,92 @@ public class VeDichBuzzFlowTests
         var me = Assert.IsType<Dictionary<string, object?>>(answererView["me"]);
         Assert.Equal(false, me["canBuzz"]);
     }
+
+    /// <summary>The console grades the answerer, then closes the question. Closing is a
+    /// board move: it must not write the verdict a second time, nor move the points.</summary>
+    [DbFact]
+    public async Task ClosingTheQuestionLeavesTheVerdictAndItsPointsAlone()
+    {
+        var f = await SeedAsync();
+        using var harness = f.Harness;
+        var operatorId = await harness.Db.Users
+            .Where(u => u.Role == UserRole.OPERATOR)
+            .Select(u => u.Id)
+            .FirstAsync();
+
+        // The question is past its answer window and its 5 s buzz window: only then may
+        // the console grade and close it.
+        await ExpireBuzzWindowAsync(harness, f);
+
+        var version = await VersionAsync(harness, f);
+        await harness.Live.ApplyLiveActionAsync(
+            f.TournamentId, f.MatchId, version,
+            new LiveAction.VeDichJudge(f.Answerer.ToString(), true), operatorId);
+
+        var judged = await JudgedAsync(harness, f);
+        Assert.Equal(Verdict.CORRECT, judged.Verdict);
+        Assert.Equal(20, judged.PointsAwarded);
+
+        version = await VersionAsync(harness, f);
+        await harness.Live.ApplyLiveActionAsync(
+            f.TournamentId, f.MatchId, version, new LiveAction.VeDichCloseQuestion(), operatorId);
+
+        harness.Db.ChangeTracker.Clear();
+        var afterClose = await JudgedAsync(harness, f);
+        Assert.Equal(Verdict.CORRECT, afterClose.Verdict);
+        Assert.Equal(20, afterClose.PointsAwarded);
+
+        // The row is still one row: closing cannot write a second copy of the grade.
+        Assert.Equal(1, await harness.Db.Answers.CountAsync(a =>
+            a.MatchId == f.MatchId && a.UserId == f.Answerer));
+    }
+
+    /// <summary>Rewinds the seeded question into a spent buzz window: the console's
+    /// "Mở chuông" ran 10 s ago and nobody pressed.</summary>
+    private static async Task ExpireBuzzWindowAsync(McpToolHarness harness, Fixture f)
+    {
+        var now = DateTime.UtcNow;
+        var state = new VeDichState
+        {
+            Phase = 2,
+            Players =
+            [
+                new VeDichPlayerState { Id = f.Answerer.ToString(), Powers = PowerSet.Fresh() },
+                new VeDichPlayerState { Id = f.Rival.ToString(), Powers = PowerSet.Fresh() }
+            ],
+            SelectedPlayerId = f.Answerer.ToString(),
+            PendingPicks = [],
+            Open = new OpenQuestion
+            {
+                Question = new VeDichQuestion { Id = await QuestionIdAsync(harness, f), Value = 20 },
+                Answerer = f.Answerer.ToString(),
+                Window = AnswerWindow.BuzzOthers(5, f.Answerer.ToString())
+                    .OpenFor(Iso(now.AddSeconds(-10)), 5),
+                Revealed = true
+            }
+        };
+        var live = await harness.Db.MatchLive.FirstAsync(l => l.MatchId == f.MatchId);
+        live.State = JsonSerializer.SerializeToElement(state, JsonApi.Options);
+        await harness.Db.SaveChangesAsync();
+        harness.Db.ChangeTracker.Clear();
+    }
+
+    private static async Task<int> VersionAsync(McpToolHarness harness, Fixture f)
+    {
+        harness.Db.ChangeTracker.Clear();
+        return (await harness.Db.MatchLive.AsNoTracking().FirstAsync(l => l.MatchId == f.MatchId)).Version;
+    }
+
+    private static async Task<string> QuestionIdAsync(McpToolHarness harness, Fixture f)
+    {
+        var match = await harness.Db.Matches.AsNoTracking().FirstAsync(m => m.Id == f.MatchId);
+        return match.Questions.Deserialize<List<MatchQuestion>>(JsonDefaults.Options)![0].Id;
+    }
+
+    private static async Task<AnswerEntity> JudgedAsync(McpToolHarness harness, Fixture f)
+    {
+        harness.Db.ChangeTracker.Clear();
+        return await harness.Db.Answers.AsNoTracking().FirstAsync(a =>
+            a.MatchId == f.MatchId && a.UserId == f.Answerer && a.Verdict != null);
+    }
 }

@@ -401,3 +401,38 @@ describe("Về Đích Riêng — the points reach the table", () => {
         expect(scoreOf("Bình")).toBe("0")
     })
 })
+describe("Về Đích Riêng — closing the question does not grade it again", () => {
+    it("a close press sends the close alone, and the graded row stays the record", async () => {
+        const user = userEvent.setup()
+        const sent: LiveAction[] = []
+        const rows = [row("u1", "CORRECT", VALUE)]
+        const view = render(
+            <Console
+                mc={turn()}
+                projection={{ ...opened, capabilities: { canCloseQuestion: true } }}
+                rows={rows}
+                table={tableOf(rows)}
+                sent={sent}
+            />,
+        )
+
+        await user.click(screen.getByRole("button", { name: "Đóng câu" }))
+
+        expect(sent).toEqual([{ kind: "ve-dich.closeQuestion" }])
+
+        // The question leaves the board: no question is open, so nothing can be graded
+        // and the row the engine holds is the only record.
+        view.rerender(
+            <Console
+                mc={turn({ openStage: null })}
+                projection={{ open: [], capabilities: { canEndTurn: true } }}
+                rows={rows}
+                table={tableOf(rows)}
+                sent={sent}
+            />,
+        )
+        expect(sent).toEqual([{ kind: "ve-dich.closeQuestion" }])
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
+    })
+
+})

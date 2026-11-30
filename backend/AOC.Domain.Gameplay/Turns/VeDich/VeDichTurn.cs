@@ -660,6 +660,17 @@ public static class VeDichTurn
         return seats;
     }
 
+    /// <summary>The seats one press pays: the graded seat, and — in a duel — the partner that
+    /// verdict carries. Every other seat keeps the row it already holds, so a second press
+    /// can never overwrite a grade (or an adjustment) the operator did not touch.</summary>
+    public static List<SeatPayout> PaidBy(
+        OpenQuestion open, string pressed, RoundRules.VeDichRules rules)
+    {
+        var payout = Payout(open, rules);
+        if (PartnerOf(open) is null) return [.. payout.Where(seat => seat.Id == pressed)];
+        return payout;
+    }
+
     /// <summary>The row a duel nobody answered pays (both seats at the nobody-buzzed rate).
     /// It belongs to the settling step, never to a verdict press: there is no seat to grade.</summary>
     public static List<SeatPayout> NobodyBuzzed(OpenQuestion open, RoundRules.VeDichRules rules)

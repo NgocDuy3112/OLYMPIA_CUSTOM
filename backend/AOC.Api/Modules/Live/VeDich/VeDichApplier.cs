@@ -135,7 +135,10 @@ public static class VeDichApplier
                 // Phase 2 books the points at the press, so the row it writes is the whole
                 // payout of the question as it stands — a flipped verdict replaces it.
                 var next = VeDichTurn.Judge(state, judge.PlayerId, judge.Correct, ctx.Rules);
-                return (next, SeatFacts(next.Open!, VeDichTurn.Payout(next.Open!, ctx.Rules)));
+                // Only the seats this press pays: re-writing a seat it never touched would
+                // overwrite the row that seat already earned.
+                return (next, SeatFacts(next.Open!,
+                    VeDichTurn.PaidBy(next.Open!, judge.PlayerId, ctx.Rules)));
             }
 
             case LiveAction.VeDichReveal:
