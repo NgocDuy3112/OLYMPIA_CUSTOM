@@ -123,8 +123,6 @@ public class SfxTests
     [Fact]
     public void VeDich_Verdicts_SplitIntoDungSai()
     {
-        Assert.Equal("vd_dung.ogg", Sfx.FileFor(new LiveAction.VeDichResolve(true, null), Empty, "ve-dich"));
-        Assert.Equal("vd_sai.ogg", Sfx.FileFor(new LiveAction.VeDichResolve(false, true), Empty, "ve-dich"));
         Assert.Equal("vd_dung.ogg", Sfx.FileFor(new LiveAction.VeDichJudge("u1", true), Empty, "ve-dich"));
         Assert.Equal("vd_sai.ogg", Sfx.FileFor(new LiveAction.VeDichJudge("u1", false), Empty, "ve-dich"));
     }

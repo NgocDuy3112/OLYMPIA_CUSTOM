@@ -87,8 +87,7 @@ public partial class VeDichTurnTests
     public void Phase2_NoBuzzCurrentCorrectScoresOnce()
     {
         var state = Picked3();
-        state = VeDichTurn.ResolveQuestion(
-            ClockRanOut(VeDichTurn.OpenPhase2Question(state, "50-1")), new Verdicts(true, null), Now);
+        state = Resolve(ClockRanOut(VeDichTurn.OpenPhase2Question(state, "50-1")), true, null, Now);
         Assert.Equal(60, state.Players.First(p => p.Id == "c").Score);
     }
 
@@ -122,7 +121,7 @@ public partial class VeDichTurnTests
     [Fact]
     public void Window5s_ResolvingClosesIt()
     {
-        var s = VeDichTurn.ResolveQuestion(Buzzing(), new Verdicts(true, null), Now);
+        var s = Resolve(Buzzing(), true, null, Now);
         Assert.False(VeDichTurn.IsBuzzOpen(s, Now));
     }
 }

@@ -75,12 +75,12 @@ public class LiveActionWireTests
     }
 
     [Fact]
-    public void A_resolve_without_answerer_is_refused()
+    public void A_ve_dich_judge_without_a_seat_is_refused()
     {
         var error = Assert.Throws<JsonException>(() => Parse(
-            """{"kind":"ve-dich.resolve","buzzer":true}"""));
+            """{"kind":"ve-dich.judge","correct":true}"""));
 
-        Assert.Contains("'answerer'", error.Message);
+        Assert.Contains("missing string 'playerId'", error.Message);
     }
 
     [Fact]

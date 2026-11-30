@@ -72,6 +72,7 @@ export interface VeDichCapabilities {
     canResolve: boolean
     canStorePower: boolean
     canUnstagePower: boolean
+    canEndTurn: boolean
 }
 
 export interface RevealedContestant {

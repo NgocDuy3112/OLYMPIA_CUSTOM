@@ -292,17 +292,20 @@ describe("VeDichRieng — S8, phase 2 question", () => {
         expect(f.hetLuot).not.toHaveBeenCalled()
     })
 
-    it("once the buzzer window is up, Hết lượt resolves the turn", async () => {
+    it("once the buzzer window is up, Đóng câu owns the question and Hết lượt waits", async () => {
         const user = userEvent.setup()
         const f = renderRound(
             "ve-dich",
             { send: vi.fn(), hetLuot: vi.fn(), target: "u1", verdictOf: () => "CORRECT" },
-            { open: [openQ] },
+            { open: [openQ], capabilities: { canCloseQuestion: true } },
             veDichMc({ phase: 2, openStage: "buzz", clockStarted: true }),
         )
 
-        await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-        expect(f.hetLuot).toHaveBeenCalledOnce()
+        // The turn cannot end on a question the console has not closed (§7.4).
+        expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
+        await user.click(screen.getByRole("button", { name: "Đóng câu" }))
+        expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeQuestion" })
+        expect(f.hetLuot).not.toHaveBeenCalled()
     })
 
     it("the chip reveals the phase 2 question to the players", async () => {
@@ -530,15 +533,13 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
             expect(f.hetLuot).toHaveBeenCalledOnce()
         })
 
-        it("after a buzz with both verdicts in", async () => {
-            const user = userEvent.setup()
-            const f = renderRound(
+        it("after a buzz, the question still has to be closed before the turn ends", () => {
+            renderRound(
                 "ve-dich", { verdictOf: () => "CORRECT", hetLuot: vi.fn() }, raced,
                 duel({ buzzerId: "u2" }),
             )
 
-            await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-            expect(f.hetLuot).toHaveBeenCalledOnce()
+            expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
         })
 
         it("after the race clock ran out", async () => {

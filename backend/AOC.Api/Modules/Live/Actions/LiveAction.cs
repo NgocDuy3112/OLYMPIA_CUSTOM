@@ -15,8 +15,6 @@ public abstract record LiveAction
         VeDichJudgeAll judges => ("answers_judged",
             new JudgesDetails(roundId,
                 judges.Verdicts.Select(v => new JudgeEntry(v.PlayerId, v.Correct)).ToList())),
-        VeDichResolve resolve => ("ve_dich_resolved",
-            new ResolveDetails(roundId, resolve.Answerer, resolve.Buzzer)),
         RevealAnswer reveal => ("answer_revealed", new RevealDetails(roundId, reveal.QuestionId)),
         ScoreAdjust adjust => ("score_adjusted",
             new ScoreAdjustDetails(adjust.UserId, adjust.Delta, adjust.Reason)),
@@ -119,7 +117,6 @@ public abstract record LiveAction
 
     public sealed record JudgesDetails(string RoundId, IReadOnlyList<JudgeEntry> Verdicts);
 
-    public sealed record ResolveDetails(string RoundId, bool Answerer, bool? Buzzer);
 
     public sealed record RevealDetails(string RoundId, string QuestionId);
 
@@ -292,11 +289,6 @@ public abstract record LiveAction
     public sealed record VeDichCloseCurrentAnswer : LiveAction
     {
         public override string Kind => "ve-dich.closeCurrentAnswer";
-    }
-
-    public sealed record VeDichResolve(bool Answerer, bool? Buzzer) : LiveAction
-    {
-        public override string Kind => "ve-dich.resolve";
     }
 
     public sealed record VeDichAdvanceTurn : LiveAction

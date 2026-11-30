@@ -34,7 +34,14 @@ function capabilitiesOf(
         // Opening the buzz window is a state, not a clock reading: the console keeps
         // the button inert until its own countdown hits zero (§7.4 — no early buzz).
         canOpenBuzz: phase2 && hasOpen && oral && started,
-        canCloseQuestion: mc?.phase === 1 && hasOpen && revealed && started,
+        // Closing by hand waits for the answer window and the race to settle; whether
+        // every seat holds a verdict is the engine's share of that guard (§7.4).
+        canCloseQuestion: hasOpen && revealed && started
+            && (!phase2 || (!oral && (buzzer !== null || !counting))),
+        // Hết lượt goes back to the pick board: no question still open, and an expired
+        // duel counts as closed because the next action settles it.
+        canEndTurn: phase2 && pending === null
+            && (!hasOpen || (duel && buzzer === null && started && !counting)),
         canResolve: hasOpen && !(phase2 && oral) && (!duel || buzzer !== null || (started && !counting)),
         canStorePower: phase2 && !hasOpen && pending !== null && hasPower
             && mc?.turnPowerUsed !== true && (mc?.stagedPower ?? null) === null,

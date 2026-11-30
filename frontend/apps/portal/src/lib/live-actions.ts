@@ -43,7 +43,6 @@ export type LiveAction =
     | { kind: "ve-dich.reveal" }
     | { kind: "ve-dich.startClock" }
     | { kind: "ve-dich.closeCurrentAnswer" }
-    | { kind: "ve-dich.resolve"; answerer: boolean; buzzer?: boolean }
     | { kind: "ve-dich.advanceTurn" }
     | { kind: "ve-dich.setTurn"; playerId: string }
     | { kind: "ve-dich.endRound" }
@@ -160,7 +159,6 @@ const REQUIRED_FIELDS: Record<LiveAction["kind"], Record<string, FieldSpec>> = {
     "ve-dich.reveal": {},
     "ve-dich.startClock": {},
     "ve-dich.closeCurrentAnswer": {},
-    "ve-dich.resolve": { answerer: "boolean" },
     "ve-dich.advanceTurn": {},
     "ve-dich.setTurn": { playerId: "string" },
     "ve-dich.endRound": {},
@@ -187,7 +185,6 @@ const OPTIONAL_FIELDS: Partial<Record<LiveAction["kind"], Record<string, FieldSp
     "khoi-dong.start": { phase: "phase" },
     "khoi-dong.recordOral": { playerId: "string" },
     "ve-dich.start": { phase: "phase" },
-    "ve-dich.resolve": { buzzer: "boolean" },
     "ve-dich.declarePower": { targetId: "string" },
     "answer.regrade": { verdict: "verdict" },
 }

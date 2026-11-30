@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { judgingIdsOf, type JudgingIds } from "@/console/lib/judging"
 import { type ConsoleQuestion, type QuestionAnswerRow } from "@/lib/live"
-import type { LiveAction } from "@/lib/live-actions"
+import { collapseVeDichJudges, type LiveAction } from "@/lib/live-actions"
 
 type Picked = { qid: string | null; ids: ReadonlySet<string> }
 const EMPTY_PICKS: ReadonlySet<string> = new Set()
@@ -149,9 +149,20 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
             return next
         })
 
-        if (input.roundId !== "but-pha") return
-        const verdicts = targets.map((playerId) => ({ playerId, correct }))
-        input.send({ kind: "but-pha.finalize", questionId: qid, verdicts })
+        // Bứt phá finalizes the question in one press; Về đích grades each seat it scores,
+        // and the engine books the points at that press (a flipped verdict replaces them).
+        if (input.roundId === "but-pha") {
+            const verdicts = targets.map((playerId) => ({ playerId, correct }))
+            input.send({ kind: "but-pha.finalize", questionId: qid, verdicts })
+            return
+        }
+        if (input.roundId === "ve-dich") {
+            // One press, one sound: a batch of seats travels as one judgeAll.
+            const judged = collapseVeDichJudges(
+                targets.map((playerId) => ({ kind: "ve-dich.judge" as const, playerId, correct }))
+            )
+            for (const action of judged) input.send(action)
+        }
     }
 
     // Taking a press back has to drop the held verdict of the question on screen:

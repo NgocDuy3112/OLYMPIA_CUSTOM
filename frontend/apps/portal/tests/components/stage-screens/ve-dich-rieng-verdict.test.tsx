@@ -173,74 +173,48 @@ describe("VeDichRieng — a verdict press grades the seat the operator picked", 
     })
 })
 
-describe("VeDichRieng — the answerer never holds the resolve", () => {
-    it("grading the buzzer is enough to resolve", async () => {
-        const user = userEvent.setup()
-        render(
-            <RiengHarness
-                projection={opened}
-                mc={veDichMc({
-                    phase: 2,
-                    turnPlayerId: "u1",
-                    answererId: "u1",
-                    openStage: "buzz",
-                    clockStarted: true,
-                    buzzerId: "u2",
-                    buzzerMs: 900,
-                })}
-            />,
-        )
-
-        // The answerer was never graded: the engine reads a missing answerer verdict
-        // as the rule's miss, so demanding one would strand the resolve.
-        await user.click(cardOf("Bình"))
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-
-        expect(screen.getByRole("button", { name: "Hết lượt" })).toBeInTheDocument()
+describe("VeDichRieng — the press is the verdict, the close is its own press", () => {
+    const duelWithBuzzer = () => veDichMc({
+        phase: 2,
+        turnPlayerId: "u1",
+        answererId: "u1",
+        power: "ASSIGN",
+        assignedToId: "u2",
+        openStage: "buzz",
+        clockStarted: true,
+        buzzerId: "u2",
+        buzzerMs: 1200,
     })
 
-    it("a duel is settled by its buzzer — the engine never reads an answerer verdict", async () => {
+    it("grading the buzzer is enough — the answerer is paid by rule, never by a verdict", async () => {
         const user = userEvent.setup()
-        render(
-            <RiengHarness
-                projection={opened}
-                mc={veDichMc({
-                    phase: 2,
-                    turnPlayerId: "u1",
-                    answererId: "u1",
-                    power: "ASSIGN",
-                    assignedToId: "u2",
-                    openStage: "buzz",
-                    clockStarted: true,
-                    buzzerId: "u2",
-                    buzzerMs: 1200,
-                })}
-            />,
-        )
+        render(<RiengHarness projection={opened} mc={buzzed()} />)
 
         await user.click(cardOf("Bình"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
-        expect(screen.getByRole("button", { name: "Hết lượt" })).toBeInTheDocument()
+        expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
+        // The answerer is still ungraded: the engine's own payout does not wait for it.
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
     })
 
-    it("an ungraded buzzer still holds the turn — its verdict rides the resolve", () => {
-        render(
-            <RiengHarness
-                projection={opened}
-                mc={veDichMc({
-                    phase: 2,
-                    turnPlayerId: "u1",
-                    answererId: "u1",
-                    openStage: "buzz",
-                    clockStarted: true,
-                    buzzerId: "u2",
-                    buzzerMs: 900,
-                })}
-            />,
-        )
+    it("a duel is graded through its buzzer alone — the answerer takes no press", async () => {
+        const user = userEvent.setup()
+        render(<RiengHarness projection={opened} mc={duelWithBuzzer()} />)
 
+        await user.click(cardOf("An"))
+        await user.click(screen.getByRole("button", { name: "Đúng" }))
+
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
+        expect(screen.getByRole("alert")).toHaveTextContent("Thí sinh này không được chấm ở lượt này")
+    })
+
+    it("the turn holds Hết lượt while the question is still open — Đóng câu comes first", () => {
+        render(<RiengHarness projection={opened} mc={buzzed()} />)
+
+        // Hết lượt is the way back to the pick board, not a way out of an open question.
         expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
+        expect(screen.getByText("Hết lượt")).toHaveAttribute("title", "Đóng câu đang mở trước khi hết lượt")
     })
 })
 
@@ -307,32 +281,33 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         expect(screen.getByRole("status", { name: /Sai/ })).toBeTruthy()
     })
 
-    it("Bỏ chấm takes the held verdict back", async () => {
+    it("a press is a verdict, not a draft: the opposite press flips it and there is no Bỏ chấm", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // Nothing stops the operator from taking a press back before the resolve.
-        expect(screen.queryByRole("button", { name: "Bỏ chấm" })).toBeNull()
+        // The points land at the press, so an "undo" would be a lie — the way back
+        // is the opposite verdict, which the engine books as the net correction.
+        expect(screen.queryByText("Bỏ chấm")).toBeNull()
 
         await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
 
-        await user.click(screen.getByRole("button", { name: "Bỏ chấm" }))
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-        expect(screen.queryByRole("button", { name: "Bỏ chấm" })).toBeNull()
+        await user.click(screen.getByRole("button", { name: "Sai" }))
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("INCORRECT")
     })
 
-    it("the answerer never holds Hết lượt, even when ungraded", async () => {
-        const user = userEvent.setup()
-        render(<RiengHarness projection={opened} mc={buzzed()} />)
+    it("a closed question shows Đóng câu live and Hết lượt one step later", () => {
+        // The engine's own guard: every seat graded and the race settled.
+        render(
+            <RiengHarness
+                projection={{ ...opened, capabilities: { canCloseQuestion: true, canEndTurn: false } }}
+                mc={buzzed()}
+            />,
+        )
 
-        // The one gate is the buzzer; with the buzzer graded, Hết lượt is live even
-        // though the answerer is not.
-        await user.click(cardOf("Bình"))
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-        expect(screen.getByRole("button", { name: "Hết lượt" })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Đóng câu" })).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
     })
 
     it("a duel nobody has buzzed swallows the press", async () => {

@@ -158,7 +158,7 @@ public class LiveViewWireTests
             [
                 "canOpenQuestion", "canSwitchQuestion", "canReveal", "canStartClock",
                 "canOpenBuzz", "canCloseQuestion",
-                "canResolve", "canStorePower", "canUnstagePower"
+                "canResolve", "canStorePower", "canUnstagePower", "canEndTurn"
             ],
             wire.EnumerateObject().Select(property => property.Name));
 

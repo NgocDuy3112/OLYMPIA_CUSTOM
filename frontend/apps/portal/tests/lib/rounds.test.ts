@@ -182,33 +182,16 @@ describe("nextQuestionPlanOf — what Đếm giờ sends (pick a NEW question)",
 })
 
 describe("hetLuotAction — what Hết lượt sends", () => {
-    it("resolves a player who never answered as wrong — no answer is not a blocker", () => {
-        expect(hetLuotAction({ answererVerdict: null, buzzerId: null, buzzerVerdict: null }))
-            .toEqual({ kind: "ve-dich.resolve", answerer: false })
+    it("phase 2 ends the turn, so the console lands back on the pick board", () => {
+        expect(hetLuotAction({ phase: 2 })).toEqual({ kind: "ve-dich.advanceTurn" })
     })
 
-    it("resolves with the answerer's verdict when nobody buzzed", () => {
-        expect(hetLuotAction({ answererVerdict: "CORRECT", buzzerId: null, buzzerVerdict: null }))
-            .toEqual({ kind: "ve-dich.resolve", answerer: true })
-        expect(hetLuotAction({ answererVerdict: "INCORRECT", buzzerId: null, buzzerVerdict: null }))
-            .toEqual({ kind: "ve-dich.resolve", answerer: false })
+    it("phase 1 closes the shared batch's question", () => {
+        expect(hetLuotAction({ phase: 1 })).toEqual({ kind: "ve-dich.closeQuestion" })
     })
 
-    it("carries the buzzer's verdict too — an ungraded buzzer counts as wrong", () => {
-        expect(hetLuotAction({ answererVerdict: "INCORRECT", buzzerId: "u2", buzzerVerdict: "CORRECT" }))
-            .toEqual({ kind: "ve-dich.resolve", answerer: false, buzzer: true })
-        expect(hetLuotAction({ answererVerdict: "CORRECT", buzzerId: "u2", buzzerVerdict: null }))
-            .toEqual({ kind: "ve-dich.resolve", answerer: true, buzzer: false })
-    })
-
-    it("phase 2 settles the question and lands back on the pick board", () => {
-        expect(hetLuotAction({
-            answererVerdict: "CORRECT", buzzerId: null, buzzerVerdict: null,
-        })).toEqual({ kind: "ve-dich.resolve", answerer: true })
-    })
-
-    it("phase 1 just advances the picked set", () => {
-        expect(hetLuotAction({ phase: 1, answererVerdict: null, buzzerId: null, buzzerVerdict: null }))
-            .toEqual({ kind: "ve-dich.closeQuestion" })
+    it("a turn with no phase named closes the question, never ends a turn it may not own", () => {
+        expect(hetLuotAction({})).toEqual({ kind: "ve-dich.closeQuestion" })
     })
 })
+

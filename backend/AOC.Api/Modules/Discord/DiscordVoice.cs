@@ -109,7 +109,6 @@ public sealed class DiscordVoice(
 
             // Safety net: every way the question, the turn or the round can end without
             // travelling through a buzz.
-            case LiveAction.VeDichResolve:
             case LiveAction.VeDichEndRound:
             case LiveAction.VeDichAdvanceTurn:
             case LiveAction.VeDichSetTurn:

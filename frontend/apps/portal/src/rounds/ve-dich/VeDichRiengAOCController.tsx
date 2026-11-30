@@ -8,7 +8,6 @@ import {
 } from "@/components/stage/deck";
 import { backToLobbyAction, verdictActions } from "@/components/stage/actions";
 import { actionSignalsOf } from "@/console/lib/action-signals";
-import { veDichVerdictSeatsOf } from "@/console/lib/judging";
 import type { LiveAction } from "@/lib/live-actions";
 import { COPY } from "@shared/deck/copy";
 import { turnChipHint, turnChipsOf } from "@shared/deck/ve-dich-board";
@@ -32,12 +31,8 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     openId: openNow?.questionId ?? null,
   });
   const revealed = consoleVeDich?.revealed ?? false;
-  const qid = openNow ? openNow.questionId : "";
   const timerRemaining = timerRemainingOf(openNow, remaining);
   const clockSpent = timerRemaining === null || timerRemaining <= 0;
-  const buzzerId = consoleVeDich?.buzzerId ?? null;
-  const buzzerUngraded =
-    buzzerId !== null && ctx.verdictOf(qid, buzzerId) === null;
 
   const [assignArmed, setAssignArmed] = useState(false);
   const armed = assignArmed && caps.canStorePower;
@@ -95,17 +90,28 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     };
   }
   let endTurn: (() => void) | undefined = undefined;
-  if (!buzzerUngraded && caps.canResolve) endTurn = () => ctx.hetLuot();
+  let endTurnTitle: string | undefined = undefined;
+  if (caps.canEndTurn) endTurn = () => ctx.hetLuot();
+  else if (openNow !== null)
+    endTurnTitle = "Đóng câu đang mở trước khi hết lượt";
+  else endTurnTitle = "Còn câu chưa chốt trong lượt này";
 
-  // The operator names the seat on the rail, then presses a verdict. The undo has to
-  // be reachable, so the strip offers it while a seat of the turn is graded.
-  const seats = veDichVerdictSeatsOf(consoleVeDich);
-  const gradedCount = seats.filter(
-    (seat) => ctx.verdictOf(qid, seat) !== null,
-  ).length;
-  let undo: (() => void) | undefined = undefined;
-  if (gradedCount > 0) undo = ctx.clearVerdict;
+  // Closing the question is the operator's promise that it has been played out —
+  // the engine checks the same three things, so the button says which one is missing.
+  let closeQuestion: (() => void) | undefined = undefined;
+  let closeQuestionTitle: string | undefined = undefined;
+  if (caps.canCloseQuestion)
+    closeQuestion = () => ctx.send({ kind: "ve-dich.closeQuestion" });
+  else if (openNow === null) closeQuestionTitle = "Mở câu hỏi trước";
+  else if (!revealed) closeQuestionTitle = "Hiện câu hỏi trước";
+  else if (!consoleVeDich?.clockStarted) closeQuestionTitle = "Bấm Đếm giờ trước";
+  else if (consoleVeDich?.openStage === "current")
+    closeQuestionTitle = "Chốt trả lời (Mở chuông) trước";
+  else closeQuestionTitle = "Chấm đủ các thí sinh của câu trước";
 
+  // The operator names the seat on the rail, then presses a verdict. A press is the
+  // verdict itself: the engine books the points at once, and pressing the other way
+  // flips it (that is the undo — there is no "Bỏ chấm" to clear a paid question).
   let railCards = baseCards;
   if (armed && turnPlayerId !== null) {
     railCards = baseCards.filter((card) => card.id !== turnPlayerId);
@@ -151,14 +157,15 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
         },
         ...verdictActions({ onVerdict: ctx.setVerdict }),
         {
-          label: "Bỏ chấm",
-          onClick: undo,
+          label: "Đóng câu",
+          onClick: closeQuestion,
+          title: closeQuestionTitle,
         },
         {
           label: "Chọn lại",
           onClick: clearPicks,
         },
-        { label: COPY.endTurn, onClick: endTurn },
+        { label: COPY.endTurn, onClick: endTurn, title: endTurnTitle },
         backToLobbyAction(ctx.backToLobby),
       ]}
       flash={flash}

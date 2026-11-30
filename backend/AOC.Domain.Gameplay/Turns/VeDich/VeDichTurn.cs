@@ -4,6 +4,9 @@ namespace AOC.Domain.Gameplay.Turns;
 
 public static class VeDichTurn
 {
+    /// <summary>What one seat is owed for the open question, and the verdict it is owed on.</summary>
+    public sealed record SeatPayout(string Id, int Points, bool Correct);
+
     private static readonly int[] Values = [20, 30, 40, 50];
     private static readonly Dictionary<int, int> BoardComposition = new()
     {
@@ -308,18 +311,37 @@ public static class VeDichTurn
             RoundRules.VeDichClockSeconds(rules, question.Value) ?? rules.BuzzWindowS);
     }
 
-    public static VeDichState CloseQuestion(VeDichState state)
+    /// <summary>Closing a question is the operator's act, never the engine's (rules §7.4).
+    /// Phase 1 closes as soon as the question has been played. Phase 2 has three more
+    /// things to wait for — the oral answer is closed, a buzz window that opened is no
+    /// longer hanging, and every seat this question scores already holds a verdict — so a
+    /// question can never leave the board with a seat ungraded.</summary>
+    public static VeDichState CloseQuestion(VeDichState state, string? nowIso = null)
     {
-        if (state.Phase != 1) throw Err("WRONG_PHASE", "closeQuestion only applies in Phase 1");
-        if (state.Open is null) return state;
+        if (state.Open is not { } open) return state;
         // Mirrors phase 2: a question nobody has seen or clocked yet is not played,
         // and closing it would mark it played for good (burning a board question).
-        if (!state.Open.Revealed) throw Err("NOT_REVEALED", "reveal the question first");
-        if (!state.Open.Window.HasStarted)
+        if (!open.Revealed) throw Err("NOT_REVEALED", "reveal the question first");
+        if (!open.Window.HasStarted)
             throw Err("CLOCK_NOT_STARTED", "the question's clock has not started yet");
+        if (state.Phase == 2)
+        {
+            if (open.Window.Mode == AnswerMode.Oral)
+                throw Err("ANSWER_WINDOW_OPEN",
+                    "close the answer (Mở chuông) before closing the question");
+            if (open.Window.Buzzer is null && nowIso is not null && open.Window.IsOpen(nowIso))
+                throw Err("BUZZ_WINDOW_OPEN",
+                    "the buzz window is still running — wait for the press or the clock");
+            foreach (var seat in GradeableSeats(open))
+            {
+                if (!open.Verdicts.ContainsKey(seat))
+                    throw Err("UNJUDGED",
+                        $"{seat} has no verdict yet — grade every seat before closing the question");
+            }
+        }
         // A closed question has been played: it leaves every pool for good, so
         // neither a later advance nor phase 2 can pick it up again.
-        var question = state.Open.Question;
+        var question = open.Question;
         return state with
         {
             Open = null,
@@ -566,67 +588,103 @@ public static class VeDichTurn
         };
     }
 
-    public static VeDichState ResolveQuestion(VeDichState state, Verdicts verdicts, string nowIso)
+    /// <summary>Grades one seat of the open question (phase 2). The points land at the press:
+    /// the engine books the payout the question now owes, minus the payout the previous
+    /// verdict(s) already booked — so pressing ĐÚNG, then SAI, then ĐÚNG again leaves the
+    /// score where a single correct press would. Phase 1 keeps its fact-only grading.
+    /// </summary>
+    public static VeDichState Judge(
+        VeDichState state, string playerId, bool correct, RoundRules.VeDichRules rules)
     {
-        if (state.Open is null) throw Err("NOTHING_OPEN", "no question is open");
-        var open = state.Open;
-        // Phase 1 typed questions are answered by everyone at once, so there is no
-        // single answerer to score (and no user id to write an answer for) — the
-        // console grades each player with the judge action instead.
-        if (state.Phase == 1 && open.Answerer.Length == 0)
-            throw Err("INVALID_ANSWERER",
-                "phase 1 questions have no single answerer — judge every player instead");
-        var partner = PartnerOf(open);
+        if (state.Phase != 2)
+            throw Err("WRONG_PHASE", "phase 1 grades each seat with a fact, not with the engine score");
+        var open = state.Open ?? throw Err("NOTHING_OPEN", "no question is open");
+        var seats = GradeableSeats(open);
+        if (!seats.Contains(playerId))
+            throw Err("NOT_YOUR_TURN", $"{playerId} is not a seat this question scores");
 
-        if (open.Window.Mode == AnswerMode.Oral && state.Phase == 2)
-            throw Err("ALREADY_OPEN", "the question is still open");
-        // An ASSIGN duel settles itself: either somebody buzzes (then the buzzer is graded) or
-        // the question clock runs out (then it is the nobody-buzzed row). There is no lock action
-        // to end a race early, so "hết lượt" must not hand out the nobody-buzzed −50/−50 before
-        // the race has opened or while the two players are still racing.
-        var pairRaceSettled = open.Window.HasStarted && !open.Window.IsOpen(nowIso);
-        if (partner is not null && open.Window.Buzzer is null && !pairRaceSettled)
-            throw Err("RACE_IN_PROGRESS",
-                "the assigned duel is not settled — wait for a buzz or for the question clock to run out");
+        var before = Payout(open, rules);
+        var verdicts = new Dictionary<string, bool>(open.Verdicts) { [playerId] = correct };
+        var after = Payout(open with { Verdicts = verdicts }, rules);
 
-        if (partner is not null)
+        var players = state.Players
+            .Select(p => p with { Score = p.Score + PointsDelta(before, after, p.Id) })
+            .ToList();
+
+        return state with
         {
-            if (open.Window.Buzzer is not null && verdicts.Buzzer is null)
-                throw Err("NOT_YOUR_TURN", "a buzzer was recorded, a buzzer verdict is required");
-            return ResolveAssign(state, verdicts);
-        }
-        if (open.Window.Buzzer is not null && verdicts.Buzzer is null)
-            throw Err("NOT_YOUR_TURN", "a buzzer was recorded, a buzzer verdict is required");
-        if (open.Window.Buzzer is null && verdicts.Buzzer is not null)
-            throw Err("NOT_YOUR_TURN", "no buzzer was recorded, buzzer verdict not allowed");
-
-        var face = open.Question.Value;
-        var answererPoints = Scoring.VeDichScoring.Points(
-            face, verdicts.Answerer, state.Rules, open.Power == PowerKind.STAR);
-        var buzzerPoints = open.Window.Buzzer is not null
-            ? Scoring.VeDichScoring.Points(face, verdicts.Buzzer!.Value, state.Rules)
-            : 0;
-
-        var deltas = new List<(string Id, int Delta)> { (open.Answerer, answererPoints) };
-        if (open.Window.Buzzer is not null) deltas.Add((open.Window.Buzzer, buzzerPoints));
-        return ApplyDeltas(state, deltas, open.Question);
+            Players = players,
+            Open = open with { Verdicts = verdicts }
+        };
     }
 
-    private static VeDichState ResolveAssign(VeDichState state, Verdicts verdicts)
+    private static int PointsDelta(List<SeatPayout> before, List<SeatPayout> after, string seatId)
     {
-        var open = state.Open!;
-        var partner = PartnerOf(open)!;
-        var buzzer = open.Window.Buzzer;
+        var was = before.Where(s => s.Id == seatId).Sum(s => s.Points);
+        var now = after.Where(s => s.Id == seatId).Sum(s => s.Points);
+        return now - was;
+    }
 
-        if (buzzer is null)
+    /// <summary>What the question owes right now, seat by seat. A solo question pays its
+    /// answerer and — once somebody buzzes — the buzzer; a duel pays two seats from one
+    /// verdict on the buzzer, and pays both the nobody-buzzed row when nobody presses.
+    /// A seat with no verdict yet is absent: it owes nothing until it is graded.</summary>
+    public static List<SeatPayout> Payout(OpenQuestion open, RoundRules.VeDichRules rules)
+    {
+        var faceValue = open.Question.Value;
+        var partner = PartnerOf(open);
+        if (partner is not null)
         {
-            var payout = Scoring.VeDichScoring.Assign(open.Question.Value, null, state.Rules.Assign);
-            return ApplyDeltas(state, [(open.Answerer, payout.Buzzer), (partner, payout.Partner)], open.Question);
+            // Nothing is owed before the race settles: a buzz decides the payout (graded on
+            // the buzzer), and the clock's nobody-buzzed row is NobodyBuzzed's job.
+            var buzzer = open.Window.Buzzer;
+            // Nothing is owed until the buzzer has a verdict: the race is decided by the
+            // press, and an unbuzzed duel by the clock (NobodyBuzzed).
+            if (buzzer is null || !open.Verdicts.ContainsKey(buzzer)) return [];
+            var correct = open.Verdicts[buzzer];
+            var payout = Scoring.VeDichScoring.Assign(faceValue, correct, rules.Assign);
+            var other = buzzer == open.Answerer ? partner : open.Answerer;
+            return [new SeatPayout(buzzer, payout.Buzzer, correct),
+                    new SeatPayout(other, payout.Partner, false)];
         }
 
-        var payout2 = Scoring.VeDichScoring.Assign(open.Question.Value, verdicts.Buzzer, state.Rules.Assign);
-        var other = buzzer == open.Answerer ? partner : open.Answerer;
-        return ApplyDeltas(state, [(buzzer, payout2.Buzzer), (other, payout2.Partner)], open.Question);
+        var seats = new List<SeatPayout>();
+        if (open.Answerer.Length > 0 && open.Verdicts.TryGetValue(open.Answerer, out var answererOk))
+        {
+            seats.Add(new SeatPayout(open.Answerer,
+                Scoring.VeDichScoring.Points(faceValue, answererOk, rules, open.Power == PowerKind.STAR),
+                answererOk));
+        }
+        if (open.Window.Buzzer is { } buzzerId && buzzerId != open.Answerer
+            && open.Verdicts.TryGetValue(buzzerId, out var buzzerOk))
+        {
+            seats.Add(new SeatPayout(buzzerId,
+                Scoring.VeDichScoring.Points(faceValue, buzzerOk, rules), buzzerOk));
+        }
+        return seats;
+    }
+
+    /// <summary>The row a duel nobody answered pays (both seats at the nobody-buzzed rate).
+    /// It belongs to the settling step, never to a verdict press: there is no seat to grade.</summary>
+    public static List<SeatPayout> NobodyBuzzed(OpenQuestion open, RoundRules.VeDichRules rules)
+    {
+        var partner = PartnerOf(open) ?? throw Err("WRONG_MODE", "this question is not a duel");
+        var both = Scoring.VeDichScoring.Assign(open.Question.Value, null, rules.Assign);
+        return [new SeatPayout(open.Answerer, both.Buzzer, false),
+                new SeatPayout(partner, both.Partner, false)];
+    }
+
+    /// <summary>The seats a verdict press may grade, in the order the question pays them.
+    /// A duel is graded through its buzz alone: before anybody presses there is no seat to
+    /// grade, because the engine settles the race by the clock, not by a verdict.</summary>
+    public static IReadOnlyList<string> GradeableSeats(OpenQuestion open)
+    {
+        if (PartnerOf(open) is not null)
+            return open.Window.Buzzer is { } buzzer ? [buzzer] : [];
+        var seats = new List<string>();
+        if (open.Answerer.Length > 0) seats.Add(open.Answerer);
+        if (open.Window.Buzzer is { } other && !seats.Contains(other)) seats.Add(other);
+        return seats;
     }
 
     private static string? PartnerOf(OpenQuestion open)
@@ -636,21 +694,22 @@ public static class VeDichTurn
         IReadOnlyList<VeDichQuestion> played, VeDichQuestion question)
         => played.Any(q => q.Id == question.Id) ? played.ToList() : [.. played, question];
 
-    private static VeDichState ApplyDeltas(
-        VeDichState state, IReadOnlyList<(string Id, int Delta)> deltas, VeDichQuestion question)
+    /// <summary>A duel that nobody answers settles itself: the question clock running out pays
+    /// the nobody-buzzed row and takes the question off the board. The engine runs this before
+    /// every phase-2 action instead of waiting for a push the clock does not send.</summary>
+    public static VeDichState SettleExpiredDuel(VeDichState state, string nowIso, out bool settled)
     {
-        var scoreDelta = new Dictionary<string, int>();
-        foreach (var (id, delta) in deltas)
-            scoreDelta[id] = scoreDelta.GetValueOrDefault(id) + delta;
+        settled = false;
+        if (state.Phase != 2) return state;
+        if (state.Open is not { } open) return state;
+        if (!SettleableDuel(open, nowIso)) return state;
 
-        return state with
-        {
-            Players = state.Players.Select(p =>
-                scoreDelta.TryGetValue(p.Id, out var delta) ? p with { Score = p.Score + delta } : p).ToList(),
-            // A resolved question is done for the round: keep it out of every pool.
-            Played = MarkPlayed(state.Played, question),
-            Open = null
-        };
+        var payout = NobodyBuzzed(open, state.Rules);
+        var players = state.Players
+            .Select(p => p with { Score = p.Score + payout.Where(s => s.Id == p.Id).Sum(s => s.Points) })
+            .ToList();
+        settled = true;
+        return CloseQuestion(state with { Players = players }, nowIso);
     }
 
     public static VeDichState AdvanceTurn(VeDichState state)
@@ -698,6 +757,14 @@ public static class VeDichTurn
     private static bool Swappable(OpenQuestion open)
         => !open.Revealed && !open.Window.HasStarted && open.Window.Buzzer is null;
 
+    /// <summary>A duel nobody answered whose question clock has run out: the engine pays the
+    /// nobody-buzzed row and takes the question off the board before the next action.</summary>
+    private static bool SettleableDuel(OpenQuestion open, string nowIso)
+        => PartnerOf(open) is not null
+            && open.Window.Buzzer is null
+            && open.Window.HasStarted
+            && !open.Window.IsOpen(nowIso);
+
     private static bool EligibleForBuzz(AnswerWindow window, string playerId)
     {
         if (window.Eligibility == AnswerEligibility.Others) return window.TurnPlayerId != playerId;
@@ -739,6 +806,17 @@ public static class VeDichTurn
         var swappable = open is not null && Swappable(open);
         var powers = turnPlayer?.Powers;
 
+        // The three guards a close has to pass in phase 2 read as one: the answer is closed,
+        // the race — if there is one — is no longer racing, and every seat it scores is graded.
+        var closeSettled = open is not null
+            && open.Revealed
+            && open.Window.HasStarted
+            && open.Window.Mode != AnswerMode.Oral
+            && (PartnerOf(open) is null
+                || open.Window.Buzzer is not null
+                || !open.Window.IsOpen(nowIso))
+            && GradeableSeats(open).All(open.Verdicts.ContainsKey);
+
         return new VeDichCapabilities
         {
             CanOpenQuestion = open is null,
@@ -755,10 +833,7 @@ public static class VeDichTurn
                 && open.Window.Mode == AnswerMode.Oral
                 && open.Window.HasStarted
                 && !open.Window.Locked,
-            CanCloseQuestion = state.Phase == 1
-                && open is not null
-                && open.Revealed
-                && open.Window.HasStarted,
+            CanCloseQuestion = closeSettled,
             CanResolve = open is not null
                 && !(state.Phase == 2 && open.Window.Mode == AnswerMode.Oral)
                 && (PartnerOf(open) is null
@@ -774,7 +849,14 @@ public static class VeDichTurn
             CanUnstagePower = state.Phase == 2
                 && open is null
                 && state.PendingPicks.Count > 0
-                && powers?.Staged is not null
+                && powers?.Staged is not null,
+            // "Hết lượt" is the way back to the pick screen: it waits until every one of
+            // the turn's questions has left the board (closed by hand, or never picked).
+            // An expired duel has "left" the board in the only sense the engine needs —
+            // the next action settles it before it runs — so it may end the turn.
+            CanEndTurn = state.Phase == 2
+                && state.PendingPicks.Count == 0
+                && (open is null || SettleableDuel(open, nowIso))
         };
     }
 }

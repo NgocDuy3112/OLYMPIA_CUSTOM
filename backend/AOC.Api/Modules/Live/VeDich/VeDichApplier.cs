@@ -9,10 +9,33 @@ public static class VeDichApplier
 {
     public sealed record VeDichContext(
         string ActorId, string RoundId, string Now, RoundRules.VeDichRules Rules,
-        List<VeDichQuestion> Questions, List<(string Id, int Score)> Players,
-        List<AnswerDraft> Drafts);
+        List<VeDichQuestion> Questions, List<(string Id, int Score)> Players);
 
     public static (VeDichState State, List<LiveFact> Facts) Apply(
+        VeDichState state, LiveAction action, VeDichContext ctx)
+    {
+        // An assigned duel ends by itself when nobody answers (§7.4): the clock pays the
+        // nobody-buzzed row and the question leaves the board, right before whatever the
+        // console pressed next. Nothing else has to be pushed for it to happen.
+        var facts = new List<LiveFact>();
+        var settled = VeDichTurn.SettleExpiredDuel(state, ctx.Now, out var didSettle);
+        if (didSettle)
+        {
+            var duel = state.Open!;
+            facts.AddRange(SeatFacts(duel, VeDichTurn.NobodyBuzzed(duel, ctx.Rules)));
+        }
+
+        var (next, actionFacts) = ApplyAction(settled, action, ctx);
+        facts.AddRange(actionFacts);
+        return (next, facts);
+    }
+
+    private static List<LiveFact> SeatFacts(
+        OpenQuestion open, IReadOnlyList<VeDichTurn.SeatPayout> payout)
+        => [.. payout.Select(seat => (LiveFact)Facts.Oral(
+            open.Question.Id, seat.Id, seat.Correct ? Verdict.CORRECT : Verdict.INCORRECT, seat.Points))];
+
+    private static (VeDichState State, List<LiveFact> Facts) ApplyAction(
         VeDichState state, LiveAction action, VeDichContext ctx)
     {
         switch (action)
@@ -89,7 +112,7 @@ public static class VeDichApplier
                 return (VeDichTurn.SwitchPhase2Question(state, switchQuestion.QuestionId), []);
 
             case LiveAction.VeDichCloseQuestion:
-                return (VeDichTurn.CloseQuestion(state), []);
+                return (VeDichTurn.CloseQuestion(state, ctx.Now), []);
 
             case LiveAction.VeDichNextQuestion:
                 return (VeDichTurn.NextQuestion(state), []);
@@ -99,14 +122,20 @@ public static class VeDichApplier
 
             case LiveAction.VeDichJudge judge:
             {
-                if (state.Phase != 1) throw new RuleError("WRONG_PHASE", "judge only applies in phase 1");
                 var open = state.Open ?? throw new RuleError("NOTHING_OPEN", "no question is open");
-                // The controller's tick is the verdict: judging never requires an
-                // answer — a seat with no draft is graded exactly as it was ticked.
-                var correct = judge.Correct;
-                var points = VeDichScoring.Points(open.Question.Value, correct, ctx.Rules);
-                return (state, [new JudgeFact(open.Question.Id, judge.PlayerId,
-                    correct ? Verdict.CORRECT : Verdict.INCORRECT, points)]);
+                if (state.Phase == 1)
+                {
+                    // The controller's tick is the verdict: judging never requires an
+                    // answer — a seat with no draft is graded exactly as it was ticked.
+                    var correct = judge.Correct;
+                    var points = VeDichScoring.Points(open.Question.Value, correct, ctx.Rules);
+                    return (state, [new JudgeFact(open.Question.Id, judge.PlayerId,
+                        correct ? Verdict.CORRECT : Verdict.INCORRECT, points)]);
+                }
+                // Phase 2 books the points at the press, so the row it writes is the whole
+                // payout of the question as it stands — a flipped verdict replaces it.
+                var next = VeDichTurn.Judge(state, judge.PlayerId, judge.Correct, ctx.Rules);
+                return (next, SeatFacts(next.Open!, VeDichTurn.Payout(next.Open!, ctx.Rules)));
             }
 
             case LiveAction.VeDichReveal:
@@ -125,70 +154,6 @@ public static class VeDichApplier
                 var next = VeDichTurn.Buzz(state, buzz.PlayerId, ctx.Now);
                 var buzzMs = next.Open?.Window.BuzzerMs ?? 0;
                 return (next, [Facts.Buzz(questionId, buzz.PlayerId, ctx.RoundId, buzzMs)]);
-            }
-
-            case LiveAction.VeDichResolve resolve:
-            {
-                var open = state.Open ?? throw new RuleError("NOTHING_OPEN", "no question is open");
-                var face = open.Question.Value;
-                var assignedTo = open.Window.Eligibility == AnswerEligibility.Pair
-                    ? open.Window.PairB
-                    : null;
-                var verdicts = new Verdicts(resolve.Answerer, resolve.Buzzer);
-                var next = VeDichTurn.ResolveQuestion(state, verdicts, ctx.Now);
-                var facts = new List<LiveFact>();
-
-                if (assignedTo is not null)
-                {
-                    static AnswerFact Teammate(string questionId, string userId, bool correct, int points) =>
-                        Facts.Oral(questionId, userId, correct ? Verdict.CORRECT : Verdict.INCORRECT, points);
-
-                    if (open.Window.Buzzer is null)
-                    {
-                        var payout = VeDichScoring.Assign(face, null, ctx.Rules.Assign);
-                        facts.Add(Teammate(open.Question.Id, open.Answerer, false, payout.Buzzer));
-                        facts.Add(Teammate(open.Question.Id, assignedTo, false, payout.Partner));
-                    }
-                    else
-                    {
-                        var buzzerCorrect = resolve.Buzzer == true;
-                        var other = open.Window.Buzzer == open.Answerer ? assignedTo : open.Answerer;
-                        var payout = VeDichScoring.Assign(face, buzzerCorrect, ctx.Rules.Assign);
-                        facts.Add(Teammate(open.Question.Id, open.Window.Buzzer, buzzerCorrect, payout.Buzzer));
-                        facts.Add(Teammate(open.Question.Id, other, false, payout.Partner));
-                    }
-                    return (next, facts);
-                }
-
-                var answererPoints = VeDichScoring.Points(face, resolve.Answerer, ctx.Rules,
-                    open.Power == PowerKind.STAR);
-                var verdict = resolve.Answerer ? Verdict.CORRECT : Verdict.INCORRECT;
-
-                if (state.Phase == 1)
-                {
-                    var typed = ctx.Drafts.Any(d => d.UserId == open.Answerer);
-                    if (typed)
-                    {
-                        facts.Add(new JudgeFact(open.Question.Id, open.Answerer, verdict, answererPoints));
-                    }
-                    else
-                    {
-                        facts.Add(Facts.Oral(open.Question.Id, open.Answerer, verdict, answererPoints));
-                    }
-                }
-                else
-                {
-                    facts.Add(Facts.Oral(open.Question.Id, open.Answerer, verdict, answererPoints));
-                    if (open.Window.Buzzer is not null)
-                    {
-                        var buzzerCorrect = resolve.Buzzer == true;
-                        facts.Add(Facts.Oral(open.Question.Id, open.Window.Buzzer,
-                            buzzerCorrect ? Verdict.CORRECT : Verdict.INCORRECT,
-                            VeDichScoring.Points(face, buzzerCorrect, ctx.Rules)));
-                    }
-                }
-
-                return (next, facts);
             }
 
             case LiveAction.VeDichAdvanceTurn:

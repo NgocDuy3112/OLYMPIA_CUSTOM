@@ -169,9 +169,7 @@ public partial class VeDichTurnTests
     {
         Assert.Equal(2, VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Pool, OrderedPlayers)).Phase);
 
-        var played = VeDichTurn.AdvanceTurn(VeDichTurn.ResolveQuestion(
-            VeDichTurn.PickPhase1(VeDichTurn.CreateVeDich(Pool, OrderedPlayers), "b", "30-1"),
-            new Verdicts(true, null), Now));
+        var played = VeDichTurn.AdvanceTurn(Resolve(VeDichTurn.PickPhase1(VeDichTurn.CreateVeDich(Pool, OrderedPlayers), "b", "30-1"), true, null, Now));
         Assert.Equal("PHASE1_INCOMPLETE", CodeOf(() => VeDichTurn.BeginPhase2(played)));
     }
 
@@ -295,4 +293,47 @@ public partial class VeDichTurnTests
 
     private static VeDichState Phase1(params string[] ids)
         => VeDichTurn.CreateVeDich(Pool, ids.Select(id => Player(id, 0)).ToList());
+
+    // ---- Phase-2 grading flow --------------------------------------------------
+    // A verdict press is the verdict: the engine books the payout at the press, and
+    // closing the question is its own step (rules §7.4). `Resolve` keeps the old
+    // one-liners reading the same while exercising both steps, so the scoring table
+    // below still guards the numbers it always did.
+
+    /// <summary>Plays a question out the way the console does — reveal, clock, close.</summary>
+    private static VeDichState PlayAndClose(VeDichState state, string now)
+    {
+        var next = state;
+        if (next.Open is { Revealed: false }) next = VeDichTurn.RevealQuestion(next, now);
+        if (next.Open is { Window.HasStarted: false }) next = VeDichTurn.StartClock(next, now);
+        return VeDichTurn.CloseQuestion(next, now);
+    }
+
+    private static VeDichState Press(VeDichState state, string seat, bool correct)
+        => VeDichTurn.Judge(state, seat, correct, state.Rules);
+
+    /// <summary>Grades every seat the open question scores, then closes it — a question
+    /// nobody answered as a duel is settled by the clock instead, never by a verdict.</summary>
+    private static VeDichState Resolve(
+        VeDichState state, bool answererCorrect, bool? buzzerCorrect, string? now = null)
+    {
+        var open = state.Open!;
+        // Phase 1 grades with facts, never with the engine score: the flow there is a
+        // close alone. Phase 2 books at the press, and the close waits for the buzz
+        // window to be over — closing far in the future is the operator waiting it out.
+        if (state.Phase == 1) return PlayAndClose(state, now ?? At(600));
+        var closeAt = At(600);
+        var next = state;
+        if (open.Window.Eligibility == AnswerEligibility.Pair)
+        {
+            if (open.Window.Buzzer is not { } duelBuzzer)
+                return VeDichTurn.SettleExpiredDuel(next, closeAt, out _);
+            next = Press(next, duelBuzzer, buzzerCorrect ?? false);
+            return VeDichTurn.CloseQuestion(next, closeAt);
+        }
+        next = Press(next, open.Answerer, answererCorrect);
+        if (open.Window.Buzzer is { } buzzer && buzzer != open.Answerer)
+            next = Press(next, buzzer, buzzerCorrect ?? false);
+        return VeDichTurn.CloseQuestion(next, closeAt);
+    }
 }

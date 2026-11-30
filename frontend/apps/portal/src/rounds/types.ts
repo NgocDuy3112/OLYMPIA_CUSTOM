@@ -16,9 +16,6 @@ export interface RoundPlanInput {
 
 export interface HetLuotFacts {
     phase?: 1 | 2
-    answererVerdict: "CORRECT" | "INCORRECT" | null
-    buzzerId: string | null
-    buzzerVerdict: "CORRECT" | "INCORRECT" | null
 }
 
 export type ScreenCore = Pick<

@@ -67,8 +67,6 @@ public static class Sfx
                     PowerKind.ASSIGN => "vd_chi_dinh_doi_khang.mp3",
                     _ => null
                 };
-            case LiveAction.VeDichResolve resolveAnswer:
-                return resolveAnswer.Answerer ? "vd_dung.ogg" : "vd_sai.ogg";
             case LiveAction.VeDichJudge judgeAnswer:
                 return judgeAnswer.Correct ? "vd_dung.ogg" : "vd_sai.ogg";
             case LiveAction.VeDichJudgeAll judgeBatch:

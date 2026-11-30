@@ -58,19 +58,10 @@ export function useConsolePlans(input: ConsolePlansInput): ConsolePlans {
     }
 
     const hetLuot = () => {
-        const veDich = input.veDich
-        if (!veDich || openIds.length === 0) return
-        const qid = openIds[0]
-        let answererVerdict: "CORRECT" | "INCORRECT" | null = null
-        if (veDich.answererId) answererVerdict = judging.verdictOf(qid, veDich.answererId)
-        let buzzerVerdict: "CORRECT" | "INCORRECT" | null = null
-        if (veDich.buzzerId) buzzerVerdict = judging.verdictOf(qid, veDich.buzzerId)
-        const action = roundModuleOf(roundId)?.hetLuotAction?.({
-            phase: veDich.phase,
-            answererVerdict,
-            buzzerId: veDich.buzzerId,
-            buzzerVerdict,
-        }) ?? null
+        // "Hết lượt" is the round's own ending, not a verdict: Về đích closes the open
+        // question in phase 1 and ends the turn in phase 2. Both read the engine's clock,
+        // never a verdict the console is holding.
+        const action = roundModuleOf(roundId)?.hetLuotAction?.({ phase: input.veDich?.phase }) ?? null
         if (action) send(action)
     }
 

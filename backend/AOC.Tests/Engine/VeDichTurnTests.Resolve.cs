@@ -1,5 +1,6 @@
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
+using AOC.Domain.Gameplay.Scoring;
 using AOC.Domain.Gameplay.Turns;
 using Xunit;
 
@@ -97,16 +98,19 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Phase1Scoring()
+    public void Phase1_GradingIsAFactNotAnEngineScore()
     {
+        // Phase 1 questions are answered by everyone at once, so there is no single
+        // answerer to book: the console grades each seat with a fact and the answers
+        // table owns the points. The engine only takes the question off the board.
         var state = VeDichTurn.CreateVeDich(Pool, [Player("a", 0)]);
         var opened = VeDichTurn.PickPhase1(state, "a", "30-1");
-        var after = VeDichTurn.ResolveQuestion(opened, new Verdicts(true, null), Now);
-        Assert.Equal(30, after.Players[0].Score);
 
-        var opened2 = VeDichTurn.PickPhase1(state, "a", "30-1");
-        var after2 = VeDichTurn.ResolveQuestion(opened2, new Verdicts(false, null), Now);
-        Assert.Equal(-15, after2.Players[0].Score);
+        var after = Resolve(opened, true, null, Now);
+
+        Assert.Equal(0, after.Players[0].Score);
+        Assert.Null(after.Open);
+        Assert.Contains(after.Played, q => q.Id == "30-1");
     }
 
     [Fact]
@@ -131,7 +135,7 @@ public partial class VeDichTurnTests
     {
         var state = VeDichTurn.CreateVeDich(Pool, [Player("a", 0)]);
         var played = VeDichTurn.PickPhase1(state, "a", "20-1");
-        var resolved = VeDichTurn.ResolveQuestion(played, new Verdicts(true, null), Now);
+        var resolved = Resolve(played, true, null, Now);
         var ended = VeDichTurn.BeginPhase2(VeDichTurn.AdvanceTurn(resolved));
 
         Assert.DoesNotContain(ended.Remaining, q => q.Id == "20-1");
@@ -233,12 +237,11 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Phase2_CannotResolveBeforeBuzzWindow()
+    public void Phase2_CannotCloseAQuestionNobodySawOrClocked()
     {
         var state = Picked3();
         state = VeDichTurn.OpenPhase2Question(state, "50-1");
-        Assert.Equal("ALREADY_OPEN", CodeOf(() =>
-            VeDichTurn.ResolveQuestion(state, new Verdicts(true, null), Now)));
+        Assert.Equal("NOT_REVEALED", CodeOf(() => VeDichTurn.CloseQuestion(state, Now)));
     }
 
     [Fact]
@@ -247,7 +250,7 @@ public partial class VeDichTurnTests
         var state = Picked3();
         state = VeDichTurn.Buzz(
             ClockRanOut(VeDichTurn.OpenPhase2Question(state, "50-1")), "a", Now);
-        state = VeDichTurn.ResolveQuestion(state, new Verdicts(true, true), Now);
+        state = Resolve(state, true, true, Now);
         Assert.Equal(60, state.Players.First(p => p.Id == "c").Score);
         Assert.Equal(90, state.Players.First(p => p.Id == "a").Score);
     }
@@ -258,24 +261,25 @@ public partial class VeDichTurnTests
         var state = Picked3();
         state = VeDichTurn.Buzz(
             ClockRanOut(VeDichTurn.OpenPhase2Question(state, "50-1")), "a", Now);
-        state = VeDichTurn.ResolveQuestion(state, new Verdicts(false, true), Now);
+        state = Resolve(state, false, true, Now);
         Assert.Equal(-15, state.Players.First(p => p.Id == "c").Score);
         Assert.Equal(90, state.Players.First(p => p.Id == "a").Score);
     }
 
     [Fact]
-    public void Phase2_BuzzerVerdictRequiredWhenBuzzedForbiddenWhenNot()
+    public void Phase2_EverySeatTheQuestionScoresMustBeGradedBeforeItCloses()
     {
+        // A recorded buzzer is a graded seat: the close refuses until it holds a verdict.
         var withBuzz = Picked3();
         var buzzing = VeDichTurn.Buzz(
             ClockRanOut(VeDichTurn.OpenPhase2Question(withBuzz, "50-1")), "a", Now);
-        Assert.Equal("NOT_YOUR_TURN", CodeOf(() =>
-            VeDichTurn.ResolveQuestion(buzzing, new Verdicts(true, null), Now)));
+        var answererOnly = VeDichTurn.Judge(buzzing, "c", true, buzzing.Rules);
+        Assert.Equal("UNJUDGED", CodeOf(() => VeDichTurn.CloseQuestion(answererOnly, At(600))));
 
-        var noBuzz = Picked3();
-        noBuzz = ClockRanOut(VeDichTurn.OpenPhase2Question(noBuzz, "50-1"));
+        // A seat nobody's buzz named is not gradeable at all.
+        var noBuzz = ClockRanOut(VeDichTurn.OpenPhase2Question(Picked3(), "50-1"));
         Assert.Equal("NOT_YOUR_TURN", CodeOf(() =>
-            VeDichTurn.ResolveQuestion(noBuzz, new Verdicts(true, true), Now)));
+            VeDichTurn.Judge(noBuzz, "a", true, noBuzz.Rules)));
     }
 
     [Fact]
@@ -361,8 +365,7 @@ public partial class VeDichTurnTests
     public void Phase2_AdvanceTurnClearsPendingPicks()
     {
         var state = Picked3();
-        state = VeDichTurn.ResolveQuestion(
-            ClockRanOut(VeDichTurn.OpenPhase2Question(state, "50-1")), new Verdicts(true, null), Now);
+        state = Resolve(ClockRanOut(VeDichTurn.OpenPhase2Question(state, "50-1")), true, null, Now);
         var next = VeDichTurn.AdvanceTurn(state);
         Assert.Null(next.SelectedPlayerId);
         Assert.Empty(next.PendingPicks);
@@ -419,8 +422,7 @@ public partial class VeDichTurnTests
         Assert.Equal(3, opened.TurnPicked);
 
         Assert.Equal(0, VeDichTurn.SetTurn(s, "a").TurnPicked);
-        var settled = VeDichTurn.ResolveQuestion(
-            ClockRanOut(opened), new Verdicts(true, null), Now);
+        var settled = Resolve(ClockRanOut(opened), true, null, Now);
         Assert.Equal(0, VeDichTurn.AdvanceTurn(settled).TurnPicked);
     }
 
@@ -529,8 +531,7 @@ public partial class VeDichTurnTests
     public void AdvanceTurn_ReturnsUnplayedPicksToThePool()
     {
         var picked = Picked3();
-        picked = VeDichTurn.ResolveQuestion(
-            ClockRanOut(VeDichTurn.OpenPhase2Question(picked, "50-1")), new Verdicts(true, null), Now);
+        picked = Resolve(ClockRanOut(VeDichTurn.OpenPhase2Question(picked, "50-1")), true, null, Now);
 
         var next = VeDichTurn.AdvanceTurn(picked);
 
@@ -551,5 +552,89 @@ public partial class VeDichTurnTests
             VeDichTurn.PickPhase2(state, "c", ["50-1", "40-1"])));
         Assert.Equal("INVALID_QUESTION", CodeOf(() =>
             VeDichTurn.PickPhase2(state, "c", ["50-1", "40-1", "30-1"])));
+    }
+
+    // ---- Phase 2 after the redesign: a press is the verdict, a close ends the question ----
+
+    [Fact]
+    public void Phase2_AVerdictPressBooksThePointsAtOnce()
+    {
+        var state = VeDichTurn.Buzz(
+            ClockRanOut(VeDichTurn.OpenPhase2Question(Picked3(), "50-1")), "a", Now);
+        var before = state.Players.First(p => p.Id == "c").Score;
+        var points = AOC.Domain.Gameplay.Scoring.VeDichScoring.Points(50, true, state.Rules);
+
+        var judged = VeDichTurn.Judge(state, "c", true, state.Rules);
+
+        // The face value at the oral-correct rate lands on the press, not on the close.
+        Assert.Equal(before + points, judged.Players.First(p => p.Id == "c").Score);
+        // The question stays open — closing is the operator's own press.
+        Assert.NotNull(judged.Open);
+        Assert.True(judged.Open!.Verdicts["c"]);
+    }
+
+    [Fact]
+    public void Phase2_FlippingTheVerdictIsTheNetCorrection()
+    {
+        var state = VeDichTurn.Buzz(
+            ClockRanOut(VeDichTurn.OpenPhase2Question(Picked3(), "50-1")), "a", Now);
+        var start = state.Players.First(p => p.Id == "c").Score;
+        var points = AOC.Domain.Gameplay.Scoring.VeDichScoring.Points(50, true, state.Rules);
+
+        var right = VeDichTurn.Judge(state, "c", true, state.Rules);
+        var wrong = VeDichTurn.Judge(right, "c", false, state.Rules);
+        var rightAgain = VeDichTurn.Judge(wrong, "c", true, state.Rules);
+
+        Assert.Equal(start + points, rightAgain.Players.First(p => p.Id == "c").Score);
+        Assert.False(wrong.Open!.Verdicts["c"]);
+    }
+
+    [Fact]
+    public void Phase2_ADuelIsGradedOnItsBuzzerAndPaysBothSeats()
+    {
+        var s = TwoUp();
+        var a = s.Players[0].Id;
+        var b = s.Players[1].Id;
+        var racing = VeDichTurn.Buzz(StageOpen(s, a, PowerKind.ASSIGN, b), b, At(2));
+
+        var payout = AOC.Domain.Gameplay.Scoring.VeDichScoring.Assign(40, true, racing.Rules.Assign);
+
+        var judged = VeDichTurn.Judge(racing, b, true, racing.Rules);
+
+        // The buzzer answers right: it earns the buzzer payout, its partner the
+        // partner row — one verdict, two seats.
+        Assert.Equal(payout.Buzzer, judged.Players.First(p => p.Id == b).Score);
+        Assert.Equal(payout.Partner, judged.Players.First(p => p.Id == a).Score);
+    }
+
+    [Fact]
+    public void CanEndTurn_WaitsForTheTurnToBePlayedOut()
+    {
+        var s = Picked3();
+
+        // A question is still waiting to be opened, so the turn is not over.
+        Assert.False(VeDichTurn.Capabilities(s, Now).CanEndTurn);
+
+        var opened = VeDichTurn.OpenPhase2Question(s, "50-1");
+        Assert.False(VeDichTurn.Capabilities(opened, Now).CanEndTurn);
+
+        var played = Resolve(ClockRanOut(opened), true, null);
+        var done = VeDichTurn.AdvanceTurn(played);
+        Assert.True(VeDichTurn.Capabilities(done, Now).CanEndTurn);
+    }
+
+    [Fact]
+    public void CanEndTurn_LetsAnExpiredDuelEndTheTurn()
+    {
+        // A one-question turn, so nothing but the open duel stands between the turn
+        // and its end.
+        var s = VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(
+            Pool, [Player("a", 0), Player("b", 0)]));
+        s = VeDichTurn.PickPhase2(Designate(s, "a"), "a", ["40-1"]);
+        var racing = StageOpen(s, "a", PowerKind.ASSIGN, "b");
+
+        Assert.False(VeDichTurn.Capabilities(racing, At(1)).CanEndTurn);
+        // The clock running out settles the duel on the next action, so the turn may end.
+        Assert.True(VeDichTurn.Capabilities(racing, At(600)).CanEndTurn);
     }
 }

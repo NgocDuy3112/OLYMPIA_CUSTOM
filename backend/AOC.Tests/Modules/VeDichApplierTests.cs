@@ -40,11 +40,11 @@ public class VeDichApplierTests
         [.. Cells(20, 6), .. Cells(30, 6), .. Cells(40, 4), .. Cells(50, 4)];
 
     private static VeDichApplier.VeDichContext Ctx(List<AnswerDraft> drafts) =>
-        new("operator", "ve-dich", Now, RuleBatches.VeDich, [], [], drafts);
+        new("operator", "ve-dich", Now, RuleBatches.VeDich, [], []);
 
     private static VeDichApplier.VeDichContext CtxWithScores(
         List<(string Id, int Score)> players) =>
-        new("operator", "ve-dich", Now, RuleBatches.VeDich, [], players, []);
+        new("operator", "ve-dich", Now, RuleBatches.VeDich, [], players);
 
     [Fact]
     public void Judge_TicksEvenAPlayerWhoNeverAnswered()
@@ -76,20 +76,48 @@ public class VeDichApplierTests
     }
 
     [Fact]
-    public void Judge_KnowsWhoAnsweredFromTheDraftList()
+    public void Judge_LeavesTheQuestionOpenForTheOperatorToClose()
     {
-        var answered = new List<AnswerDraft> { new("a", 1200) };
+        var (state, _) = VeDichApplier.Apply(
+            Phase1Open(), new LiveAction.VeDichJudge("a", true), Ctx([]));
 
-        var (_, facts) = VeDichApplier.Apply(
-            Phase1Open(), new LiveAction.VeDichResolve(true, null), Ctx(answered));
-
-        var judge = Assert.Single(facts.OfType<JudgeFact>());
-        Assert.Equal("a", judge.UserId);
-        Assert.Equal(Verdict.CORRECT, judge.Verdict);
+        // The press is the verdict; closing the question is the console's own act.
+        // Phase 1 books it as a fact, so the engine state keeps no verdict map.
+        Assert.NotNull(state.Open);
+        Assert.Empty(state.Open!.Verdicts);
     }
 
     [Fact]
-    public void ResolveActionRefusesWhileAnAssignRaceIsStillRunning()
+    public void CloseRefusesWhileAnAssignRaceIsStillRunning()
+    {
+        var state = DuelRacing();
+
+        var error = Assert.Throws<VeDichRuleError>(() =>
+            VeDichApplier.Apply(state, new LiveAction.VeDichCloseQuestion(), Ctx([])));
+        Assert.Equal("BUZZ_WINDOW_OPEN", error.Code);
+    }
+
+    [Fact]
+    public void AnExpiredDuelSettlesItselfOnTheNextAction()
+    {
+        // rules §7.4: the clock running out is the whole settlement — pay −50/−50 and
+        // take the question off the board, right before whatever was pressed.
+        var state = DuelRacing();
+        var late = DateTimeOffset.Parse(Now).AddMinutes(10).UtcDateTime
+            .ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+        var ctx = Ctx([]) with { Now = late };
+
+        var (next, facts) = VeDichApplier.Apply(
+            state, new LiveAction.VeDichAdvanceTurn(), ctx);
+
+        Assert.Null(next.Open);
+        Assert.Single(next.Played);
+        Assert.Equal(-20, next.Players.First(p => p.Id == "a").Score);
+        Assert.Equal(-20, next.Players.First(p => p.Id == "b").Score);
+        Assert.Equal(2, facts.OfType<AnswerFact>().Count());
+    }
+
+    private static VeDichState DuelRacing()
     {
         var state = VeDichTurn.CreateVeDich(
             Board(),
@@ -101,29 +129,8 @@ public class VeDichApplierTests
         var a = state.Players[0].Id;
         var b = state.Players[1].Id;
         state = VeDichTurn.PickPhase2(VeDichTurn.SetTurn(state, a), a, ["40-1"]);
-        state = VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(state, a, PowerKind.ASSIGN, b), "40-1", Now);
-
-        var error = Assert.Throws<VeDichRuleError>(() =>
-            VeDichApplier.Apply(state, new LiveAction.VeDichResolve(false, null), Ctx([])));
-        Assert.Equal("RACE_IN_PROGRESS", error.Code);
-    }
-
-    [Fact]
-    public void ResolveActionRefusesAPhase1TypedQuestionWithNoAnswerer()
-    {
-        // Phase 1 questions opened from the confirmed batch have no single
-        // answerer — a resolve would write an answer for the empty user id.
-        var state = VeDichTurn.OpenPending(
-            VeDichTurn.ConfirmPicks(VeDichTurn.PickRound(
-                VeDichTurn.CreateVeDich(Board(), [
-                    new VeDichPlayerState { Id = "a", Score = 0, Powers = PowerSet.Fresh() }]),
-                ["20-1"])),
-            "20-1");
-
-        var error = Assert.Throws<VeDichRuleError>(() =>
-            VeDichApplier.Apply(state, new LiveAction.VeDichResolve(true, null), Ctx([])));
-        Assert.Equal("INVALID_ANSWERER", error.Code);
+        return VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
+            VeDichTurn.DeclarePower(state, a, PowerKind.ASSIGN, b), "40-1", Now), Now);
     }
 
     [Fact]
@@ -131,8 +138,9 @@ public class VeDichApplierTests
     {
         var state = VeDichTurn.CreateVeDich(
             Board(), [new VeDichPlayerState { Id = "a", Score = 0, Powers = PowerSet.Fresh() }]);
-        var ended = VeDichTurn.AdvanceTurn(VeDichTurn.ResolveQuestion(
-            VeDichTurn.PickPhase1(state, "a", "20-1"), new Verdicts(true, null), Now));
+        var opened = VeDichTurn.StartClock(
+            VeDichTurn.RevealQuestion(VeDichTurn.PickPhase1(state, "a", "20-1"), Now), Now);
+        var ended = VeDichTurn.AdvanceTurn(VeDichTurn.CloseQuestion(opened, Now));
 
         var (phase2, _) = VeDichApplier.Apply(
             ended, new LiveAction.VeDichStart(2), CtxWithScores([("a", 20)]));

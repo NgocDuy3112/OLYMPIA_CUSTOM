@@ -54,6 +54,40 @@ public class VeDichViewTests
         return questions;
     }
 
+    /// <summary>Grades the seats the open question scores, then closes it — the phase-2
+    /// flow after the redesign (a press is the verdict, a close takes it off the board).</summary>
+    /// <summary>A time past any buzz window the current clock opened.</summary>
+    private static readonly string CloseAfterTheBuzzWindow =
+        DateTimeOffset.Parse("2026-01-01T00:00:00.000Z").AddMinutes(10).UtcDateTime
+            .ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+
+    private static VeDichState Resolve(VeDichState state, bool answererCorrect, bool? buzzerCorrect, string now)
+    {
+        // Phase 1 grades with facts, not with the engine score: a played question is
+        // simply closed there.
+        if (state.Phase == 1)
+        {
+            var played = state;
+            if (played.Open is { Revealed: false }) played = VeDichTurn.RevealQuestion(played, now);
+            if (played.Open is { Window.HasStarted: false }) played = VeDichTurn.StartClock(played, now);
+            return VeDichTurn.CloseQuestion(played, now);
+        }
+        var open = state.Open!;
+        var closeAt = CloseAfterTheBuzzWindow;
+        var next = state;
+        if (open.Window.Eligibility == AnswerEligibility.Pair)
+        {
+            if (open.Window.Buzzer is not { } duelBuzzer)
+                return VeDichTurn.SettleExpiredDuel(next, now, out _);
+            next = VeDichTurn.Judge(next, duelBuzzer, buzzerCorrect ?? false, next.Rules);
+            return VeDichTurn.CloseQuestion(next, closeAt);
+        }
+        next = VeDichTurn.Judge(next, open.Answerer, answererCorrect, next.Rules);
+        if (open.Window.Buzzer is { } buzzer && buzzer != open.Answerer)
+            next = VeDichTurn.Judge(next, buzzer, buzzerCorrect ?? false, next.Rules);
+        return VeDichTurn.CloseQuestion(next, closeAt);
+    }
+
     private static Dictionary<string, object?> ViewOf(VeDichState state, string userId, string now = Now,
         List<MatchQuestion>? questions = null) =>
         LiveView.BuildPlayerView(new LiveView.ViewInput(
@@ -97,11 +131,8 @@ public class VeDichViewTests
     public void AQuestionPlayedInPhase1_ReadsTakenInPhase2()
     {
         var state = VeDichTurn.CreateVeDich(Board(), [Player("a"), Player("b")]);
-        var first = VeDichTurn.ResolveQuestion(
-            VeDichTurn.PickPhase1(state, "a", "20-1"), new Verdicts(true, null), Now);
-        var second = VeDichTurn.ResolveQuestion(
-            VeDichTurn.PickPhase1(VeDichTurn.AdvanceTurn(first), "b", "30-1"),
-            new Verdicts(true, null), Now);
+        var first = Resolve(VeDichTurn.PickPhase1(state, "a", "20-1"), true, null, Now);
+        var second = Resolve(VeDichTurn.PickPhase1(VeDichTurn.AdvanceTurn(first), "b", "30-1"), true, null, Now);
         var ended = VeDichTurn.BeginPhase2(VeDichTurn.AdvanceTurn(second));
 
         var where = WhereOf(View(ended));

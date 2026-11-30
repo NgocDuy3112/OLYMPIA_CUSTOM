@@ -15,8 +15,15 @@ public sealed record VeDichCapabilities
     /// the button until its own countdown runs out (§7.4), and the engine still refuses
     /// CLOCK_STILL_RUNNING — a time-dependent flag would go stale between pushes.</summary>
     public required bool CanOpenBuzz { get; init; }
+
+    /// <summary>Closing the question by hand is allowed: revealed, clocked, phase 2 answers
+    /// closed, the buzz window settled and every seat this question scores graded.</summary>
     public required bool CanCloseQuestion { get; init; }
     public required bool CanResolve { get; init; }
     public required bool CanStorePower { get; init; }
     public required bool CanUnstagePower { get; init; }
+
+    /// <summary>"Hết lượt" — the turn is over, so the console returns to the pick screen.
+    /// It waits for every question of the turn to leave the board.</summary>
+    public required bool CanEndTurn { get; init; }
 }

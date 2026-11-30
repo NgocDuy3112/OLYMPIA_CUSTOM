@@ -167,7 +167,7 @@ function Console({
 }
 
 describe("Về Đích Riêng — a seat is picked, then the verdict is pressed", () => {
-    it("the picked seat takes Đúng, and the resolve carries that verdict", async () => {
+    it("the picked seat takes Đúng, and the press itself is the verdict", async () => {
         const user = userEvent.setup()
         const sent: LiveAction[] = []
         render(<Console mc={turn()} projection={opened} rows={[]} table={SEATS} sent={sent} />)
@@ -176,12 +176,8 @@ describe("Về Đích Riêng — a seat is picked, then the verdict is pressed",
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
-        expect(screen.getByTestId("held")).toHaveTextContent("q1:u1")
-
-        await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-
-        // No buzzer is recorded, so the payload carries only the answerer verdict.
-        expect(sent).toEqual([{ kind: "ve-dich.resolve", answerer: true }])
+        // The engine books the points at the press — nothing waits for Hết lượt.
+        expect(sent).toEqual([{ kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: true }] }])
     })
 
     it("Sai grades the picked seat as wrong", async () => {
@@ -193,10 +189,7 @@ describe("Về Đích Riêng — a seat is picked, then the verdict is pressed",
         await user.click(screen.getByRole("button", { name: "Sai" }))
 
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("INCORRECT")
-
-        await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-
-        expect(sent).toEqual([{ kind: "ve-dich.resolve", answerer: false }])
+        expect(sent).toEqual([{ kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: false }] }])
     })
 
     it("a press with no seat picked is refused, and no resolve follows", async () => {
@@ -211,10 +204,8 @@ describe("Về Đích Riêng — a seat is picked, then the verdict is pressed",
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
         expect(screen.getByTestId("held")).toHaveTextContent("")
 
-        await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-
-        // The turn can still end: an ungraded answerer resolves as the rule's miss.
-        expect(sent).toEqual([{ kind: "ve-dich.resolve", answerer: false }])
+        // Nothing reaches the server: a press with no seat grades nobody.
+        expect(sent).toEqual([])
     })
 
     it("a buzzer verdict rides the resolve only when a buzzer is recorded", async () => {
@@ -234,37 +225,34 @@ describe("Về Đích Riêng — a seat is picked, then the verdict is pressed",
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
-
-        await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-
-        expect(sent).toEqual([{ kind: "ve-dich.resolve", answerer: false, buzzer: true }])
+        expect(sent).toEqual([{ kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u2", correct: true }] }])
     })
 })
 
-describe("Về Đích Riêng — Bỏ chấm takes the press back before the resolve", () => {
-    it("drops the held verdict, and the resolve then sends the miss", async () => {
+describe("Về Đích Riêng — the opposite press is the way back", () => {
+    it("a press is paid at once, so there is no Bỏ chấm — the flip corrects it", async () => {
         const user = userEvent.setup()
         const sent: LiveAction[] = []
         render(<Console mc={turn()} projection={opened} rows={[]} table={SEATS} sent={sent} />)
 
-        expect(screen.queryByRole("button", { name: "Bỏ chấm" })).toBeNull()
+        // The verdict is the payment: an "undo" would be a second, unpaid verdict.
+        expect(screen.queryByText("Bỏ chấm")).toBeNull()
 
         await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
 
-        await user.click(screen.getByRole("button", { name: "Bỏ chấm" }))
+        await user.click(screen.getByRole("button", { name: "Sai" }))
 
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-        expect(screen.getByTestId("held")).toHaveTextContent("")
-        expect(screen.queryByRole("button", { name: "Bỏ chấm" })).toBeNull()
-
-        await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-
-        expect(sent).toEqual([{ kind: "ve-dich.resolve", answerer: false }])
+        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("INCORRECT")
+        // One press, one message — the batch keeps a single cue per press.
+        expect(sent).toEqual([
+            { kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: true }] },
+            { kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: false }] },
+        ])
     })
 
-    it("after the resolve the stored row is the record, and Bỏ chấm cannot take it back", async () => {
+    it("after the row lands it is the record, and the held press is dropped", async () => {
         const user = userEvent.setup()
         const sent: LiveAction[] = []
         const view = render(
@@ -275,22 +263,18 @@ describe("Về Đích Riêng — Bỏ chấm takes the press back before the res
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("held")).toHaveTextContent("q1:u1")
 
-        // The resolve lands: the server stores the verdict on the answer row and the
+        // The judge lands: the server stores the verdict on the answer row and the
         // points on the table. That push is the whole change.
         const rows = [row("u1", "CORRECT", VALUE)]
         view.rerender(
             <Console mc={turn()} projection={opened} rows={rows} table={tableOf(rows)} sent={sent} />,
         )
 
-        // The local press is dropped — the row is the record now.
+        // The local press is dropped — the row is the record now, and there is no
+        // strip press that could unsay it.
         expect(screen.getByTestId("held")).toHaveTextContent("")
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
-
-        await user.click(screen.getByRole("button", { name: "Bỏ chấm" }))
-
-        // Taking a press back cannot unsay what the server stored.
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
-        expect(screen.getByTestId("held")).toHaveTextContent("")
+        expect(screen.queryByText("Bỏ chấm")).toBeNull()
     })
 })
 
@@ -407,7 +391,6 @@ describe("Về Đích Riêng — the points reach the table", () => {
 
         await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
-        await user.click(screen.getByRole("button", { name: "Hết lượt" }))
 
         const rows = [row("u1", "CORRECT", VALUE)]
         view.rerender(

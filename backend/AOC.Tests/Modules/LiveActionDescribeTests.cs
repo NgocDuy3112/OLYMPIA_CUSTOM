@@ -34,15 +34,7 @@ public class LiveActionDescribeTests
         Assert.False(verdicts[1].GetProperty("correct").GetBoolean());
     }
 
-    [Fact]
-    public void Resolve_keeps_a_null_buzzer_key()    {
-        var described = new LiveAction.VeDichResolve(true, null).Describe("ve-dich")!.Value;
-
-        Assert.Equal("ve_dich_resolved", described.Action);
-        var details = JsonDefaults.Serialize(described.Details);
-        Assert.True(details.GetProperty("answerer").GetBoolean());
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, details.GetProperty("buzzer").ValueKind);
-    }
+    
 
     [Fact]
     public void Score_adjustment_describes_user_delta_and_reason()

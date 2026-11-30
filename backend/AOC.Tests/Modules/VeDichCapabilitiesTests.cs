@@ -48,6 +48,40 @@ public class VeDichCapabilitiesTests
     private static VeDichState BuzzWindow()
         => VeDichTurn.CloseCurrentAnswer(Clocked(), Later);
 
+    /// <summary>Grades the seats the open question scores, then closes it — the phase-2
+    /// flow after the redesign (a press is the verdict, a close takes it off the board).</summary>
+    /// <summary>A time past any buzz window the current clock opened.</summary>
+    private static readonly string CloseAfterTheBuzzWindow =
+        DateTimeOffset.Parse("2026-01-01T00:00:00.000Z").AddMinutes(10).UtcDateTime
+            .ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+
+    private static VeDichState Resolve(VeDichState state, bool answererCorrect, bool? buzzerCorrect, string now)
+    {
+        // Phase 1 grades with facts, not with the engine score: a played question is
+        // simply closed there.
+        if (state.Phase == 1)
+        {
+            var played = state;
+            if (played.Open is { Revealed: false }) played = VeDichTurn.RevealQuestion(played, now);
+            if (played.Open is { Window.HasStarted: false }) played = VeDichTurn.StartClock(played, now);
+            return VeDichTurn.CloseQuestion(played, now);
+        }
+        var open = state.Open!;
+        var closeAt = CloseAfterTheBuzzWindow;
+        var next = state;
+        if (open.Window.Eligibility == AnswerEligibility.Pair)
+        {
+            if (open.Window.Buzzer is not { } duelBuzzer)
+                return VeDichTurn.SettleExpiredDuel(next, now, out _);
+            next = VeDichTurn.Judge(next, duelBuzzer, buzzerCorrect ?? false, next.Rules);
+            return VeDichTurn.CloseQuestion(next, closeAt);
+        }
+        next = VeDichTurn.Judge(next, open.Answerer, answererCorrect, next.Rules);
+        if (open.Window.Buzzer is { } buzzer && buzzer != open.Answerer)
+            next = VeDichTurn.Judge(next, buzzer, buzzerCorrect ?? false, next.Rules);
+        return VeDichTurn.CloseQuestion(next, closeAt);
+    }
+
     private static VeDichState Phase1Open()
     {
         var state = VeDichTurn.CreateVeDich(Board(), [
@@ -188,7 +222,7 @@ public class VeDichCapabilitiesTests
         state = VeDichTurn.RevealQuestion(state, Now);
         state = VeDichTurn.StartClock(state, Now);
         state = VeDichTurn.CloseCurrentAnswer(state, Later);
-        state = VeDichTurn.ResolveQuestion(state, new Verdicts(true, null), Later);
+        state = Resolve(state, true, null, Later);
         state = VeDichTurn.PickPhase2(state, "a", ["40-2"]);
 
         var caps = VeDichTurn.Capabilities(state, Now);

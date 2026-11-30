@@ -44,14 +44,6 @@ public sealed partial class LiveService
             engine = LiveState.ParseVeDich(current.State);
         }
 
-        var drafts = new List<AnswerDraft>();
-        var needsDrafts = action is LiveAction.VeDichResolve or LiveAction.VeDichJudge
-            or LiveAction.VeDichJudgeAll;
-        if (engine.Open is not null)
-        {
-            if (needsDrafts)
-                drafts = await tx.ReadAnswerDrafts(Guid.Parse(engine.Open.Question.Id));
-        }
 
         Dictionary<string, int> sums;
         if (action is LiveAction.VeDichStart or LiveAction.VeDichBeginPhase2)
@@ -83,7 +75,7 @@ public sealed partial class LiveService
         var ctx = new VeDichApplier.VeDichContext(
             actorId.ToString(), current.RoundId, now,
             RoundRules.ResolveVeDich(match.RoundConfigsMap.GetValueOrDefault(current.RoundId)),
-            questions, players, drafts);
+            questions, players);
 
         if (action is LiveAction.VeDichJudgeAll batch)
         {

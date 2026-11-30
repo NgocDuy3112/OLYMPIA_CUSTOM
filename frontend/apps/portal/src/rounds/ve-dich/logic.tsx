@@ -22,26 +22,30 @@ function pickCtx(f: ConsoleFacts): VeDichChungPickCtx & VeDichRiengPickCtx {
 }
 
 /**
- * The engine withholds `canResolve` until an assigned race has settled, and a race
- * clock running out pushes no view: the flag the console already holds would stay
- * false for the rest of the turn. The countdown this console ticks is the same
- * clock, so the turn is settled here instead of waiting for a push. Every other
- * reason to withhold the resolve (an oral window still open) is left untouched.
+ * The engine settles a duel nobody answered when its question clock runs out, and the two
+ * flags that read that clock — close the question, end the turn — only refresh on a push
+ * a countdown never sends. The console ticks the same clock, so it opens those two
+ * presses itself the moment its own countdown reaches zero; the engine still checks.
  */
-function withSettledRace(f: ConsoleFacts, consoleVeDich: VeDichConsole | null): ConsoleFacts["v"] {
+function withExpiredDuel(f: ConsoleFacts, consoleVeDich: VeDichConsole | null): ConsoleFacts["v"] {
     const caps = f.v.projection.capabilities
-    const racing = consoleVeDich?.phase === 2
+    if (!caps) return f.v
+    const duelRacing = consoleVeDich?.phase === 2
         && consoleVeDich.assignedToId !== null
         && consoleVeDich.buzzerId === null
-        && consoleVeDich.clockStarted
-    if (!caps || caps.canResolve || !racing) return f.v
+        && consoleVeDich.clockStarted === true
+    if (!duelRacing) return f.v
 
     const open = f.v.projection.open[0] ?? null
     if (open?.deadlineAt == null || (f.remaining ?? 0) > 0) return f.v
+    if (caps.canEndTurn && caps.canCloseQuestion) return f.v
 
     return {
         ...f.v,
-        projection: { ...f.v.projection, capabilities: { ...caps, canResolve: true } },
+        projection: {
+            ...f.v.projection,
+            capabilities: { ...caps, canEndTurn: true, canCloseQuestion: true },
+        },
     }
 }
 
@@ -49,7 +53,7 @@ function chungCtx(f: ConsoleFacts): VeDichChungCtx {
     const consoleVeDich = veDichConsole(f)
     return {
         ...screenCore(f),
-        v: withSettledRace(f, consoleVeDich),
+        v: withExpiredDuel(f, consoleVeDich),
         remaining: f.remaining,
         consoleVeDich,
         target: f.target,
@@ -67,17 +71,12 @@ function riengCtx(f: ConsoleFacts): VeDichRiengCtx {
 }
 
 export function hetLuotAction(facts: HetLuotFacts): RoundAction | null {
-    if (facts.phase === 1) return { kind: "ve-dich.closeQuestion" }
+    // Phase 1's turn is the whole shared batch, so "Hết lượt" closes its question.
+    if (facts.phase !== 2) return { kind: "ve-dich.closeQuestion" }
 
-    // Nothing forces an answer before the turn can end: a seat that never answered
-    // (or answered without a row the console can see) resolves as wrong, which is
-    // the verdict the round records for it anyway.
-    const action = {
-        kind: "ve-dich.resolve" as const,
-        answerer: facts.answererVerdict === "CORRECT",
-    }
-    if (facts.buzzerId === null) return action
-    return { ...action, buzzer: facts.buzzerVerdict === "CORRECT" }
+    // Phase 2's turn ends here: the engine clears the picks and the console falls
+    // back to the pick screen for whoever plays next (VeDichTurn.AdvanceTurn).
+    return { kind: "ve-dich.advanceTurn" }
 }
 
 export const veDichAOC: RoundModule = {

@@ -46,7 +46,6 @@ public static class McpCatalogue
         ("ve-dich.reveal", typeof(LiveAction.VeDichReveal)),
         ("ve-dich.startClock", typeof(LiveAction.VeDichStartClock)),
         ("ve-dich.closeCurrentAnswer", typeof(LiveAction.VeDichCloseCurrentAnswer)),
-        ("ve-dich.resolve", typeof(LiveAction.VeDichResolve)),
         ("ve-dich.advanceTurn", typeof(LiveAction.VeDichAdvanceTurn)),
         ("ve-dich.setTurn", typeof(LiveAction.VeDichSetTurn)),
         ("ve-dich.endRound", typeof(LiveAction.VeDichEndRound)),

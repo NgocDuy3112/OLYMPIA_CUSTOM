@@ -35,7 +35,7 @@ public class VeDichJudgeBatchTests
     }
 
     private static VeDichApplier.VeDichContext Ctx(List<AnswerDraft> drafts) =>
-        new("operator", "ve-dich", Now, RuleBatches.VeDich, [], [], drafts);
+        new("operator", "ve-dich", Now, RuleBatches.VeDich, [], []);
 
     [Fact]
     public void EverySeatIsGradedByTheOneBatch()

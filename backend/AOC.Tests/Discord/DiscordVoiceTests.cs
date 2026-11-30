@@ -241,7 +241,7 @@ public class DiscordVoiceTests : IDisposable
 
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, StartedClock(seeded.AnswererId, Guid.NewGuid())),
-            new LiveAction.VeDichResolve(true, null));
+            new LiveAction.VeDichCloseQuestion());
 
         await WaitForAsync(() => calls.Count >= 2);
         var afterResolve = calls.Count;

@@ -353,7 +353,7 @@ public sealed class SubmitService(
                     userId.ToString(), current.RoundId, pressed,
                     RoundRules.ResolveVeDich(
                         loaded.Match.RoundConfigsMap.GetValueOrDefault(current.RoundId)),
-                    [], [], []));
+                    [], []));
             return ToTransition(nextState, facts);
         });
     }
