@@ -100,7 +100,13 @@ export function KeywordLengthBanner({ length, kind, code, onClick }: { length: n
     )
 }
 
-export function QuestionCard({ round, mode, size, mid, right, question, media, face, onReveal, className, children }: {
+// The card's height is a prop, not a class merged in afterwards: two height classes
+// on one element leave the winner to stylesheet order, which is how a card meant to
+// be 150px ended up fighting a 600px default. Every caller that wants its own height
+// names it here.
+export const CARD_H = "h-[720px]"
+
+export function QuestionCard({ round, mode, size, mid, right, question, media, face, onReveal, className, height = CARD_H, children }: {
     round: string
     mode?: string
     size?: number
@@ -111,12 +117,11 @@ export function QuestionCard({ round, mode, size, mid, right, question, media, f
     face?: ReactNode
     onReveal?: () => void
     className?: string
+    height?: string
     children?: ReactNode
 }) {
-    let cardHeight = "h-[600px]"
-    if (className?.includes("h-[")) cardHeight = ""
     return (
-        <MainCard className={`${cardHeight} ${className ?? ""}`}>
+        <MainCard className={`${height} ${className ?? ""}`}>
             <CardHeader
                 left={<Badges round={round} mode={mode} size={size} />}
                 mid={mid}

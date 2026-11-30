@@ -121,7 +121,7 @@ export function GiaiMaAOCController({ ctx }: { ctx: GiaiMaCtx }) {
                 size={28}
                 right={<Timer remaining={timerRemaining} size={32} />}
                 question={questionText}
-                className="h-37.5"
+                height="h-[150px]"
             />
         </ConsoleStage>
     )

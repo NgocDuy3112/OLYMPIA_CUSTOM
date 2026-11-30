@@ -91,7 +91,7 @@ export function GiaiMaAOCPlayer({ ctx }: { ctx: GiaiMaPlayerCtx }) {
                 size={TYPE.digit}
                 right={<Timer remaining={timerRemaining} size={TYPE.timerSm} />}
                 question={questionText}
-                className="h-50"
+                height="h-[200px]"
             />
             <div className="flex w-full flex-col gap-[0.7cqw]">
                 {answerSlot}
