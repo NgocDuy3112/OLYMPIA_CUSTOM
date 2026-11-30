@@ -25,8 +25,9 @@ export function ConsoleStage({ rail, actions, flash, actionSignals, children }: 
     if (control?.blocked) {
         items = actions.map((item) => ({ ...item, onClick: undefined }))
     }
-    // A cue that belongs to a seat is played on that seat's card (the rail reads the
-    // context); only a cue with no seat — "Chốt gợi ý" — takes the middle of the stage.
+    // Every cue names a seat today, so it plays on that seat's card (the rail reads the
+    // context). The stage keeps the fallback for a cue that names nobody: the middle of
+    // the stage, where a round-level action would belong.
     let seatFlash: ActionFlash | null = null
     let stageFlash: ActionFlash | null = null
     if (actionFlash !== null) {

@@ -1,6 +1,6 @@
 import {
     KeyRound,
-    Lock,
+    Send,
     Star,
     Swords,
     type LucideIcon,
@@ -9,7 +9,7 @@ import { TYPE, pt } from "./geometry"
 import { FlashRing } from "./flash-mark"
 import type { ActionFlash, ActionFlashKind } from "./action-flash"
 
-type ActionTone = "good" | "bad"
+type ActionTone = "good" | "bad" | "info"
 
 interface ActionCue {
     tone: ActionTone
@@ -19,15 +19,17 @@ interface ActionCue {
 
 /**
  * One cue per action, in the same tones as the verdict mark: green for what the
- * operator grants, red for what it closes. The moves of the round carry no cue
- * — the match log and the buttons say them.
+ * operator grants, red for what it closes, blue for what a contestant hands in.
+ * The moves of the round carry no cue — the match log and the buttons say them.
  */
 const CUES: Record<ActionFlashKind, ActionCue> = {
     "power-star": { tone: "good", icon: Star, label: "Ngôi sao hy vọng" },
     "power-assign": { tone: "good", icon: Swords, label: "Chỉ định đối kháng" },
+    // A submission is neither right nor wrong yet: the seat card says it landed,
+    // the reading lands later as "Từ khoá đúng/sai".
+    "keyword-submitted": { tone: "info", icon: Send, label: "Nộp từ khoá" },
     "keyword-correct": { tone: "good", icon: KeyRound, label: "Từ khoá đúng" },
     "keyword-wrong": { tone: "bad", icon: KeyRound, label: "Từ khoá sai" },
-    "lock-hints": { tone: "bad", icon: Lock, label: "Chốt gợi ý" },
 }
 
 function actionFlashLabel(flash: ActionFlash): string {
@@ -71,10 +73,12 @@ export function CardActionCue({ flash }: { flash: ActionFlash }) {
 }
 
 /**
- * The cue for the action that just landed.
+ * The fallback cue: the action that just landed on the round itself, naming no seat.
+ * It sits over the stage and takes no pointer events, so the strip underneath stays
+ * pressable for the whole beat — a flash never costs the operator a click.
  *
- * It sits over the stage and takes no pointer events, so the strip underneath
- * stays pressable for the whole beat — a flash never costs the operator a click.
+ * Every cue the console produces today belongs to a seat and plays on that card
+ * (`CardActionCue`); this layer is what a round-level action would use.
  */
 export function ActionFlashLayer({ flash, size = TYPE.hero }: {
     flash: ActionFlash | null

@@ -9,10 +9,10 @@ import type { ActionSignal } from "@shared/deck/action-flash"
  * that just landed. Nothing here invents a timer — an action whose result the
  * view does not carry pushes no signal, and stays silent.
  *
- * Only the cues that grant or close something are left. Actions that end in a
- * verdict mark the seat card through `useVerdictFlash`, and the plain moves of
- * the round (open, reveal, clock, buzz, turn, pick…) carry no cue at all: the
- * match log and the buttons say them.
+ * Every cue names the seat it happened to, so the card of that player plays it.
+ * Actions that end in a verdict mark the seat card through `useVerdictFlash`, and
+ * the plain moves of the round (open, reveal, clock, buzz, turn, pick…) carry no
+ * cue at all: the match log and the buttons say them.
  */
 export function actionSignalsOf(v: LiveResponse): ActionSignal[] {
     switch (v.roundId) {
@@ -58,28 +58,34 @@ function veDichSignals(v: LiveResponse): ActionSignal[] {
 function giaiMaSignals(v: LiveResponse): ActionSignal[] {
     const mc = v.console?.roundId === "giai-ma" ? v.console.console : null
     if (mc === null) return []
-    const signals: ActionSignal[] = []
-
-    const openHintId = mc.openHintId
-    if (openHintId !== null && openHintId !== "" && mc.hintsLocked === true) {
-        signals.push({ kind: "lock-hints", key: openHintId })
-    }
-
-    // The keyword is judged seat by seat: every verdict that lands on the keyword
-    // question is one seat's reading, and a regrade flips the key with it.
     const keyword = v.questions.find((q) => q.roundId === "giai-ma" && q.kind === "KEYWORD")
-    if (keyword) {
-        for (const row of v.projection.answers ?? []) {
-            if (row.questionId !== keyword._id) continue
-            if (row.verdict === null || row.verdict === undefined) continue
-            const kind = row.verdict === "CORRECT" ? "keyword-correct" : "keyword-wrong"
+    if (!keyword) return []
+
+    const signals: ActionSignal[] = []
+    for (const row of v.projection.answers ?? []) {
+        if (row.questionId !== keyword._id) continue
+        const seatId = row.userId
+        // The keyword is handed in seat by seat: the text a seat has typed on the
+        // keyword question is its submission, so a new text is a press that just
+        // landed. Keyed on the text as well as the seat, so handing in a corrected
+        // keyword rings again.
+        const text = row.value?.text
+        if (typeof text === "string" && text !== "") {
             signals.push({
-                kind,
-                key: row.userId + ":" + row.verdict,
-                detail: nameOf(v.projection, row.userId),
-                seatId: row.userId,
+                kind: "keyword-submitted",
+                key: seatId + ":" + text,
+                detail: nameOf(v.projection, seatId),
+                seatId,
             })
         }
+        // The reading lands later, and a regrade flips the key with it.
+        if (row.verdict === null || row.verdict === undefined) continue
+        signals.push({
+            kind: row.verdict === "CORRECT" ? "keyword-correct" : "keyword-wrong",
+            key: seatId + ":" + row.verdict,
+            detail: nameOf(v.projection, seatId),
+            seatId,
+        })
     }
     return signals
 }

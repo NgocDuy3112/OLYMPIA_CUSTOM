@@ -257,6 +257,10 @@
 .action-flash-bad {
   --flash-tone: oklch(0.7 0.23 25.331);
 }
+/* A contestant's own press (a keyword handed in) is neither right nor wrong. */
+.action-flash-info {
+  --flash-tone: var(--info);
+}
 
 @keyframes flash-out {
   0% { opacity: 1; }

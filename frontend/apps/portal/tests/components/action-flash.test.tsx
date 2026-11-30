@@ -49,12 +49,12 @@ describe("action flash — the stage says which action just landed", () => {
         const { rerender } = render(<Probe signals={[]} />)
         rerender(<Probe signals={[
             { kind: "power-assign", key: "u1", detail: "An" },
-            { kind: "lock-hints", key: "h1" },
+            { kind: "keyword-correct", key: "u2:CORRECT", detail: "Bình" },
         ]} />)
 
         const status = screen.getByRole("status")
-        expect(status.textContent).toContain("Chốt gợi ý")
-        expect(status.querySelector(".lucide-lock")).not.toBeNull()
+        expect(status.textContent).toContain("Từ khoá đúng")
+        expect(status.querySelector(".lucide-key-round")).not.toBeNull()
     })
 
     it("hands the stage back after the beat", () => {
@@ -80,10 +80,18 @@ describe("action flash — the stage says which action just landed", () => {
         expect(screen.getByRole("status").textContent).toContain("Từ khoá đúng")
     })
 
-    it("falls back to the plain label when the action names no seat", () => {
+    it("names the seat and its action for a keyword handed in", () => {
         const { rerender } = render(<Probe signals={[]} />)
-        rerender(<Probe signals={[{ kind: "lock-hints", key: "h1" }]} />)
-        expect(screen.getByRole("status").getAttribute("aria-label")).toBe("Chốt gợi ý")
+        rerender(<Probe signals={[
+            { kind: "keyword-submitted", key: "u1:abc", detail: "An", seatId: "u1" },
+        ]} />)
+
+        const status = screen.getByRole("status")
+        expect(status.textContent).toContain("Nộp từ khoá")
+        expect(status.getAttribute("aria-label")).toBe("Nộp từ khoá — An")
+        // A submission is neither right nor wrong: its cue carries the neutral tone.
+        expect(status.className).toContain("action-flash-info")
+        expect(status.querySelector(".lucide-send")).not.toBeNull()
     })
 })
 
@@ -190,6 +198,55 @@ describe("action signals — read off the view, never off a timer", () => {
         expect(correct[0].key).toBe("u1:CORRECT")
         expect(correct[0].detail).toBe("An")
         expect(wrong[0].detail).toBe("Bình")
+    })
+
+    it("names the keyword a seat hands in, keyed on the text so a resubmit rings again", () => {
+        const keyword = {
+            _id: "kw", roundId: "giai-ma", turnId: "keyword", position: 0,
+            kind: "KEYWORD" as const, questionText: "Từ khoá", timeLimit: null, points: 100,
+            payload: { acceptedAnswers: [] },
+        }
+        const keywordView = (text: string) => actionSignalsOf(view({
+            roundId: "giai-ma",
+            questions: [keyword],
+            console: {
+                roundId: "giai-ma",
+                console: {
+                    hintsRemaining: [], hintsPicked: [], openHintId: null, windowOpen: false,
+                    keywordWindowOpen: true, players: [],
+                },
+            } as unknown as LiveResponse["console"],
+            projection: {
+                answers: [{ questionId: "kw", userId: "u1", value: { text }, verdict: null, pointsAwarded: null }],
+            },
+        }))
+
+        const submitted = keywordView("abc").filter((s) => s.kind === "keyword-submitted")
+        expect(submitted).toHaveLength(1)
+        expect(submitted[0].seatId).toBe("u1")
+        expect(submitted[0].detail).toBe("An")
+        expect(submitted[0].key).toBe("u1:abc")
+
+        // A corrected keyword is a second press, not the same one.
+        const corrected = keywordView("abd").filter((s) => s.kind === "keyword-submitted")
+        expect(corrected[0].key).toBe("u1:abd")
+    })
+
+    it("names no cue for the hint lock any more", () => {
+        const signals = actionSignalsOf(view({
+            roundId: "giai-ma",
+            questions: [],
+            console: {
+                roundId: "giai-ma",
+                console: {
+                    hintsRemaining: [], hintsPicked: [], openHintId: "h1", windowOpen: true,
+                    keywordWindowOpen: false, hintsLocked: true, players: [],
+                },
+            } as unknown as LiveResponse["console"],
+            projection: { answers: [] },
+        }))
+
+        expect(kinds(signals)).toEqual([])
     })
 
     it("pushes no signal for a round it does not know", () => {
