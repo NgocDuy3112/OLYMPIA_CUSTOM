@@ -143,21 +143,25 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
             return
         }
         setVerdictRefusal(null)
+        // The press shows at once, before the round trip: a grade is never silent. For
+        // Về đích this is a preview only — the engine books the points and its row is
+        // the record, so `held` drops the preview the moment the row arrives.
         setOverrides((o) => {
             const next = { ...o }
             for (const userId of targets) next[`${qid}:${userId}`] = correct
             return next
         })
 
-        // Bứt phá finalizes the question in one press; Về đích grades each seat it scores,
-        // and the engine books the points at that press (a flipped verdict replaces them).
+        // Bứt phá finalizes the whole question in one press.
         if (input.roundId === "but-pha") {
             const verdicts = targets.map((playerId) => ({ playerId, correct }))
             input.send({ kind: "but-pha.finalize", questionId: qid, verdicts })
             return
         }
+        // Về đích grades each seat it scores, and the points land at that press (a
+        // flipped verdict replaces them). One press, one sound: the batch travels as a
+        // single judgeAll.
         if (input.roundId === "ve-dich") {
-            // One press, one sound: a batch of seats travels as one judgeAll.
             const judged = collapseVeDichJudges(
                 targets.map((playerId) => ({ kind: "ve-dich.judge" as const, playerId, correct }))
             )
