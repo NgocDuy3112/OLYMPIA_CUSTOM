@@ -64,8 +64,14 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
   };
 
   let startClock: (() => void) | undefined = undefined;
-  if (caps.canStartClock)
+  let startClockTitle: string | undefined = undefined;
+  if (caps.canStartClock) {
     startClock = () => ctx.send({ kind: "ve-dich.startClock" });
+    // In a duel the clock press is also what opens the bell for the two duelists, so
+    // the press says so instead of leaving the operator looking for "Mở chuông".
+    if (consoleVeDich?.assignedToId != null)
+      startClockTitle = "Đồng hồ câu chạy và chuông mở cho hai người đối kháng";
+  }
 
   // A bell that does nothing is not an answer the operator should have to guess at:
   // every inert state names its own reason (rules §7.4 — the window opens only once
@@ -78,7 +84,7 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     else openBuzzTitle = "Chờ hết đồng hồ câu";
   } else if (openNow === null) openBuzzTitle = "Mở câu hỏi trước";
   else if (consoleVeDich?.assignedToId != null)
-    openBuzzTitle = "Câu đối kháng: chuông mở theo đồng hồ câu";
+    openBuzzTitle = "Câu đối kháng: chuông mở khi bấm Đếm giờ";
   else if (consoleVeDich?.openStage === "buzz") openBuzzTitle = "Chuông đã mở";
   else openBuzzTitle = "Bấm Đếm giờ trước";
   let clearPicks: (() => void) | undefined = undefined;
@@ -138,6 +144,7 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
         {
           label: COPY.startClock,
           onClick: startClock,
+          title: startClockTitle,
         },
         {
           label: COPY.powerStar,

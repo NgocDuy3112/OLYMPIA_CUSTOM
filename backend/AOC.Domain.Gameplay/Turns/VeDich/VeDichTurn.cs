@@ -486,18 +486,14 @@ public static class VeDichTurn
         };
     }
 
-    public static VeDichState RevealQuestion(VeDichState state, string nowIso)
+    /// <summary>Revealing shows the question — it never starts a clock and never opens a
+    /// bell. A duel's race opens on "Đếm giờ", exactly like every other window (§7.4): the
+    /// operator presses the clock, and only then do the two duelists' buzz buttons light.</summary>
+    public static VeDichState RevealQuestion(VeDichState state, string _)
     {
         if (state.Open is null) throw Err("NOTHING_OPEN", "no question is open");
         if (state.Open.Revealed) return state;
-
-        var open = state.Open with { Revealed = true };
-        if (open.Window.Mode == AnswerMode.Buzz && !open.Window.HasStarted)
-            return state with
-            {
-                Open = open with { Window = open.Window.OpenFor(nowIso, BuzzWindowSeconds(state)) }
-            };
-        return state with { Open = open };
+        return state with { Open = state.Open with { Revealed = true } };
     }
 
     public static VeDichState StartClock(VeDichState state, string nowIso)

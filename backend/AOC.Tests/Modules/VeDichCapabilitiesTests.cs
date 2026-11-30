@@ -234,8 +234,8 @@ public class VeDichCapabilitiesTests
     public void An_assigned_race_must_settle_before_the_turn_can_be_resolved()
     {
         var state = Picked2();
-        var duel = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(state, "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now);
+        var duel = VeDichTurn.StartClock(VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
+            VeDichTurn.DeclarePower(state, "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now), Now);
 
         Assert.False(VeDichTurn.Capabilities(duel, Now).CanResolve);
 
@@ -286,8 +286,11 @@ public class VeDichCapabilitiesTests
         Assert.True(VeDichTurn.CanBuzz(reopened, "b", Later));
         Assert.False(VeDichTurn.CanBuzz(reopened, "a", Later));
 
-        var duel = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
+        var revealedDuel = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
             VeDichTurn.DeclarePower(Picked2(), "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now);
+        Assert.False(VeDichTurn.CanBuzz(revealedDuel, "a", Now));
+
+        var duel = VeDichTurn.StartClock(revealedDuel, Now);
         Assert.True(VeDichTurn.CanBuzz(duel, "a", Now));
         Assert.True(VeDichTurn.CanBuzz(duel, "b", Now));
     }

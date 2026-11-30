@@ -386,14 +386,14 @@ public class DiscordVoiceTests : IDisposable
     }
 
     [DbFact]
-    public async Task Revealing_a_duel_mutes_everyone_but_the_two_duelists()
+    public async Task Starting_a_duel_clock_mutes_everyone_but_the_two_duelists()
     {
         var seeded = await SeedAsync();
         try
         {
             seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
                 Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 30)),
-                new LiveAction.VeDichReveal());
+                new LiveAction.VeDichStartClock());
 
             // Seats are [answerer, rival, unlinked]; the rival is the only one outside the duel,
             // so the two Discord-linked calls are "mute the rival" and "make the duelist audible".
@@ -414,13 +414,13 @@ public class DiscordVoiceTests : IDisposable
     }
 
     [DbFact]
-    public async Task A_duel_reveal_schedules_the_unmute_at_the_race_deadline()
+    public async Task A_duel_clock_schedules_the_unmute_at_the_race_deadline()
     {
         var seeded = await SeedAsync();
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId,
                 closesAt: DateTime.UtcNow.AddMilliseconds(200))),
-            new LiveAction.VeDichReveal());
+            new LiveAction.VeDichStartClock());
 
         // Mute (rival + duelist audible) then unmute all (rival + duelist) — the timer is what
         // brings the second pair, and it is derived from the window's own deadline.
@@ -430,12 +430,12 @@ public class DiscordVoiceTests : IDisposable
     }
 
     [DbFact]
-    public async Task A_duel_reveal_without_a_deadline_falls_back_to_its_opening_length()
+    public async Task A_duel_clock_without_a_deadline_falls_back_to_its_opening_length()
     {
         var seeded = await SeedAsync();
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 1)),
-            new LiveAction.VeDichReveal());
+            new LiveAction.VeDichStartClock());
 
         // The fallback is the window's own length: mute twice, then unmute twice.
         await WaitForAsync(() => calls.Count >= 4);
@@ -450,7 +450,7 @@ public class DiscordVoiceTests : IDisposable
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId,
                 closesAt: DateTime.UtcNow.AddMilliseconds(150))),
-            new LiveAction.VeDichReveal());
+            new LiveAction.VeDichStartClock());
 
         seeded.Voice.OnBuzz(seeded.MatchId);
 
@@ -463,15 +463,21 @@ public class DiscordVoiceTests : IDisposable
     }
 
     [DbFact]
-    public async Task A_normal_oral_reveal_touches_nothing()
+    public async Task A_normal_oral_clock_mutes_the_room_around_the_answerer()
     {
         var seeded = await SeedAsync();
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
-            new LiveAction.VeDichReveal());
+            new LiveAction.VeDichStartClock());
 
+        // The solo flow keeps its old rule: the room is muted around the answerer and
+        // there is no race timer to park.
+        await WaitForAsync(() => calls.Count >= 1);
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
+
+        var after = calls.Count;
         await Task.Delay(150);
-        Assert.Empty(calls);
+        Assert.Equal(after, calls.Count);
     }
 
     public void Dispose() => db?.Dispose();

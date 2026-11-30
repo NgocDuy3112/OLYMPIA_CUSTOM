@@ -221,12 +221,12 @@ describe("VeDichRieng — the powers and the duel", () => {
     describe("each inert Mở chuông names its own reason", () => {
         const titleOfBell = () => screen.getByText("Mở chuông").getAttribute("title")
 
-        it("a duel opens its window off the question clock", () => {
+        it("a duel's bell opens on the Đếm giờ press, so the bell button stays inert", () => {
             renderRound("ve-dich", {}, opened, veDichMc({
                 phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: true,
             }))
 
-            expect(titleOfBell()).toBe("Câu đối kháng: chuông mở theo đồng hồ câu")
+            expect(titleOfBell()).toBe("Câu đối kháng: chuông mở khi bấm Đếm giờ")
         })
 
         it("the window is already open", () => {
@@ -290,6 +290,25 @@ describe("VeDichRieng — S8, phase 2 question", () => {
         await user.click(screen.getByRole("button", { name: "Mở chuông" }))
         expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeCurrentAnswer" })
         expect(f.hetLuot).not.toHaveBeenCalled()
+    })
+
+    it("an ASSIGN question waits for Đếm giờ — that press is what opens the duel's bell", async () => {
+        const user = userEvent.setup()
+        const f = renderRound(
+            "ve-dich",
+            { send: vi.fn() },
+            { open: [openQ] },
+            veDichMc({
+                phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz",
+                clockStarted: false, revealed: true,
+            }),
+        )
+
+        const clock = screen.getByRole("button", { name: "Đếm giờ" })
+        expect(clock).toHaveAttribute("title", "Đồng hồ câu chạy và chuông mở cho hai người đối kháng")
+
+        await user.click(clock)
+        expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.startClock" })
     })
 
     it("once the buzzer window is up, Đóng câu owns the question and Hết lượt waits", async () => {

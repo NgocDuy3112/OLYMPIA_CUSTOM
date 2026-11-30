@@ -114,7 +114,7 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Reveal_GatesTheQuestionAndTheBuzzRace()
+    public void Reveal_ShowsTheQuestionAndNeverStartsTheBell()
     {
         var s = TwoUp();
         var a = s.Players[0].Id;
@@ -125,9 +125,18 @@ public partial class VeDichTurnTests
         Assert.False(opened.Open!.Revealed);
         Assert.Null(opened.Open!.Window.OpenedAt);
 
+        // §7.4: revealing only shows the question. The bell opens on "Đếm giờ".
         var revealed = VeDichTurn.RevealQuestion(opened, Now);
         Assert.True(revealed.Open!.Revealed);
-        Assert.Equal(Now, revealed.Open!.Window.OpenedAt);
+        Assert.Null(revealed.Open!.Window.OpenedAt);
+        Assert.False(VeDichTurn.CanBuzz(revealed, a, Now));
+        Assert.False(VeDichTurn.CanBuzz(revealed, b, Now));
+        Assert.True(VeDichTurn.Capabilities(revealed, Now).CanStartClock);
+
+        var racing = VeDichTurn.StartClock(revealed, Now);
+        Assert.Equal(Now, racing.Open!.Window.OpenedAt);
+        Assert.True(VeDichTurn.CanBuzz(racing, a, Now));
+        Assert.True(VeDichTurn.CanBuzz(racing, b, Now));
     }
 
     [Fact]
@@ -317,10 +326,14 @@ public partial class VeDichTurnTests
         Assert.Null(swapped.Open!.Window.Buzzer);
         Assert.Equal(PowerKind.ASSIGN, swapped.Open!.Power);
 
+        // The swapped race still has to be clocked in: the bell opens on "Đếm giờ".
         var revealed = VeDichTurn.RevealQuestion(swapped, At(0));
-        Assert.True(VeDichTurn.IsBuzzOpen(revealed, At(19)));
-        Assert.False(VeDichTurn.IsBuzzOpen(revealed, At(21)));
-        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(revealed, b, At(21))));
+        Assert.False(VeDichTurn.IsBuzzOpen(revealed, At(1)));
+
+        var running = VeDichTurn.StartClock(revealed, At(0));
+        Assert.True(VeDichTurn.IsBuzzOpen(running, At(19)));
+        Assert.False(VeDichTurn.IsBuzzOpen(running, At(21)));
+        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(running, b, At(21))));
     }
 
     [Fact]
@@ -595,7 +608,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var racing = VeDichTurn.Buzz(StageOpen(s, a, PowerKind.ASSIGN, b), b, At(2));
+        var racing = VeDichTurn.Buzz(StageRacing(s, a, b), b, At(2));
 
         var payout = AOC.Domain.Gameplay.Scoring.VeDichScoring.Assign(40, true, racing.Rules.Assign);
 
@@ -631,7 +644,7 @@ public partial class VeDichTurnTests
         var s = VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(
             Pool, [Player("a", 0), Player("b", 0)]));
         s = VeDichTurn.PickPhase2(Designate(s, "a"), "a", ["40-1"]);
-        var racing = StageOpen(s, "a", PowerKind.ASSIGN, "b");
+        var racing = StageRacing(s, "a", "b");
 
         Assert.False(VeDichTurn.Capabilities(racing, At(1)).CanEndTurn);
         // The clock running out settles the duel on the next action, so the turn may end.

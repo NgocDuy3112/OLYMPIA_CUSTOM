@@ -56,6 +56,12 @@ public partial class VeDichTurnTests
                 VeDichTurn.DeclarePower(picked, playerId, power, targetId), questionId, Now),
             Now);
 
+    /// <summary>The console's whole duel opening: pick, reveal, then start the clock — the
+    /// clock is what opens the bell, and only then may the two duelists buzz (§7.4).</summary>
+    private static VeDichState StageRacing(VeDichState picked, string playerId, string targetId,
+        string questionId = "40-1", string now = Now)
+        => VeDichTurn.StartClock(StageOpen(picked, playerId, PowerKind.ASSIGN, targetId, questionId), now);
+
     /// <summary>The console designates the turn by clicking a player card.</summary>
     private static VeDichState Designate(VeDichState state, string playerId)
         => VeDichTurn.SetTurn(state, playerId);

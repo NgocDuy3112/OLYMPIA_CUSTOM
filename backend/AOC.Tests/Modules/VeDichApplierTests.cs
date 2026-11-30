@@ -129,8 +129,10 @@ public class VeDichApplierTests
         var a = state.Players[0].Id;
         var b = state.Players[1].Id;
         state = VeDichTurn.PickPhase2(VeDichTurn.SetTurn(state, a), a, ["40-1"]);
-        return VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(state, a, PowerKind.ASSIGN, b), "40-1", Now), Now);
+        // The console's full opening: assign, open, reveal, then start the clock — the
+        // clock is what opens the duel's bell.
+        return VeDichTurn.StartClock(VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
+            VeDichTurn.DeclarePower(state, a, PowerKind.ASSIGN, b), "40-1", Now), Now), Now);
     }
 
     [Fact]

@@ -82,21 +82,19 @@ public sealed class DiscordVoice(
         switch (action)
         {
             case LiveAction.VeDichStartClock:
-                if (AnswererOf(record) is { } answerer)
-                    Dispatch($"mute others of {matchId}", token =>
-                        MuteOthersAsync(matchId, answerer, token));
-                break;
-
-            // An ASSIGN duel's race opens at the reveal (BuzzPair window): only the two duelists
-            // may talk, and the race clock — not a 5 s window — decides when everyone is back.
-            case LiveAction.VeDichReveal:
+                // An ASSIGN duel's race opens with the clock, not with the reveal: only the two
+                // duelists may talk, and the race clock — not a 5 s window — brings everyone back.
                 if (DuelRaceOf(record) is { } race)
                 {
                     var keep = new HashSet<string>(StringComparer.Ordinal) { race.PairA, race.PairB };
                     Dispatch($"mute everyone but the duelists of {matchId}", token =>
                         MuteAllButAsync(matchId, keep, token));
                     ScheduleUnmute(matchId, race.Delay);
+                    break;
                 }
+                if (AnswererOf(record) is { } answerer)
+                    Dispatch($"mute others of {matchId}", token =>
+                        MuteOthersAsync(matchId, answerer, token));
                 break;
 
             case LiveAction.VeDichCloseCurrentAnswer:
@@ -290,9 +288,9 @@ public sealed class DiscordVoice(
         LiveRecord<JsonElement> record) => DuelRaceOf(record);
 
     /// <summary>
-    /// The two duelists and how long the race still runs, when the reveal just opened an
-    /// ASSIGN duel (<c>BuzzPair</c>). Every other reveal answers <c>null</c>: a normal
-    /// question mutes on "Đếm giờ", which is the action that starts the spoken answer.
+    /// The two duelists and how long the race still runs, when "Đếm giờ" just opened an
+    /// ASSIGN duel (<c>BuzzPair</c>). Every other clock answers <c>null</c>: a normal
+    /// question mutes the room around the answerer instead.
     /// </summary>
     private static (string PairA, string PairB, TimeSpan Delay)? DuelRaceOf(LiveRecord<JsonElement> record)
     {

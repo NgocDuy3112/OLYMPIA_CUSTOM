@@ -33,13 +33,16 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Clock_StartClockRefusedOnASettledRaceWindow()
+    public void Clock_StartClockOpensTheDuelRaceAndRefusesASecondPress()
     {
         var s = TwoUp();
-        var racing = StageOpen(s, s.Players[0].Id, PowerKind.ASSIGN, s.Players[1].Id);
+        var revealed = StageOpen(s, s.Players[0].Id, PowerKind.ASSIGN, s.Players[1].Id);
 
-        Assert.Equal("ALREADY_OPEN", CodeOf(() => VeDichTurn.StartClock(racing, At(1))));
+        // The duel's bell opens with the clock — not with the reveal.
+        Assert.Null(revealed.Open!.Window.OpenedAt);
+        var racing = VeDichTurn.StartClock(revealed, Now);
         Assert.Equal(Now, racing.Open!.Window.OpenedAt);
+        Assert.Equal("ALREADY_OPEN", CodeOf(() => VeDichTurn.StartClock(racing, At(1))));
     }
 
     [Fact]

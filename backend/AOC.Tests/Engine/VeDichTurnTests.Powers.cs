@@ -102,18 +102,26 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Assign_OpensTheDuelImmediately()
+    public void Assign_TheDuelIsPickedUpFrontAndItsBellOpensOnTheClock()
     {
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var revealed = StageOpen(s, a, PowerKind.ASSIGN, b);
 
-        Assert.Equal(PowerKind.ASSIGN, after.Open!.Power);
-        Assert.Equal(b, after.Open!.Window.PairB);
-        Assert.Equal(AnswerMode.Buzz, after.Open!.Window.Mode);
-        Assert.Equal(Now, after.Open!.Window.OpenedAt);
-        Assert.Empty(after.Players.First(p => p.Id == a).Powers.Available);
+        Assert.Equal(PowerKind.ASSIGN, revealed.Open!.Power);
+        Assert.Equal(b, revealed.Open!.Window.PairB);
+        Assert.Equal(AnswerMode.Buzz, revealed.Open!.Window.Mode);
+        // Revealing shows the question: the race itself is the operator's "Đếm giờ".
+        Assert.Null(revealed.Open!.Window.OpenedAt);
+        Assert.False(VeDichTurn.IsBuzzOpen(revealed, Now));
+        Assert.Empty(revealed.Players.First(p => p.Id == a).Powers.Available);
+
+        var racing = VeDichTurn.StartClock(revealed, Now);
+        Assert.Equal(Now, racing.Open!.Window.OpenedAt);
+        Assert.True(VeDichTurn.IsBuzzOpen(racing, Now));
+        Assert.True(VeDichTurn.CanBuzz(racing, a, Now));
+        Assert.True(VeDichTurn.CanBuzz(racing, b, Now));
     }
 
     [Fact]
@@ -122,7 +130,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = StageRacing(s, a, b);
         Assert.Equal(30, VeDichTurn.BuzzWindowSeconds(after));
         Assert.True(VeDichTurn.IsBuzzOpen(after, At(20)));
         Assert.False(VeDichTurn.IsBuzzOpen(after, At(31)));
@@ -147,7 +155,7 @@ public partial class VeDichTurnTests
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
         var outsider = s.Players[2].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = StageRacing(s, a, b);
 
         Assert.Equal("NOT_YOUR_TURN", CodeOf(() => VeDichTurn.Buzz(after, outsider, At(1))));
         Assert.Equal("NO_ERROR", CodeOf(() => VeDichTurn.Buzz(after, a, At(1))));
@@ -160,7 +168,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var racing = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var racing = StageRacing(s, a, b);
 
         var afterA = VeDichTurn.Buzz(racing, a, At(1));
         Assert.Equal(a, afterA.Open!.Window.Buzzer);
@@ -177,7 +185,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = StageRacing(s, a, b);
         after = VeDichTurn.Buzz(after, a, At(2));
         after = Resolve(after, true, true, Now);
 
@@ -192,9 +200,9 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = StageRacing(s, a, b);
         after = VeDichTurn.Buzz(after, a, At(2));
-        after = Resolve(after, false, false, Now);
+        after = Resolve(after, false, false, At(60));
 
         Assert.Equal(-20, after.Players.First(p => p.Id == a).Score);
         Assert.Equal(0, after.Players.First(p => p.Id == b).Score);
@@ -206,7 +214,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = StageRacing(s, a, b);
         after = VeDichTurn.Buzz(after, b, At(2));
         after = Resolve(after, false, true, Now);
 
@@ -220,7 +228,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = StageRacing(s, a, b);
         // 40-1 races on a 30 s window: it has run out by 31 s with no buzz.
         after = Resolve(after, false, null, At(31));
 
@@ -234,7 +242,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var racing = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var racing = StageRacing(s, a, b);
 
         Assert.True(VeDichTurn.IsBuzzOpen(racing, At(1)));
         // The clock has not run out, so the duel is still on: no settle, no close.
@@ -263,7 +271,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var duel = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var duel = StageRacing(s, a, b);
         var after = Resolve(duel, false, null, At(60));
 
         Assert.Equal(-20, after.Players.First(p => p.Id == a).Score);
@@ -277,7 +285,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var racing = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var racing = StageRacing(s, a, b);
 
         Assert.True(VeDichTurn.IsBuzzOpen(racing, At(1)));
         Assert.False(VeDichTurn.IsBuzzOpen(racing, At(60)));
@@ -302,7 +310,7 @@ public partial class VeDichTurnTests
         var s = TwoUp();
         var a = s.Players[0].Id;
         var b = s.Players[1].Id;
-        var after = StageOpen(s, a, PowerKind.ASSIGN, b);
+        var after = StageRacing(s, a, b);
         Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(after, b, At(31))));
     }
 
@@ -376,8 +384,8 @@ public partial class VeDichTurnTests
     {
         var (state, a, b) = RiengStaged();
         var staged = VeDichTurn.DeclarePower(state, a, PowerKind.ASSIGN, b);
-        var opened = VeDichTurn.RevealQuestion(
-            VeDichTurn.OpenPhase2Question(staged, "40-1", At(5)), At(5));
+        var opened = VeDichTurn.StartClock(VeDichTurn.RevealQuestion(
+            VeDichTurn.OpenPhase2Question(staged, "40-1", At(5)), At(5)), At(5));
         Assert.Equal(AnswerMode.Buzz, opened.Open!.Window.Mode);
         Assert.Equal(PowerKind.ASSIGN, opened.Open!.Power);
         Assert.Equal(b, opened.Open!.Window.PairB);
