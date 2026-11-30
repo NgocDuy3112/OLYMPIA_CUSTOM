@@ -37,6 +37,40 @@ function actionFlashLabel(flash: ActionFlash): string {
 }
 
 /**
+ * The cue for the action that just landed, drawn on the card of the player it
+ * happened to.
+ *
+ * It plays the same ring and the same label as the stage cue, scaled down to a
+ * rail card: the operator reads "Chỉ định đối kháng — An" on An's own card, not in
+ * the middle of the stage where it covers the question.
+ */
+export function CardActionCue({ flash }: { flash: ActionFlash }) {
+    const cue = CUES[flash.kind]
+    const Icon = cue.icon
+    return (
+        <span
+            key={flash.seq}
+            data-action-cue=""
+            className={`verdict-flash action-flash-${cue.tone} pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-[0.25cqw]`}
+            role="status"
+            aria-live="polite"
+            aria-label={actionFlashLabel(flash)}
+        >
+            <span className="flash-mark" style={{ width: pt(TYPE.digit), height: pt(TYPE.digit) }}>
+                <FlashRing />
+                <Icon className="flash-icon" strokeWidth={3} aria-hidden />
+            </span>
+            <span
+                className="flash-rise max-w-full truncate px-[0.3cqw] font-display font-bold uppercase leading-none tracking-wide"
+                style={{ fontSize: pt(TYPE.micro) }}
+            >
+                {cue.label}
+            </span>
+        </span>
+    )
+}
+
+/**
  * The cue for the action that just landed.
  *
  * It sits over the stage and takes no pointer events, so the strip underneath

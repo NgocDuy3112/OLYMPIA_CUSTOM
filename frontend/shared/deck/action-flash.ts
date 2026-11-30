@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { createContext, useEffect, useRef, useState } from "react"
 
 /**
  * Every round action whose result the operator can see on the stage.
@@ -27,13 +27,26 @@ export interface ActionSignal {
     kind: ActionFlashKind
     key: string
     detail?: string
+    /** The seat the action happened to. A cue with a seat is played on that player's
+     *  card; only a cue that belongs to no seat takes the middle of the stage. */
+    seatId?: string
 }
 
 export interface ActionFlash {
     kind: ActionFlashKind
     detail: string | null
+    seatId: string | null
     seq: number
 }
+
+/**
+ * The cue currently playing for one seat, if any.
+ *
+ * The console owns the beat (`useActionFlash`); a player's card only renders the
+ * cue whose `seatId` is that player, so a seat-owned action never covers the middle
+ * of the stage. The player app never provides this context — cards there stay bare.
+ */
+export const ActionFlashContext = createContext<ActionFlash | null>(null)
 
 /** How long one cue holds the stage. The CSS fade starts 250ms before this. */
 export const ACTION_FLASH_MS = 1800
@@ -65,7 +78,12 @@ export function useActionFlash(signals: ActionSignal[]): ActionFlash | null {
         }
         if (landed === null) return
         seq.current += 1
-        setFlash({ kind: landed.kind, detail: landed.detail ?? null, seq: seq.current })
+        setFlash({
+            kind: landed.kind,
+            detail: landed.detail ?? null,
+            seatId: landed.seatId ?? null,
+            seq: seq.current,
+        })
         if (timer.current !== null) clearTimeout(timer.current)
         timer.current = setTimeout(() => setFlash(null), ACTION_FLASH_MS)
     }, [signals])

@@ -2,10 +2,18 @@ import { act, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useActionFlash, ACTION_FLASH_MS, type ActionSignal } from "@shared/deck/action-flash"
 import { ActionFlashLayer } from "@shared/deck/action-flash-view"
+import { ActionFlashContext } from "@shared/deck/action-flash"
+import { PlayerCard } from "@shared/deck/rail-card-view"
 import { actionSignalsOf } from "@/console/lib/action-signals"
 import type { LiveResponse } from "@/lib/live"
 import { roundModuleOf } from "@/rounds"
 import { facts, veDichMc } from "../helpers/stage-facts"
+
+const railCard = (over: { id: string; name: string }) => ({
+    ...over,
+    points: 0,
+    state: "waiting" as const,
+})
 
 function Probe({ signals }: { signals: ActionSignal[] }) {
     const flash = useActionFlash(signals)
@@ -192,18 +200,50 @@ describe("action signals — read off the view, never off a timer", () => {
 describe("action flash — on the real round screen", () => {
     const open = { open: [{ questionId: "q1", deadlineAt: null, question: null }] }
 
-    it("plays the star cue on the về đích stage", () => {
+    it("plays the star cue on the seat's own card, never in the middle of the stage", () => {
         const mod = roundModuleOf("ve-dich")
         if (!mod) throw new Error("no round module")
-        const before = facts({}, open, veDichMc({ phase: 2, revealed: true }), [], "ve-dich")
-        const after = facts({}, open, veDichMc({ phase: 2, revealed: true, powersLeft: ["ASSIGN"] }), [], "ve-dich")
+        const cards = [
+            { id: "u1", name: "An", points: 10 },
+            { id: "u2", name: "Bình", points: 0 },
+        ]
+        const before = facts({ baseCards: cards }, open, veDichMc({ phase: 2, revealed: true }), [], "ve-dich")
+        const after = facts(
+            { baseCards: cards },
+            open,
+            veDichMc({ phase: 2, revealed: true, powersLeft: ["ASSIGN"] }),
+            [],
+            "ve-dich",
+        )
         const { rerender } = render(mod.render(before))
-        expect(document.querySelector(".action-flash")).toBeNull()
+        expect(document.querySelector("[data-action-cue]")).toBeNull()
 
         rerender(mod.render(after))
-        const cue = document.querySelector(".action-flash")
-        expect(cue?.textContent).toContain("Ngôi sao hy vọng")
-        expect(cue?.getAttribute("aria-label")).toBe("Ngôi sao hy vọng — An")
+
+        // The middle of the stage stays clear: the cue belongs to a seat.
+        expect(document.querySelector(".action-flash")).toBeNull()
+        const cue = document.querySelector("[data-action-cue]")!
+        expect(cue.getAttribute("aria-label")).toBe("Ngôi sao hy vọng — An")
+        // And it sits inside An's card, not the other seat's.
+        const card = cue.closest("[data-rail-card]")!
+        expect(card.textContent).toContain("An")
+    })
+
+    it("puts the cue on the named seat's card only", () => {
+        const flash = { kind: "power-assign" as const, detail: "Bình", seatId: "u2", seq: 1 }
+        render(
+            <ActionFlashContext.Provider value={flash}>
+                <PlayerCard card={railCard({ id: "u1", name: "An" })} />
+                <PlayerCard card={railCard({ id: "u2", name: "Bình" })} />
+            </ActionFlashContext.Provider>,
+        )
+
+        // One card wears the cue; the other stays bare.
+        expect(screen.getAllByRole("status")).toHaveLength(1)
+        const cue = screen.getByRole("status")
+        expect(cue.getAttribute("aria-label")).toBe("Chỉ định đối kháng — Bình")
+        const binh = screen.getByText("Bình").closest("div")!.parentElement!.parentElement!
+        expect(binh.contains(cue)).toBe(true)
     })
 
     it("stays quiet on a round whose view holds no action", () => {

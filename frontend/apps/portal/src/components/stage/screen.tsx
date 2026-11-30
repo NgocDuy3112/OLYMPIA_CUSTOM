@@ -1,7 +1,12 @@
 import { useContext } from "react"
 import type { ReactNode } from "react"
 import { StageLayout, Status, Strip, type StripItem } from "@shared/deck/stage"
-import { useActionFlash, type ActionSignal } from "@shared/deck/action-flash"
+import {
+    ActionFlashContext,
+    useActionFlash,
+    type ActionFlash,
+    type ActionSignal,
+} from "@shared/deck/action-flash"
 import { ActionFlashLayer } from "@shared/deck/action-flash-view"
 import { ConsoleControlContext } from "@/console/control-context"
 import { MatchLogPanel } from "@/components/stage/match-log-panel"
@@ -20,16 +25,26 @@ export function ConsoleStage({ rail, actions, flash, actionSignals, children }: 
     if (control?.blocked) {
         items = actions.map((item) => ({ ...item, onClick: undefined }))
     }
+    // A cue that belongs to a seat is played on that seat's card (the rail reads the
+    // context); only a cue with no seat — "Chốt gợi ý" — takes the middle of the stage.
+    let seatFlash: ActionFlash | null = null
+    let stageFlash: ActionFlash | null = null
+    if (actionFlash !== null) {
+        if (actionFlash.seatId === null) stageFlash = actionFlash
+        else seatFlash = actionFlash
+    }
     return (
         <>
-            <StageLayout rail={control ? <>{rail}<MatchLogPanel matchId={control.matchId} /></> : rail}>
-                {children}
-                <div className="flex min-w-0 flex-wrap items-center gap-[1cqw] overflow-x-auto">
-                    <Strip items={items} />
-                </div>
-                <Status error={flash} />
-            </StageLayout>
-            <ActionFlashLayer flash={actionFlash} />
+            <ActionFlashContext.Provider value={seatFlash}>
+                <StageLayout rail={control ? <>{rail}<MatchLogPanel matchId={control.matchId} /></> : rail}>
+                    {children}
+                    <div className="flex min-w-0 flex-wrap items-center gap-[1cqw] overflow-x-auto">
+                        <Strip items={items} />
+                    </div>
+                    <Status error={flash} />
+                </StageLayout>
+            </ActionFlashContext.Provider>
+            <ActionFlashLayer flash={stageFlash} />
         </>
     )
 }

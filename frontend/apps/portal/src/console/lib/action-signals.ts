@@ -46,10 +46,10 @@ function veDichSignals(v: LiveResponse): ActionSignal[] {
     // the pids left are the whole datum, so their absence is the declaration.
     if (mc.powersLeft !== undefined) {
         if (!mc.powersLeft.includes("STAR")) {
-            signals.push({ kind: "power-star", key: turnPlayerId, detail })
+            signals.push({ kind: "power-star", key: turnPlayerId, detail, seatId: turnPlayerId })
         }
         if (!mc.powersLeft.includes("ASSIGN")) {
-            signals.push({ kind: "power-assign", key: turnPlayerId, detail })
+            signals.push({ kind: "power-assign", key: turnPlayerId, detail, seatId: turnPlayerId })
         }
     }
     return signals
@@ -77,6 +77,7 @@ function giaiMaSignals(v: LiveResponse): ActionSignal[] {
                 kind,
                 key: row.userId + ":" + row.verdict,
                 detail: nameOf(v.projection, row.userId),
+                seatId: row.userId,
             })
         }
     }

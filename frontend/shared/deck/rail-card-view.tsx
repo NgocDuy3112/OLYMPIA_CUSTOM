@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import type { LocalVideoTrack, RemoteVideoTrack } from "livekit-client"
 import { RAIL_CARD_H, TYPE, initialsOf, pt } from "./geometry"
 import { PlayerCamControls } from "./player-cam-controls"
 import { RailAnswerLine } from "./rail-answer"
 import { railCardClass, railScoreClass, railSelfRingClass, type RailCardState } from "./rail-card"
 import { TurnIcon, type TurnIconKind } from "./turn-icon"
+import { ActionFlashContext } from "./action-flash"
+import { CardActionCue } from "./action-flash-view"
 import { useVerdictFlash, type SeatVerdicts } from "./score-flash"
 import { VerdictFlashLayer } from "./verdict-flash"
 
@@ -179,6 +181,9 @@ function Avatar({ card }: { card: RailCardData }) {
 
 export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: PlayerCardProps) {
     const state = card.state
+    // The console plays one cue per action; a card renders only its own seat's cue.
+    const flash = useContext(ActionFlashContext)
+    const myFlash = flash !== null && flash.seatId === card.id ? flash : null
     const [flashing, setFlashing] = useState(false)
     const onFlash = useCallback((next: boolean) => setFlashing(next), [])
     let Tag: "button" | "div" = "div"
@@ -232,6 +237,7 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
     return (
         <Tag
             {...(interactiveProps ?? {})}
+            data-rail-card={card.id}
             title={title}
             className={`flex ${RAIL_CARD_H} shrink-0 flex-col gap-[0.3cqw] overflow-hidden rounded-2xl p-[0.9cqw] text-left shadow-sm ${railCardClass(state)} ${hoverCls} ${ringCls}`}
         >
@@ -246,6 +252,7 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
                         {statusNode}
                     </div>
                     <ScoreVerdict points={card.points} verdicts={card.verdicts ?? NO_VERDICTS} heldVerdicts={card.heldVerdicts ?? NO_VERDICTS} scoreSize={TYPE.score} onFlash={onFlash} />
+                    {myFlash !== null && <CardActionCue flash={myFlash} />}
                 </div>
             </div>
         </Tag>
