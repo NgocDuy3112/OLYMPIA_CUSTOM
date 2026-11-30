@@ -12,6 +12,9 @@ export interface CardData {
     verdicts?: SeatVerdicts
     answer?: string
     answeredMs?: number | null
+    /** The seat pressed the bell — the card draws the bell on its own, no text. */
+    buzzed?: boolean
+    buzzMs?: number | null
     value?: string
     /** The presses the console holds for this seat, keyed by question — the card
      *  plays their mark the moment they land. */
@@ -46,6 +49,8 @@ function toCard(c: CardData): RailCardData {
         }),
         answer: c.answer ?? null,
         answeredMs: c.answeredMs ?? null,
+        buzzed: c.buzzed,
+        buzzMs: c.buzzMs,
         heldVerdicts: c.heldVerdicts,
         value: c.value,
         badge: c.badge,

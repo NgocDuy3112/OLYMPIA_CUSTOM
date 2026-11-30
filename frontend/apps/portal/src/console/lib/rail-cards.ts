@@ -9,7 +9,6 @@ import type {
     QuestionAnswerRow,
     VeDichConsole,
 } from "@/lib/live"
-import { formatDurationMs } from "@shared/lib/clock"
 import type { RtcPeerControlsMap } from "@shared/lib/rtc"
 import type { SeatVerdicts } from "@shared/deck/score-flash"
 
@@ -42,10 +41,12 @@ export interface RailCardsInput {
 
 function applyBuzz(card: CardData, input: RailCardsInput): void {
     if (input.roundId !== "ve-dich" || input.veDich?.buzzerId !== card.id) return
+    // The card draws the bell itself: the buzz is a mark and a time, not a sentence
+    // the operator has to read in a 27cqw column.
     card.buzzing = true
-    card.answer = "Đã bấm chuông"
+    card.buzzed = true
     const ms = input.veDich.buzzerMs
-    if (ms !== null && ms !== undefined) card.value = formatDurationMs(ms)
+    if (ms !== null && ms !== undefined) card.buzzMs = ms
 }
 
 function verdictsOf(userId: string, input: RailCardsInput): SeatVerdicts {

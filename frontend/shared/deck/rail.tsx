@@ -98,7 +98,7 @@ export function Rail({ view, myId, currentQid }: {
             mine,
             answer: revealedAnswer,
             answeredMs,
-            buzzLabel: buzzed ? "Đã bấm chuông" : null,
+            buzzed,
             buzzMs,
             icon: turnIconFor(view, row.id),
             selfVideo,

@@ -18,7 +18,8 @@ export interface RailCardData {
     mine?: boolean
     answer?: string | null
     answeredMs?: number | null
-    buzzLabel?: string | null
+    /** The seat pressed the bell: the status line draws a bell and the time. */
+    buzzed?: boolean
     buzzMs?: number | null
     value?: string
     badge?: { text: string; tone: "primary" | "amber" | "emerald" }
@@ -125,7 +126,7 @@ function statusVisible(card: RailCardData): boolean {
     if (card.answer) return true
     if (card.badge) return true
     if (card.icon) return true
-    if (card.buzzLabel) return true
+    if (card.buzzed === true) return true
     if (card.answeredMs !== null && card.answeredMs !== undefined) return true
     return false
 }
@@ -225,7 +226,12 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
         statusNode = (
             <div className="flex min-w-0 flex-col items-center justify-center gap-[0.3cqw] font-sans leading-none text-foreground/85">
                 <Icon card={card} />
-                <RailAnswerLine answer={card.answer ?? null} answeredMs={card.answeredMs ?? null} buzzLabel={card.buzzLabel ?? null} buzzMs={card.buzzMs ?? null} />
+                <RailAnswerLine
+                    answer={card.answer ?? null}
+                    answeredMs={card.answeredMs ?? null}
+                    buzzed={card.buzzed === true}
+                    buzzMs={card.buzzMs ?? null}
+                />
                 <ValueLine card={card} state={state} />
                 <Badge card={card} />
             </div>

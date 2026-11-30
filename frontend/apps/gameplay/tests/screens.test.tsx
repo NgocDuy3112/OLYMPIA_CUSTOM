@@ -409,11 +409,13 @@ describe("player screens render from a plain fixture", () => {
         // the status line was removed — the picked cells now sit beside the clock
     })
 
-    it("rail — the buzzer's card reads Đã bấm chuông with the time they buzzed", () => {
+    it("rail — the buzzer's card draws a bell and the time they buzzed, never a sentence", () => {
         const v = view({ roundId: "ve-dich", stage: "phase2", me: { buzzer: "u2", buzzerMs: 1240, pickedTiles: [], hintVerdicts: {} } })
-        const { getByText } = render(<Rail view={v} myId={null} />)
-        expect(getByText(/Đã bấm chuông/)).toBeTruthy()
+        const { getByText, getByLabelText, queryByText } = render(<Rail view={v} myId={null} />)
+        expect(getByLabelText("Đã bấm chuông")).toBeTruthy()
         expect(getByText("01.240")).toBeTruthy()
+        // The words are gone: the mark and the time say it.
+        expect(queryByText(/Đã bấm chuông/)).toBeNull()
     })
 
     it("rail — every card carries Answer with how long they took, next to the buzz", () => {
@@ -426,7 +428,7 @@ describe("player screens render from a plain fixture", () => {
                 { questionId: "q1", userId: "u2", verdict: "INCORRECT", answeredMs: 4100 },
             ],
         })
-        const { getByText, getAllByText } = render(
+        const { getByText, getAllByText, getByLabelText } = render(
             <Rail view={v} myId={null} currentQid="q1" />
         )
 
@@ -434,7 +436,7 @@ describe("player screens render from a plain fixture", () => {
         expect(getAllByText("04.100")).toHaveLength(1)
         expect(getByText("09.002")).toBeTruthy()
         expect(getByText("04.100")).toBeTruthy()
-        expect(getByText("Đã bấm chuông")).toBeTruthy()
+        expect(getByLabelText("Đã bấm chuông")).toBeTruthy()
         expect(getByText("03.425")).toBeTruthy()
     })
 })

@@ -1,15 +1,17 @@
+import { Bell } from "lucide-react"
 import { formatDurationMs } from "@shared/lib/clock"
 import { TYPE, pt } from "./geometry"
 
-export function RailAnswerLine({ answer, answeredMs, buzzLabel, buzzMs }: {
+export function RailAnswerLine({ answer, answeredMs, buzzed, buzzMs }: {
     answer?: string | null
     answeredMs?: number | null
-    buzzLabel?: string | null
+    /** The seat pressed the bell. The card says so with a bell, never with a word. */
+    buzzed?: boolean
     buzzMs?: number | null
 }) {
     const hasAnswer = typeof answer === "string" && answer !== "" && answer !== "—"
     const hasTime = typeof answeredMs === "number"
-    const hasBuzz = typeof buzzLabel === "string"
+    const hasBuzz = buzzed === true
     if (!hasAnswer && !hasTime && !hasBuzz) return null
     return (
         <>
@@ -34,8 +36,8 @@ export function RailAnswerLine({ answer, answeredMs, buzzLabel, buzzMs }: {
                     )}
                     {hasTime && hasBuzz && <span className="text-muted-foreground">·</span>}
                     {hasBuzz && (
-                        <span className="flex items-center gap-[0.25cqw] whitespace-nowrap">
-                            <span>{buzzLabel}</span>
+                        <span className="flex flex-col items-center gap-[0.15cqw] whitespace-nowrap">
+                            <Bell className="size-[1.15em] shrink-0" aria-label="Đã bấm chuông" />
                             {typeof buzzMs === "number" && (
                                 <span className="tabular-nums text-muted-foreground">
                                     {formatDurationMs(buzzMs)}

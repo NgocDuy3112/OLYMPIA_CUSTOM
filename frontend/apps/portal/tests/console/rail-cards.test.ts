@@ -192,6 +192,18 @@ describe("railCardsOf — the live answerer wears the purple card", () => {
         expect(cards.find((c) => c.id === "u1")?.buzzing).toBeUndefined()
     })
 
+    it("hands the card a bell and the buzz time, never the words", () => {
+        const veDich = { buzzerId: "u2", buzzerMs: 1240, power: null } as unknown as VeDichConsole
+        const cards = railCardsOf(input({ roundId: "ve-dich", veDich }))
+        const buzzer = cards.find((c) => c.id === "u2")
+        expect(buzzer?.buzzed).toBe(true)
+        expect(buzzer?.buzzMs).toBe(1240)
+        // The card draws the bell itself; no sentence is stored for it.
+        expect(buzzer?.answer).toBeUndefined()
+        expect(buzzer?.value).toBeUndefined()
+        expect(cards.find((c) => c.id === "u1")?.buzzed).toBeUndefined()
+    })
+
     it("marks nobody on khởi động — the batch has no single answerer", () => {
         const khoiDong = { questionIndex: 0, questionCount: 6, windowOpen: true } as KhoiDongConsole
         const cards = railCardsOf(input({ roundId: "khoi-dong", khoiDong }))
