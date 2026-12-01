@@ -36,8 +36,24 @@ player on `gameplay.*` cannot even present an admin cookie.
 
 The images for that shape are in this repo: `frontend/deploy/` holds the four static
 builds (`portal`, `gameplay`, `audience`, `results`) and `backend/Dockerfile` holds the
-API. The reverse proxy / TLS layer is **not** in this repo — there is no `deploy/`
-directory and no `docker-compose.prod.yaml`; the compose file here is the local/dev one.
+API. Each static image carries its own three-line Caddyfile (SPA fallback + asset cache),
+so the repo keeps no proxy config for them. The reverse proxy / TLS layer is still **not**
+in this repo: the box already runs an edge proxy, and its host blocks point at these four
+containers plus `aoc-livekit:7880`.
+
+Those four containers live in this compose file under the `web` profile, so the dev stack
+is unchanged:
+
+```bash
+podman compose --env-file configs/.env up -d                    # dev: backend + deps only
+podman compose --env-file configs/.env --profile web up -d --build   # prod: + the 4 apps
+```
+
+`gameplay` and `results` bake their cross-app link at build time, so the build args come
+from `configs/.env` (`VITE_RESULTS_BASE_URL`, `VITE_GAMEPLAY_BASE_URL` — set them to the
+public `https://` hosts before building; the build fails loudly if one is empty). Nothing
+is published for them: the edge proxy reaches `aoc-portal:8080` and friends over the
+compose network, so attach that network to the proxy (or `docker network connect` it).
 
 Local development is unchanged (Vite servers with prefix proxies, below).
 
