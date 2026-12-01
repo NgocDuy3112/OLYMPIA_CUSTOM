@@ -12,6 +12,9 @@ interface SelfBroadcast {
     camOn: boolean
     micOn: boolean
     deafen: boolean
+    /** The player's own room: the deck reads the same peer devices the console does, so a
+     *  closed mic reads the same on both screens. */
+    room: Room | null
     setSpeakGate: (allowed: boolean | null) => void
     setAudioGate: (gate: { allowed: string[] } | null) => void
 }
@@ -180,7 +183,7 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
         })
     }, [])
 
-    return { status, error, mediaError, video, camOn, micOn, deafen, setSpeakGate, setAudioGate }
+    return { status, error, mediaError, video, camOn, micOn, deafen, room, setSpeakGate, setAudioGate }
 }
 
 function reportOwnState(room: Room, type: string, on: boolean) {
