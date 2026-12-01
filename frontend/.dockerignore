@@ -1,0 +1,5 @@
+# The image installs and builds its own copy inside the container: a host node_modules
+# (macOS binaries) or a stale dist would overwrite them and break the build.
+node_modules
+**/node_modules
+**/dist
