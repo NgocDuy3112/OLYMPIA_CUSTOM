@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Text.Json;
 using AOC.Api.Modules.Live;
 using AOC.Domain.Contracts;
@@ -36,13 +35,19 @@ public interface IDiscordVoice
 /// <summary>
 /// Voice state for Về Đích Riêng (phase 2), per the owner's rule:
 ///
-/// * "Đếm giờ" (<c>ve-dich.startClock</c>) → mute + deafen every seated contestant except
-///   the current player (the one answering out loud, who is made audible explicitly so a
-///   stale mute can never silence the speaker);
+/// * "Đếm giờ" (<c>ve-dich.startClock</c>) on a **normal** question → server-mute + deafen
+///   every seated contestant except the current player (the one answering out loud, who is
+///   made audible explicitly so a stale mute can never silence the speaker);
+/// * "Đếm giờ" on an **ASSIGN duel** → nothing is muted: the two duelists talk to each other
+///   while they race, and anyone a previous question muted is made audible again;
+/// * "Mở chuông" (<c>ve-dich.closeCurrentAnswer</c>) → the 5 s buzz window, then everyone
+///   mic- and deafen-audible again on a timer;
 /// * a buzz (<c>ve-dich.buzz</c>) → everyone audible again;
-/// * the 5 s buzz window ending with nobody buzzing → everyone audible again, on a timer;
 /// * every way a question/turn/round can end → timer dropped + everyone audible (safety net:
 ///   a contestant must never be left muted when the console skips the buzz stage).
+///
+/// Camera is deliberately absent: Discord's API only exposes <c>mute</c>, <c>deaf</c> and
+/// <c>channel_id</c> on a guild member — a bot cannot switch a contestant's camera off.
 ///
 /// Three invariants, each pinned by a test:
 /// 1. **Never blocks the game.** Every method returns void and does its work on a
@@ -64,9 +69,6 @@ public sealed class DiscordVoice(
     /// <summary>The window opened by <c>ve-dich.closeCurrentAnswer</c> — <c>BuzzWindowS = 5</c>.</summary>
     public static readonly TimeSpan BuzzWindow = TimeSpan.FromSeconds(5);
 
-    /// <summary>A race never runs longer than the longest question clock; a longer delay is a bad row.</summary>
-    private static readonly TimeSpan MaxRaceDelay = TimeSpan.FromMinutes(2);
-
     private sealed class MatchVoice
     {
         public CancellationTokenSource? Timer;
@@ -82,16 +84,17 @@ public sealed class DiscordVoice(
         switch (action)
         {
             case LiveAction.VeDichStartClock:
-                // An ASSIGN duel's race opens with the clock, not with the reveal: only the two
-                // duelists may talk, and the race clock — not a 5 s window — brings everyone back.
-                if (DuelRaceOf(record) is { } race)
+                // An ASSIGN duel is not silenced at all: the two duelists talk to each other
+                // while they race, so the room stays audible. Anyone a previous question muted
+                // is made audible again here, so a duel can never inherit a stale mute.
+                if (IsDuel(record))
                 {
-                    var keep = new HashSet<string>(StringComparer.Ordinal) { race.PairA, race.PairB };
-                    Dispatch($"mute everyone but the duelists of {matchId}", token =>
-                        MuteAllButAsync(matchId, keep, token));
-                    ScheduleUnmute(matchId, race.Delay);
+                    CancelTimer(matchId);
+                    Dispatch($"unmute all of {matchId} for a duel", token =>
+                        UnmuteAllAsync(matchId, token));
                     break;
                 }
+                // A normal question: only the player answering out loud stays audible.
                 if (AnswererOf(record) is { } answerer)
                     Dispatch($"mute others of {matchId}", token =>
                         MuteOthersAsync(matchId, answerer, token));
@@ -107,6 +110,7 @@ public sealed class DiscordVoice(
 
             // Safety net: every way the question, the turn or the round can end without
             // travelling through a buzz.
+            case LiveAction.VeDichCloseQuestion:
             case LiveAction.VeDichEndRound:
             case LiveAction.VeDichAdvanceTurn:
             case LiveAction.VeDichSetTurn:
@@ -280,57 +284,22 @@ public sealed class DiscordVoice(
         }
     }
 
-    /// <summary>
-    /// Test seam: what the reveal hook decided (the pair and how long the race runs), so the
-    /// deadline math can be pinned without waiting on a timer.
-    /// </summary>
-    public static (string PairA, string PairB, TimeSpan Delay)? DuelRace(
-        LiveRecord<JsonElement> record) => DuelRaceOf(record);
-
-    /// <summary>
-    /// The two duelists and how long the race still runs, when "Đếm giờ" just opened an
-    /// ASSIGN duel (<c>BuzzPair</c>). Every other clock answers <c>null</c>: a normal
-    /// question mutes the room around the answerer instead.
-    /// </summary>
-    private static (string PairA, string PairB, TimeSpan Delay)? DuelRaceOf(LiveRecord<JsonElement> record)
+    /// <summary>True when the open question is an ASSIGN duel (<c>BuzzPair</c>): those are
+    /// never muted, so this is the one thing the clock press needs to know.</summary>
+    private static bool IsDuel(LiveRecord<JsonElement> record)
     {
-        VeDichState state;
         try
         {
-            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState parsed) return null;
-            state = parsed;
+            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState state) return false;
+            var window = state.Open?.Window;
+            return window is not null
+                && window.Mode == AnswerMode.Buzz
+                && window.Eligibility == AnswerEligibility.Pair;
         }
         catch
         {
-            return null;
+            return false;
         }
-
-        var window = state.Open?.Window;
-        if (window is null) return null;
-        if (window.Mode != AnswerMode.Buzz || window.Eligibility != AnswerEligibility.Pair) return null;
-        if (window.PairA is not { Length: > 0 } pairA || window.PairB is not { Length: > 0 } pairB) return null;
-
-        return (pairA, pairB, RaceDelay(window));
-    }
-
-    /// <summary>
-    /// Time left in the race: the window's own deadline when it has one, else its opening
-    /// length, else the buzz window. Clamped so a bad timestamp can never park a timer for
-    /// hours on a match that only runs minutes.
-    /// </summary>
-    private static TimeSpan RaceDelay(AnswerWindow window)
-    {
-        if (window.ClosesAt is { Length: > 0 } closesAt
-            && DateTimeOffset.TryParse(closesAt, CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var deadline))
-        {
-            var remaining = deadline - DateTimeOffset.UtcNow;
-            if (remaining > TimeSpan.Zero) return remaining < MaxRaceDelay ? remaining : MaxRaceDelay;
-            return TimeSpan.Zero;
-        }
-
-        if (window.Seconds is > 0 and var seconds) return TimeSpan.FromSeconds(seconds);
-        return BuzzWindow;
     }
 
     private static string? AnswererOf(LiveRecord<JsonElement> record)

@@ -169,6 +169,8 @@ public class DiscordVoiceTests : IDisposable
 
     private static bool IsMute(DiscordCall call) => JsonSerializer.Serialize(call.Body).Contains("\"mute\":true");
 
+    private static bool IsDeaf(DiscordCall call) => JsonSerializer.Serialize(call.Body).Contains("\"deaf\":true");
+
     [DbFact]
     public async Task Start_clock_mutes_every_seated_contestant_but_the_answerer()
     {
@@ -231,6 +233,25 @@ public class DiscordVoiceTests : IDisposable
 
         await Task.Delay(300);
         Assert.Equal(afterBuzz, calls.Count);
+    }
+
+    [DbFact]
+    public async Task Closing_the_question_unmutes_everyone()
+    {
+        var seeded = await SeedAsync();
+        // The console mutes the room on Đếm giờ and then, instead of running the 5 s window,
+        // closes the question: nobody may be left muted.
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
+            new LiveAction.VeDichStartClock());
+        await WaitForAsync(() => calls.Count >= 1);
+
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
+            new LiveAction.VeDichCloseQuestion());
+
+        await WaitForAsync(() => calls.Any(call =>
+            call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call)));
     }
 
     [DbFact]
@@ -364,87 +385,23 @@ public class DiscordVoiceTests : IDisposable
         return JsonSerializer.SerializeToElement(state, JsonApi.Options);
     }
 
-    [Fact]
-    public void The_race_delay_comes_from_the_window_deadline()
-    {
-        var closesAt = DateTime.UtcNow.AddSeconds(30);
-        var record = Record(Guid.NewGuid(),
-            RevealedDuel(Guid.NewGuid(), Guid.NewGuid(), closesAt: closesAt, seconds: 30));
-
-        var race = DiscordVoice.DuelRace(record);
-
-        Assert.NotNull(race);
-        var remaining = race!.Value.Delay;
-        Assert.InRange(remaining, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(31));
-    }
-
-    [Fact]
-    public void An_oral_reveal_is_not_a_race()
-    {
-        var record = Record(Guid.NewGuid(), RevealedOral(Guid.NewGuid()));
-        Assert.Null(DiscordVoice.DuelRace(record));
-    }
-
     [DbFact]
-    public async Task Starting_a_duel_clock_mutes_everyone_but_the_two_duelists()
-    {
-        var seeded = await SeedAsync();
-        try
-        {
-            seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-                Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 30)),
-                new LiveAction.VeDichStartClock());
-
-            // Seats are [answerer, rival, unlinked]; the rival is the only one outside the duel,
-            // so the two Discord-linked calls are "mute the rival" and "make the duelist audible".
-            await WaitForAsync(() => calls.Count >= 2);
-
-            Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
-            // The duelists are made audible explicitly, even the one Discord has no id for.
-            Assert.DoesNotContain(calls, call =>
-                call.Path == MemberPath(seeded.AnswererDiscord) && IsMute(call));
-            Assert.Contains(calls, call =>
-                call.Path == MemberPath(seeded.AnswererDiscord) && !IsMute(call));
-            Assert.Equal(2, calls.Count);
-        }
-        finally
-        {
-            await seeded.Client.SetMemberAsync("0", false, false, CancellationToken.None);
-        }
-    }
-
-    [DbFact]
-    public async Task A_duel_clock_schedules_the_unmute_at_the_race_deadline()
+    public async Task Starting_a_duel_clock_mutes_nobody()
     {
         var seeded = await SeedAsync();
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId,
-                closesAt: DateTime.UtcNow.AddMilliseconds(200))),
+            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 30)),
             new LiveAction.VeDichStartClock());
 
-        // Mute (rival + duelist audible) then unmute all (rival + duelist) — the timer is what
-        // brings the second pair, and it is derived from the window's own deadline.
-        await WaitForAsync(() => calls.Count >= 4);
-        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
-        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
+        // The owner's rule for an ASSIGN duel: the two duelists talk while they race, so
+        // nothing is muted — the press only makes sure nobody is left muted from before.
+        await WaitForAsync(() => calls.Count >= 2);
+        Assert.DoesNotContain(calls, IsMute);
+        Assert.DoesNotContain(calls, IsDeaf);
     }
 
     [DbFact]
-    public async Task A_duel_clock_without_a_deadline_falls_back_to_its_opening_length()
-    {
-        var seeded = await SeedAsync();
-        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 1)),
-            new LiveAction.VeDichStartClock());
-
-        // The fallback is the window's own length: mute twice, then unmute twice.
-        await WaitForAsync(() => calls.Count >= 4);
-        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
-        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
-    }
-
-    [DbFact]
-    public async Task A_buzz_during_the_race_drops_the_duel_timer()
+    public async Task A_duel_press_leaves_no_timer_behind()
     {
         var seeded = await SeedAsync();
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
@@ -452,14 +409,12 @@ public class DiscordVoiceTests : IDisposable
                 closesAt: DateTime.UtcNow.AddMilliseconds(150))),
             new LiveAction.VeDichStartClock());
 
-        seeded.Voice.OnBuzz(seeded.MatchId);
+        await WaitForAsync(() => calls.Count >= 2);
+        var afterPress = calls.Count;
 
-        await WaitForAsync(() => calls.Count >= 4);
-        var afterBuzz = calls.Count;
-
-        // The race clock would have fired inside this window; a buzz must have dropped it.
+        // Nothing is scheduled, so the race clock cannot unmute (or mute) anything later.
         await Task.Delay(400);
-        Assert.Equal(afterBuzz, calls.Count);
+        Assert.Equal(afterPress, calls.Count);
     }
 
     [DbFact]
