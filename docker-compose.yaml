@@ -102,6 +102,72 @@ services:
     volumes:
       - aoc-backup-pgdata:/var/lib/postgresql
 
+
+  # ---- the four static apps -------------------------------------------------------
+  # Behind the edge proxy, so nothing is published here: the proxy talks to these names
+  # on the compose network (see the host blocks in README). Dev keeps running the Vite
+  # servers on the host, so they only come up with `--profile web`.
+  portal:
+    container_name: aoc-portal
+    profiles: ["web"]
+    build:
+      context: ./frontend
+      dockerfile: deploy/portal.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  gameplay:
+    container_name: aoc-gameplay
+    profiles: ["web"]
+    build:
+      context: ./frontend
+      dockerfile: deploy/gameplay.Dockerfile
+      args:
+        # The deck links to the results app; the Dockerfile fails the build without it.
+        VITE_RESULTS_BASE_URL: ${VITE_RESULTS_BASE_URL:-}
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  results:
+    container_name: aoc-results
+    profiles: ["web"]
+    build:
+      context: ./frontend
+      dockerfile: deploy/results.Dockerfile
+      args:
+        VITE_GAMEPLAY_BASE_URL: ${VITE_GAMEPLAY_BASE_URL:-}
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  audience:
+    container_name: aoc-audience
+    profiles: ["web"]
+    build:
+      context: ./frontend
+      dockerfile: deploy/audience.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   aoc-backup-pgdata:
   aoc-postgresql:
