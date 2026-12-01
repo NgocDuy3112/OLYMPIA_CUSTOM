@@ -1,10 +1,19 @@
 FROM docker.io/library/node:24-alpine AS build
 WORKDIR /app
 
+ARG VITE_RESULTS_BASE_URL=
+
 COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+
+# The apps read their cross-app links from `configs/.env` (vite `envDir` = <repo>/configs),
+# which is outside this build context. In the image that path resolves to /configs, so the
+# values arrive as build args instead — and a missing one fails here, not as a blank page.
+RUN test -n "$VITE_RESULTS_BASE_URL" || { echo "build-arg VITE_RESULTS_BASE_URL is required" >&2; exit 1; }
+RUN mkdir -p /configs && printf '%s\n' \
+    "VITE_RESULTS_BASE_URL=$VITE_RESULTS_BASE_URL" > /configs/.env
 RUN npm run build:gameplay
 
 FROM docker.io/library/caddy:2-alpine
