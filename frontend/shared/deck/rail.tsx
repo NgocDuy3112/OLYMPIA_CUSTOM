@@ -1,5 +1,4 @@
 import { useSelfCam } from "@shared/lib/rtc"
-import { SelfCamControls } from "./cam-controls"
 import { PlayerCard, type RailCardData } from "./rail-card-view"
 import { railCardState } from "./rail-card"
 import type { SeatVerdicts } from "./score-flash"
@@ -78,11 +77,7 @@ export function Rail({ view, myId, currentQid }: {
         }
 
         let selfVideo = null
-        let selfControls = undefined
-        if (mine) {
-            if (selfCam?.camOn && selfCam.video) selfVideo = selfCam.video
-            selfControls = <SelfCamControls />
-        }
+        if (mine && selfCam?.camOn && selfCam.video) selfVideo = selfCam.video
 
         return {
             id: row.id,
@@ -102,9 +97,12 @@ export function Rail({ view, myId, currentQid }: {
             answeredMs,
             buzzed,
             buzzMs,
+            // The deck knows the player's own mic/ear state; peers' states are not in the
+            // player view, so their cards simply draw nothing.
+            micOn: mine ? selfCam?.micOn : undefined,
+            audioMuted: mine ? selfCam?.deafen : undefined,
             icon: turnIconFor(view, row.id),
             selfVideo,
-            selfControls,
         }
     }
 

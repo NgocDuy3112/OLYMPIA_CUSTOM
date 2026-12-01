@@ -171,12 +171,10 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
         }
         const controls = input.peerControls.get(seat.id)
         if (controls) {
+            // Status only: the card reports a closed mic or a deafened seat, it does not
+            // mix the room. An open mic draws nothing at all.
             card.micOn = controls.isMicOn
             card.audioMuted = controls.isAudioMuted
-            card.videoHidden = controls.isVideoHidden
-            card.onToggleAudio = () => controls.togglePlayerAudio(seat.id)
-            card.onToggleVideo = () => controls.togglePlayerVideo(seat.id)
-            card.onToggleMic = () => controls.togglePlayerMic(seat.id)
         }
         applyAnswer(card, rowsFor(seat.id), input)
         applyGiaiMa(card, input)

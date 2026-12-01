@@ -58,10 +58,6 @@ function toCard(c: CardData): RailCardData {
         video: c.video ?? null,
         micOn: c.micOn,
         audioMuted: c.audioMuted,
-        videoHidden: c.videoHidden,
-        onToggleAudio: c.onToggleAudio,
-        onToggleVideo: c.onToggleVideo,
-        onToggleMic: c.onToggleMic,
     }
 }
 

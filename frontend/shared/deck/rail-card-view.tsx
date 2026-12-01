@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import type { LocalVideoTrack, RemoteVideoTrack } from "livekit-client"
 import { RAIL_CARD_H, TYPE, initialsOf, pt } from "./geometry"
-import { PlayerCamControls } from "./player-cam-controls"
+import { PlayerVoiceStatus } from "./player-voice-status"
 import { RailAnswerLine } from "./rail-answer"
 import { railCardClass, railScoreClass, railSelfRingClass, type RailCardState } from "./rail-card"
 import { TurnIcon, type TurnIconKind } from "./turn-icon"
@@ -32,13 +32,9 @@ export interface RailCardData {
     icon?: TurnIconKind
     video?: RemoteVideoTrack | null
     selfVideo?: LocalVideoTrack | null
-    selfControls?: ReactNode
-    onToggleAudio?: () => void
-    onToggleVideo?: () => void
-    onToggleMic?: () => void
+    /** The seat's own mic/ear state, drawn bottom-right — only when one is off. */
     micOn?: boolean
     audioMuted?: boolean
-    videoHidden?: boolean
 }
 
 interface PlayerCardProps {
@@ -114,14 +110,6 @@ function ValueLine({ card, state }: { card: RailCardData; state: RailCardState }
     )
 }
 
-function hasControls(card: RailCardData): boolean {
-    if (card.onToggleAudio) return true
-    if (card.onToggleVideo) return true
-    if (card.onToggleMic) return true
-    if (card.selfControls) return true
-    return false
-}
-
 function statusVisible(card: RailCardData): boolean {
     if (card.answer) return true
     if (card.badge) return true
@@ -164,18 +152,6 @@ function Avatar({ card }: { card: RailCardData }) {
         >
             <span aria-hidden>{initialsOf(card.name)}</span>
             {videoNode}
-            {card.selfControls}
-            {hasControls(card) && (
-                <PlayerCamControls
-                    name={card.name}
-                    micOn={card.micOn}
-                    audioMuted={card.audioMuted}
-                    videoOff={card.videoHidden}
-                    onToggleMic={card.onToggleMic}
-                    onToggleAudio={card.onToggleAudio}
-                    onToggleVideo={card.onToggleVideo}
-                />
-            )}
         </div>
     )
 }
@@ -193,7 +169,8 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
 
     if (onSelect) {
         const selected = card.state === "picked"
-        const nestedButton = hasControls(card) || Boolean(onScoreClick)
+        // A button may not nest another button: an editable score makes the card a div.
+        const nestedButton = Boolean(onScoreClick)
         if (nestedButton) {
             Tag = "div"
             interactiveProps = {
@@ -245,7 +222,7 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
             {...(interactiveProps ?? {})}
             data-rail-card={card.id}
             title={title}
-            className={`flex ${RAIL_CARD_H} shrink-0 flex-col gap-[0.3cqw] overflow-hidden rounded-2xl p-[0.9cqw] text-left shadow-sm ${railCardClass(state)} ${hoverCls} ${ringCls}`}
+            className={`relative flex ${RAIL_CARD_H} shrink-0 flex-col gap-[0.3cqw] overflow-hidden rounded-2xl p-[0.9cqw] text-left shadow-sm ${railCardClass(state)} ${hoverCls} ${ringCls}`}
         >
             <div className="flex min-h-0 flex-1 gap-[0.7cqw]">
                 <Avatar card={card} />
@@ -259,6 +236,11 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
                     </div>
                     <ScoreVerdict points={card.points} verdicts={card.verdicts ?? NO_VERDICTS} heldVerdicts={card.heldVerdicts ?? NO_VERDICTS} scoreSize={TYPE.score} onFlash={onFlash} />
                     {myFlash !== null && <CardActionCue flash={myFlash} />}
+                    <PlayerVoiceStatus
+                        name={card.name}
+                        micMuted={card.micOn === false}
+                        deafened={card.audioMuted === true}
+                    />
                 </div>
             </div>
         </Tag>

@@ -141,10 +141,6 @@ export function TieBreakAOCController({ ctx }: { ctx: TieBreakCtx }) {
         if (controls) {
             card.micOn = controls.isMicOn
             card.audioMuted = controls.isAudioMuted
-            card.videoHidden = controls.isVideoHidden
-            card.onToggleAudio = () => controls.togglePlayerAudio(player.id)
-            card.onToggleVideo = () => controls.togglePlayerVideo(player.id)
-            card.onToggleMic = () => controls.togglePlayerMic(player.id)
         }
         return card
     })
