@@ -14,8 +14,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "5432:5432"
+    # No host port: only the compose network talks to Postgres (`podman exec` reaches it
+    # from the box). Publishing 5432 is how a stack dies on "address already in use".
     volumes:
       - aoc-postgresql:/var/lib/postgresql
     healthcheck:
@@ -57,9 +57,13 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      # No curl in the image (installing it needed a Debian mirror over port 80); bash is
-      # in the runtime base, so the probe speaks HTTP over /dev/tcp instead.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000 && printf 'GET /health HTTP/1.0\r\n\r\n' >&3 && head -1 <&3 | grep -q 200"]
+      # No curl in the image (installing it needed a Debian mirror over port 80), so the
+      # probe speaks HTTP over bash's /dev/tcp. It is one CMD-SHELL string on purpose:
+      # podman-compose 1.0.6 flattens a list test into a broken command line.
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/3000; printf "GET /health HTTP/1.0\r\n\r\n" >&3; head -1 <&3 | grep -q 200'
       interval: 15s
       timeout: 5s
       retries: 5

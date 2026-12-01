@@ -57,6 +57,10 @@ podman compose --env-file configs/.env up -d backend   # dev: just the API, Vite
 On a dev box the Vite servers below are still what you look at; the four images exist so a
 server needs no hand-built containers next to the stack.
 
+Only the backend publishes a host port (`3000`). Postgres and Redis stay inside the compose
+network — reach them with `podman exec aoc-postgresql psql …` — because a published `5432`
+is the quickest way to lose a stack to "address already in use".
+
 `gameplay` and `results` bake their cross-app link at build time, so the build args come
 from `configs/.env` (`VITE_RESULTS_BASE_URL`, `VITE_GAMEPLAY_BASE_URL` — set them to the
 public `https://` hosts before building; the build fails loudly if one is empty). Nothing
