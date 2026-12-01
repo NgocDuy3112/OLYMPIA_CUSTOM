@@ -128,17 +128,25 @@ The `backup` container dumps Postgres **once a day at 02:00 Vietnam time** and p
 s3://aoc/backups/pg_dump_14-11-2026_02-00-00.sql.gz
 ```
 
-Filenames are stamped **day-first in ICT** (`Asia/Ho_Chi_Minh`), the order the desk writes by hand. The container also dumps once at boot, so a fresh box is never a day behind.
+Filenames are stamped **day-first in ICT** (a fixed +07:00, so no timezone database is
+needed), the order the desk writes by hand. The container also dumps once at boot, so a
+fresh box is never a day behind.
+
+The image carries **no package manager and no cron**: `pg_dump` comes from the Postgres
+base image, the upload uses `mc` (a static S3 client copied in from its own image), and a
+small sleep loop (`scripts/backup/scheduler.sh`) waits for 02:00 ICT. That keeps the build
+to registry pulls only — an apt step needed a Debian mirror on port 80, which some boxes
+do not have.
 
 ```bash
-podman compose --env-file configs/.env up -d backup   # build + start the cron
-podman logs -f aoc-backup          # follow the runs (boot dump, then daily)
+podman compose --env-file configs/.env up -d --build backup   # build + start
+podman logs -f aoc-backup                                     # boot dump, then daily
 
-# what's in the bucket
-aws --endpoint-url "$S3_ENDPOINT" s3 ls s3://aoc/backups/
+# what's in the bucket (mc ships in the image; `aws s3 ls` works too if the box has aws)
+podman exec aoc-backup mc --quiet ls backup/aoc/backups/
 
 # restore one dump into a scratch database
-aws --endpoint-url "$S3_ENDPOINT" s3 cp s3://aoc/backups/pg_dump_….sql.gz - \
+podman exec aoc-backup mc --quiet cat backup/aoc/backups/pg_dump_….sql.gz \
   | gunzip | psql -h localhost -U postgres aoc
 ```
 

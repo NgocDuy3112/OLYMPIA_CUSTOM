@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Dump the database and push it to the bucket. One dump per run; scheduler.sh calls it.
 set -euo pipefail
 
 : "${POSTGRES_HOST:?set POSTGRES_HOST}"
@@ -11,16 +12,17 @@ set -euo pipefail
 : "${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY}"
 
 export PGPASSWORD="$POSTGRES_PASSWORD"
-export AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
-export AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
-export AWS_DEFAULT_REGION="${S3_REGION:-us-east-1}"
 
-stamp="$(date +%d-%m-%Y_%H-%M-%S)"
+# Vietnam time is a fixed +07:00, so the file names stay day-first ICT without tzdata —
+# the image no longer carries a timezone database.
+ict() { date -u -d '+7 hours' "$@"; }
+
+stamp="$(ict +%d-%m-%Y_%H-%M-%S)"
 file="pg_dump_${stamp}.sql.gz"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-echo "[$(date '+%d-%m-%Y %H:%M:%S %Z')] dumping ${POSTGRES_DB} from ${POSTGRES_HOST}…"
+echo "[$(ict '+%d-%m-%Y %H:%M:%S') ICT] dumping ${POSTGRES_DB} from ${POSTGRES_HOST}…"
 pg_dump \
     --host="$POSTGRES_HOST" \
     --username="$POSTGRES_USER" \
@@ -30,8 +32,10 @@ pg_dump \
     | gzip -9 >"$tmp/$file"
 
 size="$(du -h "$tmp/$file" | cut -f1)"
-aws --endpoint-url "$S3_ENDPOINT" \
-    s3 cp "$tmp/$file" "s3://${S3_BUCKET}/backups/${file}" \
-    --only-show-errors
 
-echo "[$(date '+%d-%m-%Y %H:%M:%S %Z')] ok → backups/${file} (${size})"
+# mc (MinIO client) speaks the same S3 API aws-cli did; it is one static binary, so the
+# upload survives a box where apt cannot install anything.
+mc --quiet alias set backup "$S3_ENDPOINT" "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY" >/dev/null
+mc --quiet cp "$tmp/$file" "backup/${S3_BUCKET}/backups/${file}"
+
+echo "[$(ict '+%d-%m-%Y %H:%M:%S') ICT] ok → backups/${file} (${size})"
