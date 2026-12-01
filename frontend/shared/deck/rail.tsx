@@ -1,4 +1,4 @@
-import { useSelfCam } from "@shared/lib/rtc"
+import { useRtcPeerControls, useSelfCam } from "@shared/lib/rtc"
 import { PlayerCard, type RailCardData } from "./rail-card-view"
 import { railCardState } from "./rail-card"
 import type { SeatVerdicts } from "./score-flash"
@@ -32,6 +32,9 @@ export function Rail({ view, myId, currentQid }: {
     currentQid?: string | null
 }) {
     const selfCam = useSelfCam()
+    // Peer devices come from the same source as the console's rail (the room's tracks and
+    // the operator's device orders), so a muted seat reads identically on both screens.
+    const peerVoice = useRtcPeerControls(selfCam?.room ?? null)
 
     // The deck grants a verdict per seat through publicVerdicts: a question the seat
     // was graded on appears there, and that is what the card marks.
@@ -97,10 +100,9 @@ export function Rail({ view, myId, currentQid }: {
             answeredMs,
             buzzed,
             buzzMs,
-            // The deck knows the player's own mic/ear state; peers' states are not in the
-            // player view, so their cards simply draw nothing.
-            micOn: mine ? selfCam?.micOn : undefined,
-            audioMuted: mine ? selfCam?.deafen : undefined,
+            // Own state from the broadcast itself; a peer's from the room.
+            micOn: mine ? selfCam?.micOn : peerVoice.get(row.id)?.isMicOn,
+            audioMuted: mine ? selfCam?.deafen : peerVoice.get(row.id)?.isAudioMuted,
             icon: turnIconFor(view, row.id),
             selfVideo,
         }
