@@ -12,6 +12,13 @@ source configs/.env
 
 COMPOSE=(podman compose --env-file configs/.env -f docker-compose-test.yaml)
 
+# The edge proxy joins this network by name (see `networks.edge` in the compose file).
+# It is external because the proxy lives in another project, so create it once if missing.
+if ! podman network exists edge-network >/dev/null 2>&1; then
+    echo "==> Creating network edge-network"
+    podman network create edge-network >/dev/null
+fi
+
 if ! podman volume exists aoc-redis >/dev/null 2>&1; then
     echo "==> Creating volume aoc-redis"
     podman volume create aoc-redis >/dev/null
