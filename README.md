@@ -41,13 +41,15 @@ so the repo keeps no proxy config for them. The reverse proxy / TLS layer is sti
 in this repo: the box already runs an edge proxy, and its host blocks point at these four
 containers plus `aoc-livekit:7880`.
 
-Those four containers live in this compose file under the `web` profile, so the dev stack
-is unchanged:
+Those four containers live in this compose file, so one command brings the whole show up:
 
 ```bash
-podman compose --env-file configs/.env up -d                    # dev: backend + deps only
-podman compose --env-file configs/.env --profile web up -d --build   # prod: + the 4 apps
+podman compose --env-file configs/.env up -d --build   # backend, infra, and the 4 apps
+podman compose --env-file configs/.env up -d backend   # dev: just the API, Vite on the host
 ```
+
+On a dev box the Vite servers below are still what you look at; the four images exist so a
+server needs no hand-built containers next to the stack.
 
 `gameplay` and `results` bake their cross-app link at build time, so the build args come
 from `configs/.env` (`VITE_RESULTS_BASE_URL`, `VITE_GAMEPLAY_BASE_URL` — set them to the
