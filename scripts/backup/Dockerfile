@@ -3,7 +3,15 @@
 # and the timezone is pinned so `date` stamps files in Vietnam time.
 FROM postgres:18-trixie
 
+# Some hosts reach 443 but not 80, while Debian's default mirrors are plain http — that is
+# the difference between a build and "connection refused". Rewriting the source URIs (the
+# legacy list and the deb822 .sources files) keeps the install alive on those boxes.
 RUN set -eux; \
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources; do \
+        if [ -f "$f" ]; then \
+            sed -i 's|http://deb.debian.org|https://deb.debian.org|g; s|http://security.debian.org|https://security.debian.org|g' "$f"; \
+        fi; \
+    done; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         awscli cron ca-certificates tzdata; \

@@ -16,10 +16,9 @@ RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-# curl powers the compose healthcheck against /health.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+# No apt here on purpose: the runtime image only needs to answer a TCP probe, and pulling
+# curl meant a Debian mirror reachable over port 80 — the one thing a locked-down box may
+# not have. The compose healthcheck speaks HTTP over bash's /dev/tcp instead.
 
 COPY --from=build /app/publish .
 # Schema stays owned by the SQL migrations (applied on start, like drizzle-kit migrate).
