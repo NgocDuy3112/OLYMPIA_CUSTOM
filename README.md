@@ -22,13 +22,19 @@ tracking table (`drizzle.__drizzle_migrations`) the old stack used.
 
 ## Hosts (production shape)
 
-Three hostnames, one backend, every API call same-origin:
+Five hostnames, one backend, every API call same-origin:
 
-| Host | Serves | Proxies |
+| Host | Serves | Proxies to `aoc-backend:3000` |
 |---|---|---|
-| `portal.aoc.olympia-custom.io.vn` | console / admin | `/portal/*` |
-| `gameplay.aoc.olympia-custom.io.vn` | player deck | `/gameplay/*` |
-| `aoc.olympia-custom.io.vn` | audience app ("Khán giả cùng leo núi") | `/spectate/*`, `/public/*` |
+| `portal.aoc.olympia-custom.io.vn` | console / admin | `/portal/*`, `/api/*`, `/spectate/*` |
+| `gameplay.aoc.olympia-custom.io.vn` | player deck | `/api/*` (the live socket is `/api/matches/{id}/live/stream`) |
+| `aoc.olympia-custom.io.vn` | results + Google sign-in | `/api/*`, `/public/*`, `/auth/google*` |
+| `audience.aoc.olympia-custom.io.vn` | audience app ("Khán giả cùng leo núi") | `/spectate/*`, `/public/*`, `/api/*` |
+| `livekit.aoc.olympia-custom.io.vn` | LiveKit signal (`wss://`) | — (media: UDP 7882, TCP 7881) |
+
+A host's static app is whatever is left after those prefixes. `CORS_ORIGINS` is optional —
+the backend falls back to a built-in list — but a host outside that list (the audience one,
+for instance) has to be listed there.
 
 Cookies stay **host-only** by default (`portal_session` / `gameplay_session`; set
 `PORTAL_COOKIE_DOMAIN` / `GAMEPLAY_COOKIE_DOMAIN` only if you want to widen them), so a
