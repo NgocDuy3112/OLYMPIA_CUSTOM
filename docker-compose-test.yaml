@@ -23,7 +23,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  
+
   redis:
     container_name: aoc-redis
     image: docker.io/library/redis:7-alpine
@@ -103,6 +103,66 @@ services:
         condition: service_healthy
     volumes:
       - aoc-backup-pgdata:/var/lib/postgresql
+
+  # ---- the four static apps -------------------------------------------------------
+  # Behind the edge proxy, so nothing is published here: the proxy talks to these names
+  # on the compose network. On a dev box the Vite servers on the host are still the thing
+  # you look at; these images exist so one `up -d` brings the whole show up on a server.
+  portal:
+    container_name: aoc-portal
+    build:
+      context: ./frontend
+      dockerfile: deploy/portal.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  gameplay:
+    container_name: aoc-gameplay
+    build:
+      context: ./frontend
+      dockerfile: deploy/gameplay.Dockerfile
+      args:
+        VITE_RESULTS_BASE_URL: ${VITE_RESULTS_BASE_URL:-}
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  results:
+    container_name: aoc-results
+    build:
+      context: ./frontend
+      dockerfile: deploy/results.Dockerfile
+      args:
+        VITE_GAMEPLAY_BASE_URL: ${VITE_GAMEPLAY_BASE_URL:-}
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  audience:
+    container_name: aoc-audience
+    build:
+      context: ./frontend
+      dockerfile: deploy/audience.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   aoc-backup-pgdata:
