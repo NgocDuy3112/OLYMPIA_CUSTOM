@@ -77,24 +77,6 @@ public class ScoringTests
     }
 
     [Fact]
-    public void VeDich_AssignPayoutsFollowTheBatch()
-    {
-        var assign = RuleBatches.VeDich.Assign;
-
-        var right = VeDichScoring.Assign(30, true, assign);
-        Assert.Equal(30, right.Buzzer);
-        Assert.Equal(-15, right.Partner);
-
-        var wrong = VeDichScoring.Assign(30, false, assign);
-        Assert.Equal(-15, wrong.Buzzer);
-        Assert.Equal(0, wrong.Partner);
-
-        var none = VeDichScoring.Assign(30, null, assign);
-        Assert.Equal(-15, none.Buzzer);
-        Assert.Equal(-15, none.Partner);
-    }
-
-    [Fact]
     public void ButPha_WorkedExample()
     {
         var rules = RuleBatches.ButPha;

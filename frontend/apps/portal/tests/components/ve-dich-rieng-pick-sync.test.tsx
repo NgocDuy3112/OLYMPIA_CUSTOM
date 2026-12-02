@@ -28,7 +28,6 @@ function facts(pending: string[], over: Partial<ConsoleFacts> = {}): ConsoleFact
         answererId: null,
         buzzerId: null,
         buzzerMs: null,
-        assignedToId: null,
         power: null,
         pendingQuestionId: pending[0] ?? null,
         turnPicked: pending.length,

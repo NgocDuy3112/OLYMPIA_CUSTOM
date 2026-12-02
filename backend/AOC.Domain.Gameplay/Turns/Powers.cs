@@ -12,7 +12,7 @@ public sealed record PowerSet
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StagedPower? Staged { get; init; }
 
-    public static PowerSet Fresh() => new() { Available = [PowerKind.STAR, PowerKind.ASSIGN] };
+    public static PowerSet Fresh() => new() { Available = [PowerKind.STAR] };
 
     public void AssertAvailable(PowerKind kind)
     {
@@ -26,17 +26,14 @@ public sealed record PowerSet
             throw Fail.At("ONE_POWER_PER_TURN", "this turn already used a power");
     }
 
-    public PowerSet Stage(PowerKind kind, string? targetId)
+    public PowerSet Stage(PowerKind kind)
     {
         AssertAvailable(kind);
         AssertOnePerTurn();
 
-        if (kind == PowerKind.ASSIGN && targetId is null)
-            throw Fail.At("INVALID_TARGET", "ASSIGN needs a player to hand the question to");
-
         return this with
         {
-            Staged = new StagedPower { Power = kind, TargetId = targetId },
+            Staged = new StagedPower { Power = kind },
             UsedThisTurn = true
         };
     }
@@ -44,16 +41,16 @@ public sealed record PowerSet
     public PowerSet Spend(PowerKind kind)
     {
         AssertAvailable(kind);
-        // One power per turn (Về đích Riêng): spending either one uses the
-        // turn's only power — the other never becomes available.
+        // One power per turn (Về đích Riêng): spending the turn's only power means
+        // nothing else can be spent this turn.
         return this with { Available = [] };
     }
 
     public PowerSet ClearTurn() => this with { UsedThisTurn = false, Staged = null };
 
     /// <summary>
-    /// A new turn re-arms the full power set: each contestant gets one fresh
-    /// STAR/ASSIGN choice on their own turn.
+    /// A new turn re-arms the power set: each contestant gets a fresh STAR
+    /// on their own turn.
     /// </summary>
     public PowerSet ResetForTurn() => Fresh();
 

@@ -15,8 +15,7 @@ public enum AnswerEligibility
 {
     Everyone,
     CurrentTurn,
-    Others,
-    Pair
+    Others
 }
 
 public sealed record WindowSpec

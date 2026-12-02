@@ -2,7 +2,6 @@ import {
     KeyRound,
     Send,
     Star,
-    Swords,
     type LucideIcon,
 } from "lucide-react"
 import { TYPE, pt } from "./geometry"
@@ -24,7 +23,6 @@ interface ActionCue {
  */
 const CUES: Record<ActionFlashKind, ActionCue> = {
     "power-star": { tone: "good", icon: Star, label: "Ngôi sao hy vọng" },
-    "power-assign": { tone: "good", icon: Swords, label: "Chỉ định đối kháng" },
     // A submission is neither right nor wrong yet: the seat card says it landed,
     // the reading lands later as "Từ khoá đúng/sai".
     "keyword-submitted": { tone: "info", icon: Send, label: "Nộp từ khoá" },
@@ -43,7 +41,7 @@ function actionFlashLabel(flash: ActionFlash): string {
  * happened to.
  *
  * It plays the same ring and the same label as the stage cue, scaled down to a
- * rail card: the operator reads "Chỉ định đối kháng — An" on An's own card, not in
+ * rail card: the operator reads "Ngôi sao hy vọng — An" on An's own card, not in
  * the middle of the stage where it covers the question.
  */
 export function CardActionCue({ flash }: { flash: ActionFlash }) {

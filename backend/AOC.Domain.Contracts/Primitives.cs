@@ -32,8 +32,7 @@ public enum Verdict
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PowerKind
 {
-    STAR,
-    ASSIGN
+    STAR
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

@@ -174,18 +174,6 @@ describe("VeDichRieng — a verdict press grades the seat the operator picked", 
 })
 
 describe("VeDichRieng — the press is the verdict, the close is its own press", () => {
-    const duelWithBuzzer = () => veDichMc({
-        phase: 2,
-        turnPlayerId: "u1",
-        answererId: "u1",
-        power: "ASSIGN",
-        assignedToId: "u2",
-        openStage: "buzz",
-        clockStarted: true,
-        buzzerId: "u2",
-        buzzerMs: 1200,
-    })
-
     it("grading the buzzer is enough — the answerer is paid by rule, never by a verdict", async () => {
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
@@ -196,17 +184,6 @@ describe("VeDichRieng — the press is the verdict, the close is its own press",
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
         // The answerer is still ungraded: the engine's own payout does not wait for it.
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-    })
-
-    it("a duel is graded through its buzzer alone — the answerer takes no press", async () => {
-        const user = userEvent.setup()
-        render(<RiengHarness projection={opened} mc={duelWithBuzzer()} />)
-
-        await user.click(cardOf("An"))
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-        expect(screen.getByRole("alert")).toHaveTextContent("Thí sinh này không được chấm ở lượt này")
     })
 
     it("the turn holds Hết lượt while the question is still open — Đóng câu comes first", () => {
@@ -309,58 +286,6 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
     })
 
-    it("a duel nobody has buzzed swallows the press", async () => {
-        const user = userEvent.setup()
-        render(
-            <RiengHarness
-                projection={opened}
-                mc={veDichMc({
-                    phase: 2,
-                    turnPlayerId: "u1",
-                    answererId: "u1",
-                    power: "ASSIGN",
-                    assignedToId: "u2",
-                    openStage: "buzz",
-                    clockStarted: true,
-                })}
-            />,
-        )
-
-        // The engine pays an unbuzzed duel by rule: no seat is gradeable yet, so a
-        // press changes nothing.
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-
-        expect(screen.queryByText("ĐÚNG")).toBeNull()
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-        expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
-    })
-
-    it("even a picked card says the turn scores nobody yet", async () => {
-        const user = userEvent.setup()
-        render(
-            <RiengHarness
-                projection={opened}
-                mc={veDichMc({
-                    phase: 2,
-                    turnPlayerId: "u1",
-                    answererId: "u1",
-                    power: "ASSIGN",
-                    assignedToId: "u2",
-                    openStage: "buzz",
-                    clockStarted: true,
-                })}
-            />,
-        )
-
-        // The operator picked the answerer — the refusal must not ask for a pick
-        // again; it names the real reason: this turn has no gradeable seat.
-        await user.click(cardOf("An"))
-        await user.click(screen.getByRole("button", { name: "Đúng" }))
-
-        expect(screen.getByRole("alert")).toHaveTextContent("Lượt này chưa có ai để chấm")
-        expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-    })
-
     it("between questions a verdict press changes nothing", async () => {
         const user = userEvent.setup()
         render(
@@ -379,7 +304,7 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
 
 describe("VeDichRieng — the round prints no hint line", () => {
     // The hint is gone by request: no state of the turn prints a line under the card.
-    const HINT = /Chưa mở câu hỏi để chấm|Lượt này chưa có ai để chấm|Chưa chấm:|Đã chấm:/
+    const HINT = /Chưa mở câu hỏi để chấm|Chưa chấm:|Đã chấm:/
 
     it("prints nothing between questions, and nothing while seats are graded", async () => {
         const user = userEvent.setup()

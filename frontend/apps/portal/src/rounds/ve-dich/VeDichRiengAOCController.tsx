@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import {
   ConsoleStage,
   QuestionCard,
@@ -34,64 +33,31 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
   const timerRemaining = timerRemainingOf(openNow, remaining);
   const clockSpent = timerRemaining === null || timerRemaining <= 0;
 
-  const [assignArmed, setAssignArmed] = useState(false);
-  const armed = assignArmed && caps.canStorePower;
-  const turnPlayerId = consoleVeDich?.turnPlayerId ?? null;
   const pendingQuestionId = consoleVeDich?.pendingQuestionId ?? null;
   const turnPowers = consoleVeDich?.powersLeft;
   const hasPower = turnPowers === undefined || turnPowers.length > 0;
-  const declarePower = (power: "STAR" | "ASSIGN" | null, targetId?: string) => {
+  const declarePower = (power: "STAR" | null) => {
     const playerId = consoleVeDich?.turnPlayerId;
     if (!playerId) return;
-    ctx.send({ kind: "ve-dich.declarePower", playerId, power, targetId });
-    setAssignArmed(false);
+    ctx.send({ kind: "ve-dich.declarePower", playerId, power });
   };
   let stageStar: (() => void) | undefined;
   if (caps.canStorePower) stageStar = () => declarePower("STAR");
-  let toggleAssign: (() => void) | undefined;
-  if (caps.canStorePower) toggleAssign = () => setAssignArmed((was) => !was);
   let starSpent = false;
   if (!hasPower) starSpent = true;
   let starContent: string | undefined;
   if (starSpent) starContent = "đã chốt";
 
-  const railSelect = (id: string) => {
-    if (armed) {
-      declarePower("ASSIGN", id);
-      return;
-    }
-    ctx.toggleSelect(id);
-  };
-
-  // §7.4: a duel nobody answered settles itself when its question clock runs out — the
-  // engine pays the nobody-buzzed row and takes the question off the board. The console
-  // presses the close it would have pressed anyway, so the turn never sits on a question
-  // with nobody left to grade. The ref keeps it to one press per question, StrictMode or not.
-  const duelOpen = consoleVeDich?.assignedToId != null && consoleVeDich?.buzzerId == null;
-  const duelSpent =
-    timerRemaining !== null && timerRemaining <= 0 && openNow !== null;
-  const settledQuestion = useRef<string | null>(null);
-  const sendAction = ctx.send;
-  useEffect(() => {
-    if (!duelOpen || !duelSpent || openNow === null) return;
-    if (settledQuestion.current === openNow.questionId) return;
-    settledQuestion.current = openNow.questionId;
-    sendAction({ kind: "ve-dich.closeQuestion" });
-  }, [duelOpen, duelSpent, openNow, sendAction]);
+  const railSelect = ctx.toggleSelect;
 
   let startClock: (() => void) | undefined = undefined;
-  let startClockTitle: string | undefined = undefined;
   if (caps.canStartClock) {
     startClock = () => ctx.send({ kind: "ve-dich.startClock" });
-    // In a duel the clock press is also what opens the bell for the two duelists, so
-    // the press says so instead of leaving the operator looking for "Mở chuông".
-    if (consoleVeDich?.assignedToId != null)
-      startClockTitle = "Đồng hồ câu chạy và chuông mở cho hai người đối kháng";
   }
 
   // A bell that does nothing is not an answer the operator should have to guess at:
   // every inert state names its own reason (rules §7.4 — the window opens only once
-  // the question's clock has run out, and a duel's window is the question clock).
+  // the question's clock has run out).
   let openBuzz: (() => void) | undefined = undefined;
   let openBuzzTitle: string | undefined = undefined;
   if (caps.canOpenBuzz) {
@@ -99,8 +65,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
       openBuzz = () => ctx.send({ kind: "ve-dich.closeCurrentAnswer" });
     else openBuzzTitle = "Chờ hết đồng hồ câu";
   } else if (openNow === null) openBuzzTitle = "Mở câu hỏi trước";
-  else if (consoleVeDich?.assignedToId != null)
-    openBuzzTitle = "Câu đối kháng: chuông mở khi bấm Đếm giờ";
   else if (consoleVeDich?.openStage === "buzz") openBuzzTitle = "Chuông đã mở";
   else openBuzzTitle = "Bấm Đếm giờ trước";
   let clearPicks: (() => void) | undefined = undefined;
@@ -134,13 +98,9 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
   // The operator names the seat on the rail, then presses a verdict. A press is the
   // verdict itself: the engine books the points at once, and pressing the other way
   // flips it (that is the undo — there is no "Bỏ chấm" to clear a paid question).
-  let railCards = baseCards;
-  if (armed && turnPlayerId !== null) {
-    railCards = baseCards.filter((card) => card.id !== turnPlayerId);
-  }
-  let cards = railCards;
+  let cards = baseCards;
   if (ctx.selectedIds.size > 0) {
-    cards = railCards.map((card) => {
+    cards = baseCards.map((card) => {
       if (!ctx.selectedIds.has(card.id)) return card;
       return { ...card, ring: "selected" as const };
     });
@@ -153,24 +113,17 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
           cards={cards}
           onSelect={railSelect}
           onScoreClick={ctx.openRegrade}
-          selectHint={armed}
         />
       }
       actions={[
         {
           label: COPY.startClock,
           onClick: startClock,
-          title: startClockTitle,
         },
         {
           label: COPY.powerStar,
           onClick: stageStar,
           content: starContent,
-          muted: !caps.canStorePower,
-        },
-        {
-          label: COPY.powerAssign,
-          onClick: toggleAssign,
           muted: !caps.canStorePower,
         },
         {
@@ -217,7 +170,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
               onSelect={(id: string) => {
                 const actions: LiveAction[] = [];
                 if (openNow === null) {
-                  setAssignArmed(false);
                   actions.push({
                     kind: "ve-dich.openQuestion",
                     questionId: id,

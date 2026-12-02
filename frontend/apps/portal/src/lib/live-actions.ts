@@ -46,7 +46,7 @@ export type LiveAction =
     | { kind: "ve-dich.advanceTurn" }
     | { kind: "ve-dich.setTurn"; playerId: string }
     | { kind: "ve-dich.endRound" }
-    | { kind: "ve-dich.declarePower"; playerId: string; power: "STAR" | "ASSIGN" | null; targetId?: string }
+    | { kind: "ve-dich.declarePower"; playerId: string; power: "STAR" | null }
     | { kind: "ve-dich.pick"; playerId: string; questionId: string }
     | { kind: "ve-dich.pickBatch"; playerId: string; questionIds: string[] }
     | { kind: "ve-dich.pickRound"; questionIds: string[] }
@@ -96,7 +96,7 @@ const fieldOk = (spec: FieldSpec, value: unknown): boolean => {
         case "phase":
             return value === 1 || value === 2
         case "power":
-            return value === "STAR" || value === "ASSIGN" || value === null
+            return value === "STAR" || value === null
         case "verdict":
             return value === "CORRECT" || value === "INCORRECT"
         case "verdicts":
@@ -185,7 +185,6 @@ const OPTIONAL_FIELDS: Partial<Record<LiveAction["kind"], Record<string, FieldSp
     "khoi-dong.start": { phase: "phase" },
     "khoi-dong.recordOral": { playerId: "string" },
     "ve-dich.start": { phase: "phase" },
-    "ve-dich.declarePower": { targetId: "string" },
     "answer.regrade": { verdict: "verdict" },
 }
 

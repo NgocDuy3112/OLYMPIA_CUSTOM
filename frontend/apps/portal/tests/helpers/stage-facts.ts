@@ -25,7 +25,6 @@ function capabilitiesOf(
     const pending = mc?.pendingQuestionId ?? null
     const powersLeft = mc?.powersLeft
     const hasPower = powersLeft === undefined || powersLeft.length > 0
-    const duel = mc?.assignedToId != null
     return {
         canOpenQuestion: !hasOpen,
         canSwitchQuestion: hasOpen && !revealed && !started && buzzer === null,
@@ -38,11 +37,9 @@ function capabilitiesOf(
         // every seat holds a verdict is the engine's share of that guard (§7.4).
         canCloseQuestion: hasOpen && revealed && started
             && (!phase2 || (!oral && (buzzer !== null || !counting))),
-        // Hết lượt goes back to the pick board: no question still open, and an expired
-        // duel counts as closed because the next action settles it.
-        canEndTurn: phase2 && pending === null
-            && (!hasOpen || (duel && buzzer === null && started && !counting)),
-        canResolve: hasOpen && !(phase2 && oral) && (!duel || buzzer !== null || (started && !counting)),
+        // Hết lượt goes back to the pick board: no question still open.
+        canEndTurn: phase2 && pending === null && !hasOpen,
+        canResolve: hasOpen && !(phase2 && oral),
         canStorePower: phase2 && !hasOpen && pending !== null && hasPower
             && mc?.turnPowerUsed !== true && (mc?.stagedPower ?? null) === null,
         canUnstagePower: phase2 && !hasOpen && pending !== null && (mc?.stagedPower ?? null) !== null,
@@ -138,13 +135,12 @@ export const veDichMc = (over: Partial<VeDichConsole> = {}): VeDichConsole => ({
     answererId: "u1",
     buzzerId: null,
     buzzerMs: null,
-    assignedToId: null,
     power: null,
     pendingQuestionId: null,
     stagedPower: null,
     turnPowerUsed: false,
     turnPicked: 0,
-    powersLeft: ["STAR", "ASSIGN"],
+    powersLeft: ["STAR"],
     ...over,
 })
 

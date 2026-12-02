@@ -21,39 +21,11 @@ function pickCtx(f: ConsoleFacts): VeDichChungPickCtx & VeDichRiengPickCtx {
     }
 }
 
-/**
- * The engine settles a duel nobody answered when its question clock runs out, and the two
- * flags that read that clock — close the question, end the turn — only refresh on a push
- * a countdown never sends. The console ticks the same clock, so it opens those two
- * presses itself the moment its own countdown reaches zero; the engine still checks.
- */
-function withExpiredDuel(f: ConsoleFacts, consoleVeDich: VeDichConsole | null): ConsoleFacts["v"] {
-    const caps = f.v.projection.capabilities
-    if (!caps) return f.v
-    const duelRacing = consoleVeDich?.phase === 2
-        && consoleVeDich.assignedToId !== null
-        && consoleVeDich.buzzerId === null
-        && consoleVeDich.clockStarted === true
-    if (!duelRacing) return f.v
-
-    const open = f.v.projection.open[0] ?? null
-    if (open?.deadlineAt == null || (f.remaining ?? 0) > 0) return f.v
-    if (caps.canEndTurn && caps.canCloseQuestion) return f.v
-
-    return {
-        ...f.v,
-        projection: {
-            ...f.v.projection,
-            capabilities: { ...caps, canEndTurn: true, canCloseQuestion: true },
-        },
-    }
-}
-
 function chungCtx(f: ConsoleFacts): VeDichChungCtx {
     const consoleVeDich = veDichConsole(f)
     return {
         ...screenCore(f),
-        v: withExpiredDuel(f, consoleVeDich),
+        v: f.v,
         remaining: f.remaining,
         consoleVeDich,
         target: f.target,

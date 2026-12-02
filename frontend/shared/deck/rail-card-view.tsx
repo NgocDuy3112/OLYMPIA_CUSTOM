@@ -41,7 +41,6 @@ interface PlayerCardProps {
     card: RailCardData
     onSelect?: (id: string) => void
     onScoreClick?: (id: string) => void
-    selectHint?: boolean
     title?: string
 }
 
@@ -156,7 +155,7 @@ function Avatar({ card }: { card: RailCardData }) {
     )
 }
 
-export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: PlayerCardProps) {
+export function PlayerCard({ card, onSelect, onScoreClick, title }: PlayerCardProps) {
     const state = card.state
     // The console plays one cue per action; a card renders only its own seat's cue.
     const flash = useContext(ActionFlashContext)
@@ -195,7 +194,6 @@ export function PlayerCard({ card, onSelect, onScoreClick, selectHint, title }: 
         }
         hoverCls = "cursor-pointer hover:ring-(--info) active:ring-(--info) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         if (selected) hoverCls = "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        if (selectHint) hoverCls = "cursor-pointer hover:ring-(--success) active:ring-(--success) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     }
 
     let statusNode: ReactNode = null

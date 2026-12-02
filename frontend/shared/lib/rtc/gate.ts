@@ -4,10 +4,9 @@ import type { Room } from "livekit-client"
 import { errorMessage } from "../error-text"
 
 type MediaPolicy = {
-    mode: "all" | "countdown" | "assign"
+    mode: "all" | "countdown"
     turnPlayerId: string | null
     answererId: string | null
-    assignedToId: string | null
     buzzerId: string | null
     allowed: string[]
 }
@@ -78,11 +77,6 @@ export function useMediaPolicy(room: Room | null, policy: MediaPolicy | null | u
                     if (mode === "countdown") {
                         wantSubscribed = identity === policy?.turnPlayerId
                         wantVolume = identity === policy?.turnPlayerId ? 1 : 0
-                    }
-                    if (mode === "assign") {
-                        const allow = identity === policy?.turnPlayerId || identity === policy?.assignedToId
-                        wantSubscribed = allow
-                        wantVolume = allow ? 1 : 0
                     }
                     if (mode === "all") {
                         wantSubscribed = true

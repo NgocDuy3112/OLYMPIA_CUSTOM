@@ -16,7 +16,7 @@ public class LiveViewWireTests
     [
         "stage", "phase2Begun", "phase2Closed", "questionIndex", "questionCount",
         "windowOpen", "oral", "openStage", "clockStarted", "buzzerId", "buzzerMs",
-        "assignedToId", "answererId", "power", "stagedPower", "turnPowerUsed",
+        "answererId", "power", "stagedPower", "turnPowerUsed",
         "pendingQuestionId", "pendingValues", "turnPicked", "picksConfirmed", "pickCount",
         "powersLeft", "hintsRemaining", "hintsPicked", "openHintId", "hintsLocked",
         "questionId", "opened", "deadlineAt", "frozenRemainingMs", "canAnswer",
@@ -108,7 +108,7 @@ public class LiveViewWireTests
             new VeDichPlayerState
             {
                 Id = "u1",
-                Powers = PowerSet.Fresh().Stage(PowerKind.STAR, null)
+                Powers = PowerSet.Fresh().Stage(PowerKind.STAR)
             },
             new VeDichPlayerState { Id = "u2" }
         ],

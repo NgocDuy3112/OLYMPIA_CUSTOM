@@ -41,19 +41,10 @@ public static class RoundRules
         VeDichStar Star,
         int BuzzWindowS,
         int PickCount,
-        Dictionary<int, int> SecondsByValue,
-        VeDichAssign Assign
+        Dictionary<int, int> SecondsByValue
     );
 
     public sealed record VeDichStar(double Correct, double Incorrect);
-
-    public sealed record VeDichAssign(
-        double BuzzerCorrect,
-        double BuzzerIncorrect,
-        double PartnerWhenBuzzerCorrect,
-        double PartnerWhenBuzzerIncorrect,
-        double NobodyBuzzed
-    );
 
     private static TurnConfig? TurnOf(RoundConfig? config, Flow flow)
         => config?.Turns.FirstOrDefault(t => t.Flow == flow);
@@ -137,8 +128,6 @@ public static class RoundRules
     public static VeDichRules ResolveVeDich(RoundConfig? config)
     {
         var seed = ReadBatch<VeDichRules>(config) ?? RuleBatches.VeDich;
-        if (seed.Assign is null)
-            seed = seed with { Assign = RuleBatches.VeDich.Assign };
         var chung = TurnOf(config, Flow.chung);
         var rieng = TurnOf(config, Flow.rieng);
         var resolved = seed;

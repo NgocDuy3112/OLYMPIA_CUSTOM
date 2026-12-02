@@ -3,7 +3,7 @@ import { ApiError } from "@shared/lib/api"
 /**
  * What the operator reads when the server refuses a console press, keyed by the engine's
  * error **code** — never by its message. Engine messages are English, and some carry
- * internals (a raw player uuid in `ALREADY_BUZZED`, a seat id in `INVALID_TARGET`) that do
+ * internals (a raw player uuid in `ALREADY_BUZZED`) that do
  * not belong on an operator screen.
  *
  * The gameplay deck already does this for its own presses (`apps/gameplay/src/lib/flash.ts`);
@@ -35,9 +35,8 @@ export const CONSOLE_REFUSAL_COPY: Record<string, string> = {
     CLOCK_STILL_RUNNING: "Đồng hồ câu chưa hết — chờ về 0",
     CLOCK_NOT_STARTED: "Chưa bấm Đếm giờ cho câu này",
 
-    // buzz window / duel
+    // buzz window
     ALREADY_BUZZED: "Đã có người bấm chuông",
-    RACE_IN_PROGRESS: "Cuộc đua ASSIGN chưa ngã ngũ — chờ hết đồng hồ câu",
     WINDOW_CLOSED: "Cửa sổ trả lời đã đóng",
     WINDOW_NOT_OPEN: "Chưa mở cửa sổ trả lời",
     WINDOW_OPEN: "Cửa sổ đang mở — đóng trước đã",
@@ -46,7 +45,6 @@ export const CONSOLE_REFUSAL_COPY: Record<string, string> = {
     // people / turns
     NOT_YOUR_TURN: "Không đúng người của lượt này",
     INVALID_ANSWERER: "Người trả lời không hợp lệ cho câu này",
-    INVALID_TARGET: "Người được chọn không hợp lệ",
     UNKNOWN_PLAYER: "Không tìm thấy thí sinh đó trên bàn",
     NO_ANSWER: "Chưa có câu trả lời nào để chấm",
 

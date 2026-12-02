@@ -64,7 +64,6 @@ public static class Sfx
                 return declare.PowerValue switch
                 {
                     PowerKind.STAR => "vd_ngoi_sao_hy_vong.mp3",
-                    PowerKind.ASSIGN => "vd_chi_dinh_doi_khang.mp3",
                     _ => null
                 };
             case LiveAction.VeDichJudge judgeAnswer:
@@ -115,7 +114,6 @@ public static class Sfx
         }
 
         // Revealing a question only shows it — the clock music belongs to the clock press.
-        // A duel's race is opened by "Đếm giờ" (§7.4), so nothing plays here.
         if (action is LiveAction.VeDichReveal) return null;
 
         return open.Window.OpenedAt is not null ? budget : null;

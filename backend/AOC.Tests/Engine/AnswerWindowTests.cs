@@ -119,24 +119,6 @@ public class AnswerWindowTests
     }
 
     [Fact]
-    public void PairKeepsTheRaceBetweenTheTwoSides()
-    {
-        var window = AnswerWindow.BuzzPair("a", "b", 20).Open(T0);
-
-        Assert.NotNull(window.AssertCanAnswer("a", At(1)));
-        Assert.NotNull(window.AssertCanAnswer("b", At(1)));
-        Assert.Equal("NOT_YOUR_TURN", CodeOf(() => window.AssertCanAnswer("c", At(1))));
-    }
-
-    [Fact]
-    public void APairWindowNeedsBothSides()
-    {
-        var window = AnswerWindow.BuzzPair("a", "b", 20) with { PairB = null };
-
-        Assert.Equal("INVALID_WINDOW", CodeOf(() => window.AssertValid()));
-    }
-
-    [Fact]
     public void BuzzRecordsTheFirstArrivalAndRefusesTheSecond()
     {
         var window = AnswerWindow.BuzzOthers(5, "a").Open(T0);

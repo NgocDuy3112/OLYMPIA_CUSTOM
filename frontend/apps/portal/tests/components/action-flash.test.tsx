@@ -48,7 +48,7 @@ describe("action flash — the stage says which action just landed", () => {
     it("plays one cue when a chain lands two actions at once", () => {
         const { rerender } = render(<Probe signals={[]} />)
         rerender(<Probe signals={[
-            { kind: "power-assign", key: "u1", detail: "An" },
+            { kind: "power-star", key: "u1", detail: "An" },
             { kind: "keyword-correct", key: "u2:CORRECT", detail: "Bình" },
         ]} />)
 
@@ -59,7 +59,7 @@ describe("action flash — the stage says which action just landed", () => {
 
     it("hands the stage back after the beat", () => {
         const { rerender } = render(<Probe signals={[]} />)
-        rerender(<Probe signals={[{ kind: "power-assign", key: "u1", detail: "An" }]} />)
+        rerender(<Probe signals={[{ kind: "power-star", key: "u1", detail: "An" }]} />)
         expect(screen.getByRole("status")).toBeTruthy()
 
         act(() => {
@@ -135,11 +135,10 @@ function veDichConsole(over: Record<string, unknown>) {
             buzzerId: null,
             buzzerMs: null,
             power: null,
-            assignedToId: null,
             pendingQuestionId: null,
             stagedPower: null,
             turnPowerUsed: false,
-            powersLeft: ["STAR", "ASSIGN"],
+            powersLeft: ["STAR"],
             ...over,
         },
     } as unknown as LiveResponse["console"]
@@ -152,22 +151,16 @@ describe("action signals — read off the view, never off a timer", () => {
         const before = actionSignalsOf(view({ console: veDichConsole({}) }))
         expect(kinds(before)).not.toContain("power-star")
 
-        const after = actionSignalsOf(view({ console: veDichConsole({ powersLeft: ["ASSIGN"] }) }))
+        const after = actionSignalsOf(view({ console: veDichConsole({ powersLeft: [] }) }))
         const star = after.filter((s) => s.kind === "power-star")
         expect(star).toHaveLength(1)
         expect(star[0].key).toBe("u1")
         expect(star[0].detail).toBe("An")
     })
 
-    it("names the assign power when it is declared", () => {
-        const signals = actionSignalsOf(view({ console: veDichConsole({ powersLeft: ["STAR"] }) }))
-        expect(signals.filter((s) => s.kind === "power-assign")).toHaveLength(1)
-    })
-
     it("says nothing about powers in phase 1", () => {
         const signals = actionSignalsOf(view({ console: veDichConsole({ phase: 1, powersLeft: [] }) }))
         expect(kinds(signals)).not.toContain("power-star")
-        expect(kinds(signals)).not.toContain("power-assign")
     })
 
     it("keys each keyword verdict to its seat and its reading", () => {
@@ -268,7 +261,7 @@ describe("action flash — on the real round screen", () => {
         const after = facts(
             { baseCards: cards },
             open,
-            veDichMc({ phase: 2, revealed: true, powersLeft: ["ASSIGN"] }),
+            veDichMc({ phase: 2, revealed: true, powersLeft: [] }),
             [],
             "ve-dich",
         )
@@ -287,7 +280,7 @@ describe("action flash — on the real round screen", () => {
     })
 
     it("puts the cue on the named seat's card only", () => {
-        const flash = { kind: "power-assign" as const, detail: "Bình", seatId: "u2", seq: 1 }
+        const flash = { kind: "power-star" as const, detail: "Bình", seatId: "u2", seq: 1 }
         render(
             <ActionFlashContext.Provider value={flash}>
                 <PlayerCard card={railCard({ id: "u1", name: "An" })} />
@@ -298,7 +291,7 @@ describe("action flash — on the real round screen", () => {
         // One card wears the cue; the other stays bare.
         expect(screen.getAllByRole("status")).toHaveLength(1)
         const cue = screen.getByRole("status")
-        expect(cue.getAttribute("aria-label")).toBe("Chỉ định đối kháng — Bình")
+        expect(cue.getAttribute("aria-label")).toBe("Ngôi sao hy vọng — Bình")
         const binh = screen.getByText("Bình").closest("div")!.parentElement!.parentElement!
         expect(binh.contains(cue)).toBe(true)
     })

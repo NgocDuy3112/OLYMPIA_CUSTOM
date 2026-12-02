@@ -8,21 +8,10 @@ import type { PlayerView } from "./types"
 function turnIconFor(view: PlayerView, id: string): TurnIconKind | undefined {
     const staged = view.stagedPower
     if (staged) {
-        if (staged.power === "STAR") {
-            if (view.turnPlayerId === id) return "star"
-        }
-        if (staged.power === "ASSIGN") {
-            if (view.turnPlayerId === id) return "swords"
-        }
+        if (staged.power === "STAR" && view.turnPlayerId === id) return "star"
         return undefined
     }
-    if (view.me.power === "STAR") {
-        if (view.answererId === id) return "star"
-    }
-    if (view.me.power === "ASSIGN") {
-        if (view.answererId === id) return "swords"
-        if (view.assignedToId === id) return "swords"
-    }
+    if (view.me.power === "STAR" && view.answererId === id) return "star"
     return undefined
 }
 

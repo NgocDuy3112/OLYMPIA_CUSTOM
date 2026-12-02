@@ -44,8 +44,6 @@ interface JudgingScopeInput {
 export const NO_SEAT_REFUSAL = "Chọn thí sinh trước khi chấm"
 /** A seat is picked, but this turn scores other seats — never this one. */
 const NO_SEAT_NOT_IN_TURN = "Thí sinh này không được chấm ở lượt này"
-/** A seat is picked on a turn that scores nobody yet: an unbuzzed duel. */
-const NO_SEAT_NONE_GRADEABLE = "Lượt này chưa có ai để chấm"
 
 /** The questions the server holds a verdict for: the resolve of each one landed. */
 function resolvedQuestionsOf(answerRows: QuestionAnswerRow[]): ReadonlySet<string> {
@@ -129,12 +127,10 @@ export function useConsoleJudging(input: JudgingScopeInput): ConsoleJudging {
     /**
      * Why a press named no seat — and it has to be the true one. With a card
      * already ticked, "choose a contestant" is a lie the operator cannot act on:
-     * three cases, three sentences — a turn that scores nobody yet (an unbuzzed
-     * duel), nobody picked at all, or a picked seat this turn does not score.
+     * two cases, two sentences — nobody picked at all, or a picked seat this
+     * turn does not score.
      */
     const refusalOf = (): string => {
-        const seats = input.verdictSeats
-        if (seats !== undefined && seats.length === 0) return NO_SEAT_NONE_GRADEABLE
         if (selectedIds.size === 0 && target === null) return NO_SEAT_REFUSAL
         return NO_SEAT_NOT_IN_TURN
     }

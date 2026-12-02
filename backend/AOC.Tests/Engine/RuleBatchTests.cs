@@ -112,53 +112,5 @@ public class RuleBatchTests
         Assert.Equal(RuleBatches.VeDich.PickCount, back.PickCount);
         Assert.Equal(4, back.SecondsByValue.Count);
         Assert.Equal(45, back.SecondsByValue[50]);
-        Assert.Equal(1, back.Assign.BuzzerCorrect);
-        Assert.Equal(-0.5, back.Assign.NobodyBuzzed);
-    }
-
-    [Fact]
-    public void AssignPayouts_ComeFromTheBatchJson()
-    {
-        var batch = RuleBatches.VeDich with
-        {
-            Assign = new RoundRules.VeDichAssign(2, -1, -1, 0, -1)
-        };
-        var config = new RoundConfig
-        {
-            AllowedKinds = [QuestionKind.TEXT],
-            Scoring = new ScoringRule.OutcomeMultipliers(
-                1, -0.5, new OutcomePowers(new OutcomeStar(1.5, -1))),
-            Turns = [],
-            Rules = JsonSerializer.SerializeToElement(batch, RuleBatches.Json)
-        };
-
-        var resolved = RoundRules.ResolveVeDich(config);
-
-        Assert.Equal(2, resolved.Assign.BuzzerCorrect);
-        var payout = VeDichScoring.Assign(30, true, resolved.Assign);
-        Assert.Equal(60, payout.Buzzer);
-        Assert.Equal(-30, payout.Partner);
-    }
-
-    [Fact]
-    public void BatchJsonFromBeforeAssignExisted_FallsBackToTheSeed()
-    {
-        using var doc = JsonDocument.Parse(
-            "{\"version\":\"v1\",\"correctPct\":1,\"incorrectPct\":-0.5," +
-            "\"star\":{\"correct\":1.5,\"incorrect\":-1},\"buzzWindowS\":5,\"pickCount\":3," +
-            "\"secondsByValue\":{\"20\":15,\"30\":20,\"40\":30,\"50\":45}}");
-        var config = new RoundConfig
-        {
-            AllowedKinds = [QuestionKind.TEXT],
-            Scoring = new ScoringRule.OutcomeMultipliers(
-                1, -0.5, new OutcomePowers(new OutcomeStar(1.5, -1))),
-            Turns = [],
-            Rules = doc.RootElement.Clone()
-        };
-
-        var resolved = RoundRules.ResolveVeDich(config);
-
-        Assert.Equal(-0.5, resolved.Assign.NobodyBuzzed);
-        Assert.Equal(5, resolved.BuzzWindowS);
     }
 }

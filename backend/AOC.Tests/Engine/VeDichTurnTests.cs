@@ -50,17 +50,11 @@ public partial class VeDichTurnTests
     }
 
     private static VeDichState StageOpen(VeDichState picked, string playerId, PowerKind power,
-        string? targetId = null, string questionId = "40-1")
+        string questionId = "40-1")
         => VeDichTurn.RevealQuestion(
             VeDichTurn.OpenPhase2Question(
-                VeDichTurn.DeclarePower(picked, playerId, power, targetId), questionId, Now),
+                VeDichTurn.DeclarePower(picked, playerId, power), questionId),
             Now);
-
-    /// <summary>The console's whole duel opening: pick, reveal, then start the clock — the
-    /// clock is what opens the bell, and only then may the two duelists buzz (§7.4).</summary>
-    private static VeDichState StageRacing(VeDichState picked, string playerId, string targetId,
-        string questionId = "40-1", string now = Now)
-        => VeDichTurn.StartClock(StageOpen(picked, playerId, PowerKind.ASSIGN, targetId, questionId), now);
 
     /// <summary>The console designates the turn by clicking a player card.</summary>
     private static VeDichState Designate(VeDichState state, string playerId)
@@ -318,8 +312,7 @@ public partial class VeDichTurnTests
     private static VeDichState Press(VeDichState state, string seat, bool correct)
         => VeDichTurn.Judge(state, seat, correct, state.Rules);
 
-    /// <summary>Grades every seat the open question scores, then closes it — a question
-    /// nobody answered as a duel is settled by the clock instead, never by a verdict.</summary>
+    /// <summary>Grades every seat the open question scores, then closes it.</summary>
     private static VeDichState Resolve(
         VeDichState state, bool answererCorrect, bool? buzzerCorrect, string? now = null)
     {
@@ -329,15 +322,7 @@ public partial class VeDichTurnTests
         // window to be over — closing far in the future is the operator waiting it out.
         if (state.Phase == 1) return PlayAndClose(state, now ?? At(600));
         var closeAt = At(600);
-        var next = state;
-        if (open.Window.Eligibility == AnswerEligibility.Pair)
-        {
-            if (open.Window.Buzzer is not { } duelBuzzer)
-                return VeDichTurn.SettleExpiredDuel(next, closeAt, out _);
-            next = Press(next, duelBuzzer, buzzerCorrect ?? false);
-            return VeDichTurn.CloseQuestion(next, closeAt);
-        }
-        next = Press(next, open.Answerer, answererCorrect);
+        var next = Press(state, open.Answerer, answererCorrect);
         if (open.Window.Buzzer is { } buzzer && buzzer != open.Answerer)
             next = Press(next, buzzer, buzzerCorrect ?? false);
         return VeDichTurn.CloseQuestion(next, closeAt);

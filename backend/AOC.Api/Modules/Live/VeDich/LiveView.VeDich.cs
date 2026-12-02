@@ -16,19 +16,13 @@ public static partial class LiveView
         return "current";
     }
 
-    internal static string? AssignedToId(OpenQuestion? open)
-        => open is null || open.Window.Eligibility != AnswerEligibility.Pair
-            ? null
-            : open.Window.PairB;
-
     internal static Dictionary<string, object?>? StagedPowerOf(VeDichPlayerState? player)
     {
         var staged = player?.Powers.Staged;
         if (staged is null) return null;
         return new Dictionary<string, object?>
         {
-            ["power"] = staged.Power,
-            ["targetId"] = staged.TargetId
+            ["power"] = staged.Power
         };
     }
 
@@ -50,7 +44,7 @@ public static partial class LiveView
 
     internal sealed record MediaPolicy(
         string Mode, string? TurnPlayerId, string? AnswererId,
-        string? AssignedToId, string? BuzzerId, List<string> Allowed);
+        string? BuzzerId, List<string> Allowed);
 
     private static string? SelectedPlayerOf(VeDichState state, OpenQuestion? open)
     {
@@ -58,12 +52,7 @@ public static partial class LiveView
 
         if (state.Phase == 1) return null;
 
-        if (open is not null)
-        {
-            var assigned = AssignedToId(open);
-            if (assigned is not null) return assigned;
-            return open.Answerer;
-        }
+        if (open is not null) return open.Answerer;
 
         return state.SelectedPlayerId;
     }
@@ -140,7 +129,7 @@ public static partial class LiveView
         {
             allowedIds = new[]
             {
-                open.Answerer, open.Window.PairA, open.Window.PairB, open.Window.Buzzer
+                open.Answerer, open.Window.Buzzer
             }
                 .OfType<string>()
                 .Where(id => id.Length > 0)
@@ -155,10 +144,9 @@ public static partial class LiveView
         {
             string mode = "countdown";
             if (open is null) mode = "all";
-            else if (open.Window.Eligibility == AnswerEligibility.Pair) mode = "assign";
 
             mediaPolicy = new MediaPolicy(mode, turnPlayerId, open?.Answerer,
-                AssignedToId(open), open?.Window.Buzzer, allowedIds);
+                open?.Window.Buzzer, allowedIds);
         }
 
         // The turn belongs to whoever the console designated — not to a seat in the
@@ -192,7 +180,6 @@ public static partial class LiveView
         view["selectedPlayerId"] = selectedPlayerId;
         view["turnPlayerId"] = turnPlayerId;
         view["answererId"] = state.Open?.Answerer;
-        view["assignedToId"] = AssignedToId(state.Open);
         view["capabilities"] = VeDichTurn.Capabilities(state, input.Now);
         view["stagedPower"] = StagedPowerOf(turnPlayer);
         view["console"] = new Dictionary<string, object?>

@@ -74,15 +74,7 @@ public class VeDichViewTests
         }
         var open = state.Open!;
         var closeAt = CloseAfterTheBuzzWindow;
-        var next = state;
-        if (open.Window.Eligibility == AnswerEligibility.Pair)
-        {
-            if (open.Window.Buzzer is not { } duelBuzzer)
-                return VeDichTurn.SettleExpiredDuel(next, now, out _);
-            next = VeDichTurn.Judge(next, duelBuzzer, buzzerCorrect ?? false, next.Rules);
-            return VeDichTurn.CloseQuestion(next, closeAt);
-        }
-        next = VeDichTurn.Judge(next, open.Answerer, answererCorrect, next.Rules);
+        var next = VeDichTurn.Judge(state, open.Answerer, answererCorrect, state.Rules);
         if (open.Window.Buzzer is { } buzzer && buzzer != open.Answerer)
             next = VeDichTurn.Judge(next, buzzer, buzzerCorrect ?? false, next.Rules);
         return VeDichTurn.CloseQuestion(next, closeAt);
@@ -182,7 +174,7 @@ public class VeDichViewTests
         var opened = VeDichTurn.OpenPhase2Question(
             VeDichTurn.PickPhase2(VeDichTurn.SetTurn(
                 VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")])),
-                "u1"), "u1", ["40-1"]), "40-1", Now);
+                "u1"), "u1", ["40-1"]), "40-1");
         var clocked = VeDichTurn.StartClock(VeDichTurn.RevealQuestion(opened, Now), Now);
         var buzzAt = "2026-01-01T12:00:31.000Z";
         var racing = VeDichTurn.CloseCurrentAnswer(clocked, buzzAt);
@@ -211,7 +203,7 @@ public class VeDichViewTests
                 VeDichTurn.PickPhase2(VeDichTurn.SetTurn(
                     VeDichTurn.BeginPhase2(
                         VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")])),
-                    "u1"), "u1", ["40-1"]), "40-1", Now), Now);
+                    "u1"), "u1", ["40-1"]), "40-1"), Now);
 
         var question = ShippedQuestion(ViewOf(state, "u2", Now, ChoiceQuestions("40-1")));
 

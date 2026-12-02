@@ -8,14 +8,6 @@ public sealed record AnswerWindow
     [JsonPropertyName("mode")] public AnswerMode Mode { get; init; }
     [JsonPropertyName("eligibility")] public AnswerEligibility Eligibility { get; init; }
 
-    [JsonPropertyName("pairA")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? PairA { get; init; }
-
-    [JsonPropertyName("pairB")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? PairB { get; init; }
-
     [JsonPropertyName("openedAt")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? OpenedAt { get; init; }
@@ -72,15 +64,6 @@ public sealed record AnswerWindow
         TurnPlayerId = turnPlayerId
     };
 
-    public static AnswerWindow BuzzPair(string pairA, string pairB, int seconds) => new()
-    {
-        Mode = AnswerMode.Buzz,
-        Eligibility = AnswerEligibility.Pair,
-        PairA = pairA,
-        PairB = pairB,
-        Seconds = seconds
-    };
-
     public static AnswerWindow KeywordWindow(string nowIso, int seconds)
     {
         AnswerWindow keyword = new()
@@ -117,8 +100,6 @@ public sealed record AnswerWindow
     {
         if (OpenedAt is not null && ClosesAt is not null)
             throw Fail.At("INVALID_WINDOW", "a window either opens now or closes later — not both");
-        if (Eligibility == AnswerEligibility.Pair && (PairA is null || PairB is null))
-            throw Fail.At("INVALID_WINDOW", "a pair window needs both sides");
     }
 
     public bool IsOpen(string nowIso)
@@ -191,8 +172,6 @@ public sealed record AnswerWindow
             Mode = AnswerMode.Buzz,
             Eligibility = AnswerEligibility.Others,
             TurnPlayerId = turnPlayerId,
-            PairA = null,
-            PairB = null,
             OpenedAt = nowIso,
             Seconds = seconds,
             ClosesAt = null,
@@ -223,8 +202,6 @@ public sealed record AnswerWindow
             throw Fail.At("NOT_YOUR_TURN", "this question is not yours");
         if (Eligibility == AnswerEligibility.Others && playerId == TurnPlayerId)
             throw Fail.At("NOT_YOUR_TURN", "you are answering this question, not buzzing it");
-        if (Eligibility == AnswerEligibility.Pair && playerId != PairA && playerId != PairB)
-            throw Fail.At("NOT_YOUR_TURN", "this contest is between the two assigned players");
 
         return this;
     }

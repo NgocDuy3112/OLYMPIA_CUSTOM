@@ -321,47 +321,6 @@ public class DiscordVoiceTests : IDisposable
         Assert.Empty(calls);
     }
 
-    /// <summary>
-    /// The reveal that opens an ASSIGN duel: `BuzzPair`, the race starts now and runs for the
-    /// question's clock. No `startClock` follows — this reveal IS the start.
-    /// </summary>
-    private static JsonElement RevealedDuel(Guid pairA, Guid pairB, DateTime? closesAt = null,
-        int? seconds = 30)
-    {
-        var now = DateTime.UtcNow;
-        var question = new VeDichQuestion { Id = Guid.NewGuid().ToString(), Value = 30 };
-        var state = new VeDichState
-        {
-            Phase = 2,
-            Players =
-            [
-                new VeDichPlayerState { Id = pairA.ToString(), Powers = PowerSet.Fresh() },
-                new VeDichPlayerState { Id = pairB.ToString(), Powers = PowerSet.Fresh() }
-            ],
-            SelectedPlayerId = pairA.ToString(),
-            PendingPicks = [question],
-            Open = new OpenQuestion
-            {
-                Question = question,
-                Answerer = pairA.ToString(),
-                Revealed = true,
-                Window = new AnswerWindow
-                {
-                    Mode = AnswerMode.Buzz,
-                    Eligibility = AnswerEligibility.Pair,
-                    PairA = pairA.ToString(),
-                    PairB = pairB.ToString(),
-                    OpenedAt = now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
-                    // The state validator requires `seconds` on every Buzz window; a deadline is
-                    // the derived field and only appears once the clock has actually opened.
-                    Seconds = seconds,
-                    ClosesAt = closesAt?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
-                }
-            }
-        };
-        return JsonSerializer.SerializeToElement(state, JsonApi.Options);
-    }
-
     /// <summary>The same reveal, but a normal oral question: `startClock` mutes, not the reveal.</summary>
     private static JsonElement RevealedOral(Guid answerer)
     {
@@ -383,38 +342,6 @@ public class DiscordVoiceTests : IDisposable
             }
         };
         return JsonSerializer.SerializeToElement(state, JsonApi.Options);
-    }
-
-    [DbFact]
-    public async Task Starting_a_duel_clock_mutes_nobody()
-    {
-        var seeded = await SeedAsync();
-        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId, seconds: 30)),
-            new LiveAction.VeDichStartClock());
-
-        // The owner's rule for an ASSIGN duel: the two duelists talk while they race, so
-        // nothing is muted — the press only makes sure nobody is left muted from before.
-        await WaitForAsync(() => calls.Count >= 2);
-        Assert.DoesNotContain(calls, IsMute);
-        Assert.DoesNotContain(calls, IsDeaf);
-    }
-
-    [DbFact]
-    public async Task A_duel_press_leaves_no_timer_behind()
-    {
-        var seeded = await SeedAsync();
-        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-            Record(seeded.MatchId, RevealedDuel(seeded.AnswererId, seeded.UnlinkedId,
-                closesAt: DateTime.UtcNow.AddMilliseconds(150))),
-            new LiveAction.VeDichStartClock());
-
-        await WaitForAsync(() => calls.Count >= 2);
-        var afterPress = calls.Count;
-
-        // Nothing is scheduled, so the race clock cannot unmute (or mute) anything later.
-        await Task.Delay(400);
-        Assert.Equal(afterPress, calls.Count);
     }
 
     [DbFact]

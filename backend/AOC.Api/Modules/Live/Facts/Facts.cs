@@ -32,19 +32,10 @@ public static class Facts
         return new EventFact(questionId, userId, roundId, MatchEventKind.BUZZ, payload);
     }
 
-    public static EventFact Power(string questionId, string userId, string roundId, PowerKind power, string? targetId)
+    public static EventFact Power(string questionId, string userId, string roundId, PowerKind power)
     {
-        JsonElement payload;
-        if (targetId is null)
-        {
-            payload = JsonSerializer.SerializeToElement(
-                new { kind = "POWER", power }, JsonApiOptions.Options);
-        }
-        else
-        {
-            payload = JsonSerializer.SerializeToElement(
-                new { kind = "POWER", power, targetId }, JsonApiOptions.Options);
-        }
+        var payload = JsonSerializer.SerializeToElement(
+            new { kind = "POWER", power }, JsonApiOptions.Options);
         return new EventFact(questionId, userId, roundId, MatchEventKind.POWER, payload);
     }
 }
