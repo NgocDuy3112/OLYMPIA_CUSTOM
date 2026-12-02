@@ -38,8 +38,7 @@ services:
 
   backend:
     container_name: aoc-backend
-    # The edge proxy reaches this one by name on the shared network; podman only
-    # registers aliases on a container's FIRST network, hence the order + priority.
+
     networks:
       edge:
         aliases: [aoc-backend]
@@ -74,8 +73,7 @@ services:
 
   livekit:
     container_name: aoc-livekit
-    # The edge proxy reaches this one by name on the shared network; podman only
-    # registers aliases on a container's FIRST network, hence the order + priority.
+
     networks:
       edge:
         aliases: [aoc-livekit]
@@ -122,8 +120,7 @@ services:
 
   portal:
     container_name: aoc-portal
-    # The edge proxy reaches this one by name on the shared network; podman only
-    # registers aliases on a container's FIRST network, hence the order + priority.
+
     networks:
       edge:
         aliases: [aoc-portal]
@@ -166,8 +163,6 @@ services:
 
   results:
     container_name: aoc-results
-    # The edge proxy reaches this one by name on the shared network; podman only
-    # registers aliases on a container's FIRST network, hence the order + priority.
     networks:
       edge:
         aliases: [aoc-results]
@@ -189,8 +184,6 @@ services:
 
   audience:
     container_name: aoc-audience
-    # The edge proxy reaches this one by name on the shared network; podman only
-    # registers aliases on a container's FIRST network, hence the order + priority.
     networks:
       edge:
         aliases: [aoc-audience]

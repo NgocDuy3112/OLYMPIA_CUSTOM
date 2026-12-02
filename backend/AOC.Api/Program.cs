@@ -166,7 +166,7 @@ var defaultAllowedOrigins = new[]
 {
     "http://localhost:5173",
     "http://localhost:5175",
-    "https://aoc.olympia-custom.io.vn",
+    "https://results.aoc.olympia-custom.io.vn",
     "https://portal.aoc.olympia-custom.io.vn",
     "https://gameplay.aoc.olympia-custom.io.vn",
     "https://olympia-custom.io.vn",
