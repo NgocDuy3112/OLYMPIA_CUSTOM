@@ -53,24 +53,4 @@ public static class VeDichScoring
             : (correct ? scoring.CorrectPct : scoring.IncorrectPct);
         return JsMath.Round(faceValue * pct);
     }
-
-    public sealed record AssignPayout(int Buzzer, int Partner);
-
-    public static AssignPayout Assign(
-        int faceValue, bool? buzzerCorrect, RoundRules.VeDichAssign assign)
-    {
-        if (buzzerCorrect is null)
-        {
-            var both = JsMath.Round(faceValue * assign.NobodyBuzzed);
-            return new AssignPayout(both, both);
-        }
-        var buzzer = buzzerCorrect.Value ? assign.BuzzerCorrect : assign.BuzzerIncorrect;
-        var partner = buzzerCorrect.Value
-            ? assign.PartnerWhenBuzzerCorrect
-            : assign.PartnerWhenBuzzerIncorrect;
-        return new AssignPayout(
-            JsMath.Round(faceValue * buzzer),
-            JsMath.Round(faceValue * partner)
-        );
-    }
 }

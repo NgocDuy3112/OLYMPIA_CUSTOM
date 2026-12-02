@@ -88,54 +88,6 @@ public class VeDichApplierTests
     }
 
     [Fact]
-    public void CloseRefusesWhileAnAssignRaceIsStillRunning()
-    {
-        var state = DuelRacing();
-
-        var error = Assert.Throws<VeDichRuleError>(() =>
-            VeDichApplier.Apply(state, new LiveAction.VeDichCloseQuestion(), Ctx([])));
-        Assert.Equal("BUZZ_WINDOW_OPEN", error.Code);
-    }
-
-    [Fact]
-    public void AnExpiredDuelSettlesItselfOnTheNextAction()
-    {
-        // rules §7.4: the clock running out is the whole settlement — pay −50/−50 and
-        // take the question off the board, right before whatever was pressed.
-        var state = DuelRacing();
-        var late = DateTimeOffset.Parse(Now).AddMinutes(10).UtcDateTime
-            .ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
-        var ctx = Ctx([]) with { Now = late };
-
-        var (next, facts) = VeDichApplier.Apply(
-            state, new LiveAction.VeDichAdvanceTurn(), ctx);
-
-        Assert.Null(next.Open);
-        Assert.Single(next.Played);
-        Assert.Equal(-20, next.Players.First(p => p.Id == "a").Score);
-        Assert.Equal(-20, next.Players.First(p => p.Id == "b").Score);
-        Assert.Equal(2, facts.OfType<AnswerFact>().Count());
-    }
-
-    private static VeDichState DuelRacing()
-    {
-        var state = VeDichTurn.CreateVeDich(
-            Board(),
-            [
-                new VeDichPlayerState { Id = "a", Score = 0, Powers = PowerSet.Fresh() },
-                new VeDichPlayerState { Id = "b", Score = 0, Powers = PowerSet.Fresh() }
-            ]);
-        state = VeDichTurn.BeginPhase2(state);
-        var a = state.Players[0].Id;
-        var b = state.Players[1].Id;
-        state = VeDichTurn.PickPhase2(VeDichTurn.SetTurn(state, a), a, ["40-1"]);
-        // The console's full opening: assign, open, reveal, then start the clock — the
-        // clock is what opens the duel's bell.
-        return VeDichTurn.StartClock(VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(state, a, PowerKind.ASSIGN, b), "40-1", Now), Now), Now);
-    }
-
-    [Fact]
     public void StartPhase2_KeepsAPlayedPhase1QuestionOffTheBoard()
     {
         var state = VeDichTurn.CreateVeDich(

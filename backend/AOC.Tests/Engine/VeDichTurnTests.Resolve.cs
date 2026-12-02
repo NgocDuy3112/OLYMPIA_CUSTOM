@@ -118,25 +118,22 @@ public partial class VeDichTurnTests
     {
         var s = TwoUp();
         var a = s.Players[0].Id;
-        var b = s.Players[1].Id;
-        var opened = VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(s, a, PowerKind.ASSIGN, b), "40-1", Now);
+        var opened = VeDichTurn.OpenPhase2Question(s, "40-1");
 
         Assert.False(opened.Open!.Revealed);
         Assert.Null(opened.Open!.Window.OpenedAt);
 
-        // §7.4: revealing only shows the question. The bell opens on "Đếm giờ".
+        // §7.4: revealing only shows the question. The clock opens on "Đếm giờ",
+        // and the buzz window only exists once the console opens it.
         var revealed = VeDichTurn.RevealQuestion(opened, Now);
         Assert.True(revealed.Open!.Revealed);
         Assert.Null(revealed.Open!.Window.OpenedAt);
         Assert.False(VeDichTurn.CanBuzz(revealed, a, Now));
-        Assert.False(VeDichTurn.CanBuzz(revealed, b, Now));
         Assert.True(VeDichTurn.Capabilities(revealed, Now).CanStartClock);
 
-        var racing = VeDichTurn.StartClock(revealed, Now);
-        Assert.Equal(Now, racing.Open!.Window.OpenedAt);
-        Assert.True(VeDichTurn.CanBuzz(racing, a, Now));
-        Assert.True(VeDichTurn.CanBuzz(racing, b, Now));
+        var clocked = VeDichTurn.StartClock(revealed, Now);
+        Assert.Equal(Now, clocked.Open!.Window.OpenedAt);
+        Assert.False(VeDichTurn.CanBuzz(clocked, a, Now));
     }
 
     [Fact]
@@ -300,40 +297,6 @@ public partial class VeDichTurnTests
         state = VeDichTurn.Buzz(state, "a", Now);
         Assert.Equal("ALREADY_OPEN", CodeOf(() => VeDichTurn.DeclarePower(state, "a", PowerKind.STAR)));
         Assert.Equal("ALREADY_OPEN", CodeOf(() => VeDichTurn.DeclarePower(state, "c", PowerKind.STAR)));
-    }
-
-    [Fact]
-    public void Phase2_SwitchingTheDuelQuestionRereadsItsBucketClock()
-    {
-        var s = TwoUp();
-        var a = s.Players[0].Id;
-        var b = s.Players[1].Id;
-
-        var racing = VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(s, a, PowerKind.ASSIGN, b), "50-1", Now);
-        Assert.Equal(45, VeDichTurn.BuzzWindowSeconds(racing));
-
-        var swapped = VeDichTurn.SwitchPhase2Question(racing, "30-1");
-
-        // §7.4: the race runs on the clock of the question on stage — 30 points is 20 s,
-        // not the 45 s the question that just left would have raced for.
-        Assert.Equal(20, VeDichTurn.BuzzWindowSeconds(swapped));
-        Assert.Equal(AnswerMode.Buzz, swapped.Open!.Window.Mode);
-        Assert.Equal(AnswerEligibility.Pair, swapped.Open!.Window.Eligibility);
-        Assert.Equal(a, swapped.Open!.Window.PairA);
-        Assert.Equal(b, swapped.Open!.Window.PairB);
-        Assert.Null(swapped.Open!.Window.OpenedAt);
-        Assert.Null(swapped.Open!.Window.Buzzer);
-        Assert.Equal(PowerKind.ASSIGN, swapped.Open!.Power);
-
-        // The swapped race still has to be clocked in: the bell opens on "Đếm giờ".
-        var revealed = VeDichTurn.RevealQuestion(swapped, At(0));
-        Assert.False(VeDichTurn.IsBuzzOpen(revealed, At(1)));
-
-        var running = VeDichTurn.StartClock(revealed, At(0));
-        Assert.True(VeDichTurn.IsBuzzOpen(running, At(19)));
-        Assert.False(VeDichTurn.IsBuzzOpen(running, At(21)));
-        Assert.Equal("WINDOW_CLOSED", CodeOf(() => VeDichTurn.Buzz(running, b, At(21))));
     }
 
     [Fact]
@@ -603,24 +566,6 @@ public partial class VeDichTurnTests
     }
 
     [Fact]
-    public void Phase2_ADuelIsGradedOnItsBuzzerAndPaysBothSeats()
-    {
-        var s = TwoUp();
-        var a = s.Players[0].Id;
-        var b = s.Players[1].Id;
-        var racing = VeDichTurn.Buzz(StageRacing(s, a, b), b, At(2));
-
-        var payout = AOC.Domain.Gameplay.Scoring.VeDichScoring.Assign(40, true, racing.Rules.Assign);
-
-        var judged = VeDichTurn.Judge(racing, b, true, racing.Rules);
-
-        // The buzzer answers right: it earns the buzzer payout, its partner the
-        // partner row — one verdict, two seats.
-        Assert.Equal(payout.Buzzer, judged.Players.First(p => p.Id == b).Score);
-        Assert.Equal(payout.Partner, judged.Players.First(p => p.Id == a).Score);
-    }
-
-    [Fact]
     public void CanEndTurn_WaitsForTheTurnToBePlayedOut()
     {
         var s = Picked3();
@@ -634,20 +579,5 @@ public partial class VeDichTurnTests
         var played = Resolve(ClockRanOut(opened), true, null);
         var done = VeDichTurn.AdvanceTurn(played);
         Assert.True(VeDichTurn.Capabilities(done, Now).CanEndTurn);
-    }
-
-    [Fact]
-    public void CanEndTurn_LetsAnExpiredDuelEndTheTurn()
-    {
-        // A one-question turn, so nothing but the open duel stands between the turn
-        // and its end.
-        var s = VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(
-            Pool, [Player("a", 0), Player("b", 0)]));
-        s = VeDichTurn.PickPhase2(Designate(s, "a"), "a", ["40-1"]);
-        var racing = StageRacing(s, "a", "b");
-
-        Assert.False(VeDichTurn.Capabilities(racing, At(1)).CanEndTurn);
-        // The clock running out settles the duel on the next action, so the turn may end.
-        Assert.True(VeDichTurn.Capabilities(racing, At(600)).CanEndTurn);
     }
 }

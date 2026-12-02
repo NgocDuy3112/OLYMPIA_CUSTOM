@@ -99,8 +99,7 @@ public abstract record LiveAction
         {
             roundId,
             playerId = use.PlayerId,
-            power = use.PowerValue,
-            targetId = use.TargetId
+            power = use.PowerValue
         }),
         VeDichBuzz buzz => ("buzz", new { roundId, playerId = buzz.PlayerId }),
 
@@ -363,7 +362,7 @@ public abstract record LiveAction
         public override string Kind => "ve-dich.judgeAll";
     }
 
-    public sealed record VeDichDeclarePower(string PlayerId, PowerKind? PowerValue, string? TargetId) : LiveAction
+    public sealed record VeDichDeclarePower(string PlayerId, PowerKind? PowerValue) : LiveAction
     {
         public override string Kind => "ve-dich.declarePower";
     }

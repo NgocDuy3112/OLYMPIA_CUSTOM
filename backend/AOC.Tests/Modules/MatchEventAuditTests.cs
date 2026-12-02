@@ -14,9 +14,9 @@ public class MatchEventAuditTests
     private static readonly Guid QuestionB = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     private static (Guid QuestionId, System.Text.Json.JsonElement Payload) Logged(
-        Guid questionId, PowerKind power, string? targetId = null)
+        Guid questionId, PowerKind power)
     {
-        var fact = Facts.Power(questionId.ToString(), "u1", "ve-dich", power, targetId);
+        var fact = Facts.Power(questionId.ToString(), "u1", "ve-dich", power);
         return (questionId, fact.Payload);
     }
 
@@ -36,14 +36,6 @@ public class MatchEventAuditTests
         var logged = new[] { Logged(QuestionA, PowerKind.STAR) };
 
         Assert.True(MatchEventAudit.PowerLogged(logged, QuestionA, "STAR"));
-    }
-
-    [Fact]
-    public void Different_power_on_the_same_question_is_not_a_duplicate()
-    {
-        var logged = new[] { Logged(QuestionA, PowerKind.STAR) };
-
-        Assert.False(MatchEventAudit.PowerLogged(logged, QuestionA, "ASSIGN"));
     }
 
     [DbFact]
@@ -70,7 +62,7 @@ public class MatchEventAuditTests
                 RoundId = "ve-dich",
                 Kind = MatchEventKind.POWER,
                 Payload = Facts.Power(questionId.ToString(), playerId.ToString(), "ve-dich",
-                    PowerKind.ASSIGN, null).Payload,
+                    PowerKind.STAR).Payload,
                 At = DateTime.UtcNow
             });
         }

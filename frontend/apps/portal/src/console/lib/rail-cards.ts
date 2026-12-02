@@ -113,21 +113,10 @@ function applyTurnIcon(card: CardData, input: RailCardsInput): void {
     if (!veDich) return
     const staged = veDich.stagedPower
     if (staged) {
-        if (staged.power === "STAR") {
-            if (veDich.turnPlayerId === card.id) card.icon = "star"
-        }
-        if (staged.power === "ASSIGN") {
-            if (veDich.turnPlayerId === card.id) card.icon = "swords"
-        }
+        if (staged.power === "STAR" && veDich.turnPlayerId === card.id) card.icon = "star"
         return
     }
-    if (veDich.power === "STAR") {
-        if (veDich.answererId === card.id) card.icon = "star"
-    }
-    if (veDich.power === "ASSIGN") {
-        if (veDich.answererId === card.id) card.icon = "swords"
-        if (veDich.assignedToId === card.id) card.icon = "swords"
-    }
+    if (veDich.power === "STAR" && veDich.answererId === card.id) card.icon = "star"
 }
 
 function applyKeyword(card: CardData, row: QuestionAnswerRow | undefined): void {

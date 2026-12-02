@@ -24,10 +24,7 @@ public sealed class MatchEventPayloadConverter : JsonConverter<MatchEventPayload
                 "POWER",
                 root.TryGetProperty("power", out var power)
                     ? JsonSerializer.Deserialize<PowerKind>(power.GetRawText(), options)
-                    : PowerKind.STAR,
-                root.TryGetProperty("targetId", out var targetId) && targetId.ValueKind == JsonValueKind.String
-                    ? targetId.GetString()
-                    : null),
+                    : PowerKind.STAR),
             _ => throw new JsonException($"unknown match event kind \"{kind}\"")
         };
     }
@@ -51,7 +48,6 @@ public sealed class MatchEventPayloadConverter : JsonConverter<MatchEventPayload
                 writer.WriteString("kind", "POWER");
                 writer.WritePropertyName("power");
                 JsonSerializer.Serialize(writer, power.PowerValue, options);
-                if (power.TargetId is not null) writer.WriteString("targetId", power.TargetId);
                 break;
         }
         writer.WriteEndObject();

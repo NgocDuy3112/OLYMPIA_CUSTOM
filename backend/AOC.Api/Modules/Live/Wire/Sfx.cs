@@ -64,7 +64,6 @@ public static class Sfx
                 return declare.PowerValue switch
                 {
                     PowerKind.STAR => "vd_ngoi_sao_hy_vong.mp3",
-                    PowerKind.ASSIGN => "vd_chi_dinh_doi_khang.mp3",
                     _ => null
                 };
             case LiveAction.VeDichJudge judgeAnswer:
@@ -115,7 +114,6 @@ public static class Sfx
         }
 
         // Revealing a question only shows it — the clock music belongs to the clock press.
-        // A duel's race is opened by "Đếm giờ" (§7.4), so nothing plays here.
         if (action is LiveAction.VeDichReveal) return null;
 
         return open.Window.OpenedAt is not null ? budget : null;
@@ -127,16 +125,18 @@ public static class Sfx
         return RoundRules.VeDichClockSeconds(state.Rules, open.Question.Value);
     }
 
+    /// <summary>One cue, every screen of the match: the console, the LED/audience and
+    /// every contestant's tablet hear the same sound.</summary>
     public static async Task BroadcastAsync(MatchHubRegistry hub, string matchId, string? file)
     {
         if (file is null) return;
         var url = UrlFor(file);
         if (url is null) return;
-        await hub.BroadcastAsync(matchId, Protocol.Sfx(file, url), "console", "spectate");
+        await hub.BroadcastAsync(matchId, Protocol.Sfx(file, url), "console", "spectate", "player");
     }
 
     public static async Task BroadcastStopAsync(MatchHubRegistry hub, string matchId)
     {
-        await hub.BroadcastAsync(matchId, Protocol.SfxStop(), "console", "spectate");
+        await hub.BroadcastAsync(matchId, Protocol.SfxStop(), "console", "spectate", "player");
     }
 }

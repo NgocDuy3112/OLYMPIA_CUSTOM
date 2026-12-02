@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AOC.Api.Modules.Live;
+using AOC.Api.Realtime;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
 using AOC.Domain.Gameplay.Turns;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace AOC.Tests.Modules;
@@ -32,12 +34,8 @@ public class SfxTests
                 : oral.OpenFor(openedAt, RoundRules.VeDichClockSeconds(RuleBatches.VeDich, value)!.Value);
         }
 
-        var seconds = power == PowerKind.ASSIGN
-            ? RoundRules.VeDichClockSeconds(RuleBatches.VeDich, value)!.Value
-            : RuleBatches.VeDich.BuzzWindowS;
-        var buzz = power == PowerKind.ASSIGN
-            ? AnswerWindow.BuzzPair("a", "b", seconds)
-            : AnswerWindow.BuzzOthers(seconds, "a");
+        var seconds = RuleBatches.VeDich.BuzzWindowS;
+        var buzz = AnswerWindow.BuzzOthers(seconds, "a");
         return openedAt is null ? buzz : buzz.OpenFor(openedAt, seconds);
     }
 
@@ -106,11 +104,9 @@ public class SfxTests
     public void VeDich_Powers_AreTheirOwnFanfares()
     {
         Assert.Equal("vd_ngoi_sao_hy_vong.mp3", Sfx.FileFor(
-            new LiveAction.VeDichDeclarePower("u1", PowerKind.STAR, null), Empty, "ve-dich"));
-        Assert.Equal("vd_chi_dinh_doi_khang.mp3", Sfx.FileFor(
-            new LiveAction.VeDichDeclarePower("u1", PowerKind.ASSIGN, "u2"), Empty, "ve-dich"));
+            new LiveAction.VeDichDeclarePower("u1", PowerKind.STAR), Empty, "ve-dich"));
         Assert.Null(Sfx.FileFor(
-            new LiveAction.VeDichDeclarePower("u1", null, null), Empty, "ve-dich"));
+            new LiveAction.VeDichDeclarePower("u1", null), Empty, "ve-dich"));
     }
 
     [Fact]
@@ -158,23 +154,15 @@ public class SfxTests
     }
 
     [Fact]
-    public void VeDich_AnAssignedRaceRunsOnTheQuestionClock()
+    public void VeDich_RevealingAQuestionIsSilent_TheClockPressPlaysTheMusic()
     {
-        Assert.Equal("vd_30s.mp3", Sfx.FileFor(
-            new LiveAction.VeDichStartClock(),
-            StateFor(Open(40, AnswerMode.Buzz, PowerKind.ASSIGN)), "ve-dich"));
-    }
-
-    [Fact]
-    public void VeDich_RevealingADuelIsSilent_TheClockPressPlaysTheMusic()
-    {
-        // §7.4: revealing shows the question; the race — and its music — start on "Đếm giờ".
+        // §7.4: revealing shows the question; the music starts on "Đếm giờ".
         Assert.Null(Sfx.FileFor(
             new LiveAction.VeDichReveal(),
-            StateFor(Open(40, AnswerMode.Buzz, PowerKind.ASSIGN, openedAt: null)), "ve-dich"));
+            StateFor(Open(40, AnswerMode.Buzz, openedAt: null)), "ve-dich"));
         Assert.Null(Sfx.FileFor(
             new LiveAction.VeDichOpenQuestion("q1"),
-            StateFor(Open(40, AnswerMode.Buzz, PowerKind.ASSIGN, openedAt: null)), "ve-dich"));
+            StateFor(Open(40, AnswerMode.Buzz, openedAt: null)), "ve-dich"));
     }
 
     [Fact]
@@ -210,5 +198,67 @@ public class SfxTests
         Assert.Null(Sfx.FileFor(new LiveAction.RoundGoTo("giai-ma"), Empty, "giai-ma"));
         Assert.Null(Sfx.FileFor(new LiveAction.ScoreAdjust("u1", 10, "bonus"), Empty, "giai-ma"));
         Assert.Null(Sfx.FileFor(new LiveAction.GiaiMaCloseHintWindow(), Empty, "giai-ma"));
+    }
+
+    /// <summary>One cue, every screen: the buzz a contestant presses rings on the
+    /// console, the LED and every contestant tablet of the match.</summary>
+    [Fact]
+    public async Task EveryScreenOfTheMatchHearsTheSameCue()
+    {
+        var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
+        var console = Capture(hub, "console");
+        var spectate = Capture(hub, "spectate");
+        var player = Capture(hub, "player");
+
+        await Sfx.BroadcastAsync(hub, "m1", "vd_buzz.mp3");
+
+        foreach (var inbox in new[] { console, spectate, player })
+        {
+            var frame = Assert.Single(inbox);
+            Assert.Equal("sfx", frame["type"]);
+            var data = Assert.IsType<Dictionary<string, object?>>(frame["data"]);
+            Assert.Equal("vd_buzz.mp3", data["name"]);
+            Assert.NotNull(data["url"]);
+        }
+    }
+
+    [Fact]
+    public async Task AStopFrameReachesEveryScreenToo()
+    {
+        var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
+        var console = Capture(hub, "console");
+        var player = Capture(hub, "player");
+
+        await Sfx.BroadcastStopAsync(hub, "m1");
+
+        foreach (var inbox in new[] { console, player })
+        {
+            var frame = Assert.Single(inbox);
+            var data = Assert.IsType<Dictionary<string, object?>>(frame["data"]);
+            Assert.Equal(true, data["stop"]);
+        }
+    }
+
+    [Fact]
+    public async Task NoCueIsNoFrame()
+    {
+        var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
+        var player = Capture(hub, "player");
+
+        await Sfx.BroadcastAsync(hub, "m1", null);
+
+        Assert.Empty(player);
+    }
+
+    private static List<Dictionary<string, object?>> Capture(MatchHubRegistry hub, string kind)
+    {
+        var inbox = new List<Dictionary<string, object?>>();
+        hub.Subscribe("m1", new HubSubscriber("u1", (_, _) => Task.CompletedTask,
+            envelope =>
+            {
+                inbox.Add(envelope);
+                return Task.CompletedTask;
+            }, kind));
+        return inbox;
     }
 }

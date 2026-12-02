@@ -1,20 +1,16 @@
-import { StrictMode } from "react"
 import { expect, it, describe, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import type { VeDichConsole } from "@/lib/live"
-import { roundModuleOf } from "@/rounds"
 import {
     TWO_PLAYERS,
     expectButtonsInOrder,
-    facts,
     openQ,
     renderRound,
     veDichMc,
 } from "../../helpers/stage-facts"
 
-describe("VeDichRieng — the powers and the duel", () => {
+describe("VeDichRieng — the powers", () => {
     const BUTTON = { selector: "button" } as const
     const opened = { open: [openQ] }
 
@@ -41,51 +37,6 @@ describe("VeDichRieng — the powers and the duel", () => {
         })
     })
 
-    it("Chỉ định đối kháng arms first — nothing is sent until a card is picked", async () => {
-        const user = userEvent.setup()
-        const f = renderRound(
-            "ve-dich", {}, pickBoard,
-            veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true }),
-            [stagedQuestion],
-        )
-        await user.click(screen.getByRole("button", { name: "Chỉ định đối kháng" }))
-        expect(f.send).not.toHaveBeenCalled()
-        // The screen no longer prints a "pick a card" hint: arming is visible on
-        // the rail itself, where the turn player's card leaves.
-        expect(screen.queryByText("chọn thẻ để chỉ định")).toBeNull()
-    })
-
-    it("the second click on a card names the player the question is handed to", async () => {
-        const user = userEvent.setup()
-        const f = renderRound(
-            "ve-dich",
-            { baseCards: [{ id: "u1", name: "An", points: 10 }, { id: "u2", name: "Bình", points: 5 }] },
-            pickBoard,
-            veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true }),
-            [stagedQuestion],
-        )
-        await user.click(screen.getByRole("button", { name: "Chỉ định đối kháng" }))
-        await user.click(screen.getByText("Bình"))
-        expect(f.send).toHaveBeenCalledWith({
-            kind: "ve-dich.declarePower", playerId: "u1", power: "ASSIGN", targetId: "u2",
-        })
-    })
-
-    it("an armed ASSIGN leaves the turn player off the rail — they cannot be the target", async () => {
-        const user = userEvent.setup()
-        renderRound(
-            "ve-dich",
-            { baseCards: [{ id: "u1", name: "An", points: 10 }, { id: "u2", name: "Bình", points: 5 }] },
-            pickBoard,
-            veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true }),
-            [stagedQuestion],
-        )
-        expect(screen.getByText("An")).toBeInTheDocument()
-        await user.click(screen.getByRole("button", { name: "Chỉ định đối kháng" }))
-        expect(screen.queryByText("An")).toBeNull()
-        expect(screen.getByText("Bình")).toBeInTheDocument()
-    })
-
     it("one power per turn: the buttons go inert once the turn's only power was spent", () => {
         renderRound(
             "ve-dich", {}, opened,
@@ -93,18 +44,16 @@ describe("VeDichRieng — the powers and the duel", () => {
             [stagedQuestion],
         )
         expect(screen.queryByRole("button", { name: "Ngôi sao hy vọng" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Chỉ định đối kháng" })).toBeNull()
         expect(screen.getByText("đã chốt")).toBeInTheDocument()
     })
 
-    it("…but a new turn re-arms both powers — locked only when the set is empty", () => {
+    it("…but a new turn re-arms the power — locked only when the set is empty", () => {
         renderRound(
             "ve-dich", {}, pickBoard,
-            veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true, powersLeft: ["STAR", "ASSIGN"] }),
+            veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true, powersLeft: ["STAR"] }),
             [stagedQuestion],
         )
         expect(screen.getByRole("button", { name: "Ngôi sao hy vọng" })).toBeInTheDocument()
-        expect(screen.getByRole("button", { name: "Chỉ định đối kháng" })).toBeInTheDocument()
     })
 
     it("after staging a power the buttons are inert — the strip offers no cancel", () => {
@@ -112,13 +61,12 @@ describe("VeDichRieng — the powers and the duel", () => {
             "ve-dich", {}, pickBoard,
             veDichMc({
                 phase: 2, turnPlayerId: "u1", pendingQuestionId: "a", picksConfirmed: true,
-                powersLeft: ["STAR", "ASSIGN"], turnPowerUsed: true,
-                stagedPower: { power: "ASSIGN", targetId: "u2" },
+                powersLeft: ["STAR"], turnPowerUsed: true,
+                stagedPower: { power: "STAR" },
             }),
             [stagedQuestion],
         )
         expect(screen.queryByRole("button", { name: "Ngôi sao hy vọng" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Chỉ định đối kháng" })).toBeNull()
         expect(screen.queryByRole("button", { name: "Không dùng quyền năng" })).toBeNull()
     })
 
@@ -140,7 +88,6 @@ describe("VeDichRieng — the powers and the duel", () => {
             [stagedQuestion],
         )
         expect(screen.queryByRole("button", { name: "Ngôi sao hy vọng" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Chỉ định đối kháng" })).toBeNull()
     })
 
     it("a rail card picks who plays next", async () => {
@@ -173,23 +120,8 @@ describe("VeDichRieng — the powers and the duel", () => {
             [stagedQuestion],
         )
         expect(screen.queryByRole("button", { name: "Ngôi sao hy vọng" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Chỉ định đối kháng" })).toBeNull()
         expect(screen.queryByRole("button", { name: "Không dùng quyền năng" })).toBeNull()
         expect(screen.queryByText("đã chốt")).toBeNull()
-    })
-
-    it("during a duel the buzz slot is inert — an ASSIGN question has nothing to close", () => {
-        renderRound("ve-dich", {}, opened, veDichMc({ phase: 2, power: "ASSIGN", assignedToId: "u2" }))
-        expect(screen.queryByText("Mở chuông", BUTTON)).toBeNull()
-        expect(screen.getByText("Mở chuông")).toBeInTheDocument()
-    })
-
-    it("a live race has no lock button — the race is ended by its own verdict", () => {
-        renderRound("ve-dich", {}, opened, veDichMc({
-            phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: true,
-        }))
-        expect(screen.queryByText("Khoá chuông", BUTTON)).toBeNull()
-        expect(screen.queryByText("Khoá chuông")).toBeNull()
     })
 
     it("Mở chuông waits for the question's clock — a running countdown keeps it inert", () => {
@@ -223,14 +155,6 @@ describe("VeDichRieng — the powers and the duel", () => {
     // unstarted clock has nothing to close yet.
     describe("each inert Mở chuông names its own reason", () => {
         const titleOfBell = () => screen.getByText("Mở chuông").getAttribute("title")
-
-        it("a duel's bell opens on the Đếm giờ press, so the bell button stays inert", () => {
-            renderRound("ve-dich", {}, opened, veDichMc({
-                phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: true,
-            }))
-
-            expect(titleOfBell()).toBe("Câu đối kháng: chuông mở khi bấm Đếm giờ")
-        })
 
         it("the window is already open", () => {
             renderRound("ve-dich", {}, opened, veDichMc({
@@ -294,25 +218,6 @@ describe("VeDichRieng — S8, phase 2 question", () => {
         await user.click(screen.getByRole("button", { name: "Mở chuông" }))
         expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeCurrentAnswer" })
         expect(f.hetLuot).not.toHaveBeenCalled()
-    })
-
-    it("an ASSIGN question waits for Đếm giờ — that press is what opens the duel's bell", async () => {
-        const user = userEvent.setup()
-        const f = renderRound(
-            "ve-dich",
-            { send: vi.fn() },
-            { open: [openQ] },
-            veDichMc({
-                phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz",
-                clockStarted: false, revealed: true,
-            }),
-        )
-
-        const clock = screen.getByRole("button", { name: "Đếm giờ" })
-        expect(clock).toHaveAttribute("title", "Đồng hồ câu chạy và chuông mở cho hai người đối kháng")
-
-        await user.click(clock)
-        expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.startClock" })
     })
 
     it("once the buzzer window is up, Đóng câu owns the question and Hết lượt waits", async () => {
@@ -475,7 +380,6 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         )
 
         expect(screen.queryByRole("button", { name: "Ngôi sao hy vọng" })).toBeNull()
-        expect(screen.queryByRole("button", { name: "Chỉ định đối kháng" })).toBeNull()
     })
 
     it("Chọn lại is inert when the turn has nothing left to clear", async () => {
@@ -533,101 +437,5 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         expect(screen.getByRole("button", { name: "Sai" })).toBeInTheDocument()
     })
 
-    // An ASSIGN question is resolved once the race is settled — locking the buzz
-    // window, a recorded buzz with both verdicts, or the race clock running out.
-    // `open.power` stays "ASSIGN" for all of them, so it cannot gate the button.
-    describe("an ASSIGN question resolves once its race is settled", () => {
-        const duel = (over: Partial<VeDichConsole> = {}) => veDichMc({
-            phase: 2, openStage: "buzz", clockStarted: true,
-            power: "ASSIGN", assignedToId: "u2",
-            ...over,
-        })
-        const raced = { open: [{ questionId: "q1", deadlineAt: "2026-01-01T00:00:30.000Z", question: null }] }
-        const expired = { open: [{ questionId: "q1", deadlineAt: "2026-01-01T00:00:00.000Z", question: null }] }
-
-        it("nobody buzzed and the race clock ran out — the race is over", async () => {
-            const user = userEvent.setup()
-            const f = renderRound(
-                "ve-dich", { verdictOf: () => "CORRECT", hetLuot: vi.fn(), remaining: 0 },
-                { ...expired, capabilities: { canResolve: true } }, duel(),
-            )
-
-            await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-            expect(f.hetLuot).toHaveBeenCalledOnce()
-        })
-
-        it("after a buzz, the question still has to be closed before the turn ends", () => {
-            renderRound(
-                "ve-dich", { verdictOf: () => "CORRECT", hetLuot: vi.fn() }, raced,
-                duel({ buzzerId: "u2" }),
-            )
-
-            expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
-        })
-
-        it("after the race clock ran out", async () => {
-            const user = userEvent.setup()
-            const f = renderRound(
-                "ve-dich", { verdictOf: () => "CORRECT", hetLuot: vi.fn(), remaining: 0 }, expired, duel(),
-            )
-
-            await user.click(screen.getByRole("button", { name: "Hết lượt" }))
-            expect(f.hetLuot).toHaveBeenCalledOnce()
-        })
-
-        it("while the race is still live the engine withholds the resolve", () => {
-            renderRound(
-                "ve-dich", { verdictOf: () => "CORRECT" }, raced, duel(),
-            )
-
-            expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
-        })
-    })
-
-describe("VeDichRieng — a duel nobody answered settles itself at zero", () => {
-    const raced = { open: [{ ...openQ, deadlineAt: "2026-01-01T00:00:00.000Z" }] }
-    const duel = (over: Record<string, unknown> = {}) => veDichMc({
-        phase: 2, power: "ASSIGN", assignedToId: "u2", openStage: "buzz", clockStarted: true, ...over,
-    })
-
-    it("closes the question the moment the clock is spent, so the engine pays −50/−50", () => {
-        const f = renderRound("ve-dich", { remaining: 0 }, raced, duel())
-
-        expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeQuestion" })
-    })
-
-    it("leaves a duel that is still racing alone", () => {
-        const f = renderRound("ve-dich", { remaining: 12_000 }, raced, duel())
-
-        expect(f.send).not.toHaveBeenCalled()
-    })
-
-    it("leaves a buzzed duel alone — that one is graded, not settled", () => {
-        const f = renderRound(
-            "ve-dich", { remaining: 0 }, raced, duel({ buzzerId: "u2", buzzerMs: 900 }),
-        )
-
-        expect(f.send).not.toHaveBeenCalled()
-    })
-
-    it("waits for Đếm giờ: a question whose clock never started is not settled", () => {
-        const f = renderRound(
-            "ve-dich", { remaining: 0 }, { open: [openQ] }, duel({ clockStarted: false }),
-        )
-
-        expect(f.send).not.toHaveBeenCalled()
-    })
-
-    it("presses once, even under StrictMode's double mount", () => {
-        const mod = roundModuleOf("ve-dich")
-        if (!mod) throw new Error("no ve-dich module")
-        const f = facts({ remaining: 0 }, raced, duel(), [], "ve-dich")
-        render(<StrictMode>{mod.render(f)}</StrictMode>)
-
-        const closes = vi.mocked(f.send).mock.calls.filter(
-            ([action]) => (action as { kind: string }).kind === "ve-dich.closeQuestion",
-        )
-        expect(closes).toHaveLength(1)
-    })
 })
-})
+

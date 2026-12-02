@@ -24,6 +24,5 @@ public static class RuleBatches
 
     public static readonly RoundRules.VeDichRules VeDich = new(
         "v1", 1, -0.5, new RoundRules.VeDichStar(1.5, -1), 5, 3,
-        new Dictionary<int, int> { [20] = 15, [30] = 20, [40] = 30, [50] = 45 },
-        new RoundRules.VeDichAssign(1, -0.5, -0.5, 0, -0.5));
+        new Dictionary<int, int> { [20] = 15, [30] = 20, [40] = 30, [50] = 45 });
 }

@@ -196,8 +196,7 @@ public sealed class LiveActionConverter : JsonConverter<LiveAction>
             "ve-dich.judgeAll" => new LiveAction.VeDichJudgeAll(VerdictList("verdicts")),
             "ve-dich.declarePower" => new LiveAction.VeDichDeclarePower(
                 Str("playerId"),
-                OptEnumOf<PowerKind>("power"),
-                OptStr("targetId")),
+                OptEnumOf<PowerKind>("power")),
             "ve-dich.buzz" => new LiveAction.VeDichBuzz(Str("playerId")),
 
             "round.goTo" => new LiveAction.RoundGoTo(Str("roundId")),

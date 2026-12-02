@@ -5,6 +5,7 @@ import type { ServerClock } from "@shared/lib/clock"
 import type { LobbyData } from "@shared/deck/types"
 import { useHubInvoker, type HubInvoker, type StreamStatus } from "@shared/lib/ws"
 import { logError } from "@shared/lib/log"
+import { playSfx, stopSfx } from "@shared/lib/sfx"
 import { acceptNewerView, keepNewestRead } from "@shared/lib/view-version"
 import { LiveHubContext, type MatchStream } from "@/lib/live-hub-context"
 
@@ -37,9 +38,9 @@ export type {
 
 interface StreamFrame {
     v?: number
-    type?: "view" | "ack" | "error"
+    type?: "view" | "ack" | "error" | "sfx"
     at?: string
-    data?: { view?: LiveView }
+    data?: { view?: LiveView; url?: string; stop?: boolean }
 }
 
 
@@ -69,6 +70,15 @@ export function useLiveHub(
         () => (message: unknown) => {
             const frame = message as StreamFrame | null
             if (!frame || typeof frame !== "object") return
+
+            // The room's speaker: the server fans one cue out to every screen of the
+            // match, and this screen plays it — a cue carries no view, so it never
+            // touches the cache.
+            if (frame.type === "sfx") {
+                if (frame.data?.stop === true) stopSfx()
+                else if (frame.data?.url) playSfx(frame.data.url)
+                return
+            }
 
             if (frame.type === "view" && frame.data?.view) {
                 if (frame.at) onFrame?.(frame.at)

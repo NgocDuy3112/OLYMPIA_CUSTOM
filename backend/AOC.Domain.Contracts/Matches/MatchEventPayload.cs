@@ -19,7 +19,6 @@ public abstract record MatchEventPayload
 
     public sealed record PowerEvent(
         [property: JsonPropertyName("kind")] string Kind = "POWER",
-        [property: JsonPropertyName("power")] PowerKind PowerValue = PowerKind.STAR,
-        [property: JsonPropertyName("targetId")] string? TargetId = null
+        [property: JsonPropertyName("power")] PowerKind PowerValue = PowerKind.STAR
     ) : MatchEventPayload;
 }

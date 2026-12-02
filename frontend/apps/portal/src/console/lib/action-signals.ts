@@ -48,9 +48,6 @@ function veDichSignals(v: LiveResponse): ActionSignal[] {
         if (!mc.powersLeft.includes("STAR")) {
             signals.push({ kind: "power-star", key: turnPlayerId, detail, seatId: turnPlayerId })
         }
-        if (!mc.powersLeft.includes("ASSIGN")) {
-            signals.push({ kind: "power-assign", key: turnPlayerId, detail, seatId: turnPlayerId })
-        }
     }
     return signals
 }

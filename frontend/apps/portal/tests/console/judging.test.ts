@@ -99,10 +99,10 @@ describe("verdictSeatsOf — only ve-dich names the seats a press may grade", ()
     it("hands ve-dich its seats, empty when the console names none", () => {
         expect(verdictSeatsOf("ve-dich", null)).toEqual([])
         expect(verdictSeatsOf("ve-dich", {
-            answererId: "u1", buzzerId: null, assignedToId: null,
+            answererId: "u1", buzzerId: null,
         })).toEqual(["u1"])
         expect(verdictSeatsOf("ve-dich", {
-            answererId: "u1", buzzerId: "u2", assignedToId: null,
+            answererId: "u1", buzzerId: "u2",
         })).toEqual(["u1", "u2"])
     })
 })

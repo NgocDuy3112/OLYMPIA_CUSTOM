@@ -76,10 +76,6 @@ public static partial class LiveState
                     && buzzerMs.ValueKind != JsonValueKind.Null
                     && (buzzerMs.ValueKind != JsonValueKind.Number || !buzzerMs.TryGetInt32(out _)))
                     details.Add("open.buzzerMs: expected integer or null");
-                if (open.TryGetProperty("assignedTo", out var assignedTo)
-                    && assignedTo.ValueKind != JsonValueKind.Null
-                    && assignedTo.ValueKind != JsonValueKind.String)
-                    details.Add("open.assignedTo: expected string or null");
             }
         }
         else if (open.ValueKind != JsonValueKind.Null)
@@ -96,12 +92,8 @@ public static partial class LiveState
         {
             if (!staged.TryGetProperty("power", out var sp)
                 || sp.ValueKind != JsonValueKind.String
-                || !new[] { "STAR", "ASSIGN" }.Contains(sp.GetString() ?? ""))
-                details.Add("stagedPower.power: expected STAR or ASSIGN");
-            if (staged.TryGetProperty("targetId", out var targetId)
-                && targetId.ValueKind != JsonValueKind.Null
-                && targetId.ValueKind != JsonValueKind.String)
-                details.Add("stagedPower.targetId: expected string or null");
+                || sp.GetString() != "STAR")
+                details.Add("stagedPower.power: expected STAR");
         }
 
         StateGuard.RequireOptionalBoolean(obj, "turnPowerUsed", details);
@@ -123,7 +115,7 @@ public static partial class LiveState
         }
 
         StateGuard.RequireOneOf(window, "mode", ["Oral", "Buzz", "Typed"], details, path);
-        StateGuard.RequireOneOf(window, "eligibility", ["Everyone", "CurrentTurn", "Others", "Pair"], details, path);
+        StateGuard.RequireOneOf(window, "eligibility", ["Everyone", "CurrentTurn", "Others"], details, path);
         StateGuard.RequireOptionalString(window, "openedAt", details, path);
         StateGuard.RequireOptionalString(window, "closesAt", details, path);
 
@@ -133,14 +125,6 @@ public static partial class LiveState
         if (mode != "Buzz") return;
 
         StateGuard.RequireInteger(window, "seconds", details, path);
-        var eligibility = window.TryGetProperty("eligibility", out var e) && e.ValueKind == JsonValueKind.String
-            ? e.GetString()
-            : null;
-        if (eligibility == "Pair")
-        {
-            StateGuard.RequireString(window, "pairA", details, path);
-            StateGuard.RequireString(window, "pairB", details, path);
-        }
     }
 
     private static void ValidatePowerSet(JsonElement powers, List<string> details, string path)
@@ -160,11 +144,7 @@ public static partial class LiveState
             details.Add($"{path}.powers.staged: expected object or null");
             return;
         }
-        StateGuard.RequireOneOf(staged, "power", ["STAR", "ASSIGN"], details, $"{path}.powers.staged");
-        if (staged.TryGetProperty("targetId", out var targetId)
-            && targetId.ValueKind != JsonValueKind.Null
-            && targetId.ValueKind != JsonValueKind.String)
-            details.Add($"{path}.powers.staged.targetId: expected string or null");
+        StateGuard.RequireOneOf(staged, "power", ["STAR"], details, $"{path}.powers.staged");
     }
 
     private static VeDichState UpgradeVeDich(JsonElement raw, VeDichState state)
@@ -185,24 +165,12 @@ public static partial class LiveState
         var current = state.Open!;
         var answerer = open.GetProperty("answerer").GetString()!;
         var step = open.GetProperty("step").GetString()!;
-        var powerText = open.TryGetProperty("power", out var powerItem) && powerItem.ValueKind == JsonValueKind.String
-            ? powerItem.GetString()
-            : null;
-        var power = powerText is null ? (PowerKind?)null : Enum.Parse<PowerKind>(powerText);
 
         AnswerWindow window;
         if (step == "buzz")
         {
-            var seconds = power == PowerKind.ASSIGN
-                ? RoundRules.VeDichClockSeconds(state.Rules, current.Question.Value) ?? state.Rules.BuzzWindowS
-                : state.Rules.BuzzWindowS;
-            var partner = open.TryGetProperty("assignedTo", out var assignedTo)
-                && assignedTo.ValueKind == JsonValueKind.String
-                ? assignedTo.GetString()
-                : null;
-            window = partner is null
-                ? AnswerWindow.BuzzOthers(seconds, answerer)
-                : AnswerWindow.BuzzPair(answerer, partner, seconds);
+            var seconds = state.Rules.BuzzWindowS;
+            window = AnswerWindow.BuzzOthers(seconds, answerer);
 
             if (raw.TryGetProperty("buzzOpenedAt", out var opened)
                 && opened.ValueKind == JsonValueKind.String)
@@ -285,13 +253,9 @@ public static partial class LiveState
         StagedPower? staged = null;
         if (root.TryGetProperty("stagedPower", out var s) && s.ValueKind == JsonValueKind.Object)
         {
-            var target = s.TryGetProperty("targetId", out var t) && t.ValueKind == JsonValueKind.String
-                ? t.GetString()
-                : null;
             staged = new StagedPower
             {
-                Power = Enum.Parse<PowerKind>(s.GetProperty("power").GetString()!),
-                TargetId = target
+                Power = Enum.Parse<PowerKind>(s.GetProperty("power").GetString()!)
             };
         }
         return new PowerSet { Available = available, UsedThisTurn = used, Staged = staged };

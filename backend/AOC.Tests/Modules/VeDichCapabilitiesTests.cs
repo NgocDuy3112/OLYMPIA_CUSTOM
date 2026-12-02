@@ -37,7 +37,7 @@ public class VeDichCapabilitiesTests
         var state = Phase2(("a", 0), ("b", 0));
         state = VeDichTurn.SetTurn(state, turnPlayerId);
         state = VeDichTurn.PickPhase2(state, turnPlayerId, ["40-1"]);
-        return VeDichTurn.OpenPhase2Question(state, "40-1", Now);
+        return VeDichTurn.OpenPhase2Question(state, "40-1");
     }
     private static VeDichState Revealed()
         => VeDichTurn.RevealQuestion(Phase2Open(), Now);
@@ -68,15 +68,7 @@ public class VeDichCapabilitiesTests
         }
         var open = state.Open!;
         var closeAt = CloseAfterTheBuzzWindow;
-        var next = state;
-        if (open.Window.Eligibility == AnswerEligibility.Pair)
-        {
-            if (open.Window.Buzzer is not { } duelBuzzer)
-                return VeDichTurn.SettleExpiredDuel(next, now, out _);
-            next = VeDichTurn.Judge(next, duelBuzzer, buzzerCorrect ?? false, next.Rules);
-            return VeDichTurn.CloseQuestion(next, closeAt);
-        }
-        next = VeDichTurn.Judge(next, open.Answerer, answererCorrect, next.Rules);
+        var next = VeDichTurn.Judge(state, open.Answerer, answererCorrect, state.Rules);
         if (open.Window.Buzzer is { } buzzer && buzzer != open.Answerer)
             next = VeDichTurn.Judge(next, buzzer, buzzerCorrect ?? false, next.Rules);
         return VeDichTurn.CloseQuestion(next, closeAt);
@@ -208,7 +200,7 @@ public class VeDichCapabilitiesTests
         Assert.False(cancelled.CanUnstagePower);
 
         var spent = VeDichTurn.Capabilities(
-            VeDichTurn.OpenPhase2Question(staged, "40-1", Now), Now);
+            VeDichTurn.OpenPhase2Question(staged, "40-1"), Now);
         Assert.False(spent.CanStorePower);
         Assert.False(spent.CanUnstagePower);
     }
@@ -218,7 +210,7 @@ public class VeDichCapabilitiesTests
     {
         var state = Picked2();
         state = VeDichTurn.DeclarePower(state, "a", PowerKind.STAR);
-        state = VeDichTurn.OpenPhase2Question(state, "40-1", Now);
+        state = VeDichTurn.OpenPhase2Question(state, "40-1");
         state = VeDichTurn.RevealQuestion(state, Now);
         state = VeDichTurn.StartClock(state, Now);
         state = VeDichTurn.CloseCurrentAnswer(state, Later);
@@ -228,19 +220,6 @@ public class VeDichCapabilitiesTests
         var caps = VeDichTurn.Capabilities(state, Now);
 
         Assert.False(caps.CanStorePower);
-    }
-
-    [Fact]
-    public void An_assigned_race_must_settle_before_the_turn_can_be_resolved()
-    {
-        var state = Picked2();
-        var duel = VeDichTurn.StartClock(VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(state, "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now), Now);
-
-        Assert.False(VeDichTurn.Capabilities(duel, Now).CanResolve);
-
-        // The duel runs on the question's clock (40 → 30 s) and settles when it ends.
-        Assert.True(VeDichTurn.Capabilities(duel, Later).CanResolve);
     }
 
     [Fact]
@@ -277,21 +256,13 @@ public class VeDichCapabilitiesTests
     [Fact]
     public void EveryOtherPlayerMayBuzzOnceTheAnswerClockRunsOut()
     {
-        // §7.4 the two ways in: the 5 s window after the turn player's answer clock
-        // (everyone else), and the assigned duel. Both must hand the players a buzz.
+        // §7.4: the 5 s window after the turn player's answer clock opens to
+        // everyone but the answerer.
         var reopened = BuzzWindow();
 
         Assert.Equal(AnswerEligibility.Others, reopened.Open!.Window.Eligibility);
         Assert.Equal("a", reopened.Open!.Window.TurnPlayerId);
         Assert.True(VeDichTurn.CanBuzz(reopened, "b", Later));
         Assert.False(VeDichTurn.CanBuzz(reopened, "a", Later));
-
-        var revealedDuel = VeDichTurn.RevealQuestion(VeDichTurn.OpenPhase2Question(
-            VeDichTurn.DeclarePower(Picked2(), "a", PowerKind.ASSIGN, "b"), "40-1", Now), Now);
-        Assert.False(VeDichTurn.CanBuzz(revealedDuel, "a", Now));
-
-        var duel = VeDichTurn.StartClock(revealedDuel, Now);
-        Assert.True(VeDichTurn.CanBuzz(duel, "a", Now));
-        Assert.True(VeDichTurn.CanBuzz(duel, "b", Now));
     }
 }

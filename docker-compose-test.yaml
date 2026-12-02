@@ -14,8 +14,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-    # No host port: only the compose network talks to Postgres (`podman exec` reaches it
-    # from the box). Publishing 5432 is how a stack dies on "address already in use".
+
     volumes:
       - aoc-postgresql:/var/lib/postgresql
     healthcheck:
@@ -39,6 +38,14 @@ services:
 
   backend:
     container_name: aoc-backend
+    # The edge proxy reaches this one by name on the shared network; podman only
+    # registers aliases on a container's FIRST network, hence the order + priority.
+    networks:
+      edge:
+        aliases: [aoc-backend]
+        priority: 100
+      default:
+        priority: 10
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -57,9 +64,6 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      # No curl in the image (installing it needed a Debian mirror over port 80), so the
-      # probe speaks HTTP over bash's /dev/tcp. It is one CMD-SHELL string on purpose:
-      # podman-compose 1.0.6 flattens a list test into a broken command line.
       test:
         - CMD-SHELL
         - >-
@@ -70,6 +74,14 @@ services:
 
   livekit:
     container_name: aoc-livekit
+    # The edge proxy reaches this one by name on the shared network; podman only
+    # registers aliases on a container's FIRST network, hence the order + priority.
+    networks:
+      edge:
+        aliases: [aoc-livekit]
+        priority: 100
+      default:
+        priority: 10
     image: docker.io/livekit/livekit-server:v1.13.11
     restart: unless-stopped
     logging: *logging
@@ -108,12 +120,16 @@ services:
     volumes:
       - aoc-backup-pgdata:/var/lib/postgresql
 
-  # ---- the four static apps -------------------------------------------------------
-  # Behind the edge proxy, so nothing is published here: the proxy talks to these names
-  # on the compose network. On a dev box the Vite servers on the host are still the thing
-  # you look at; these images exist so one `up -d` brings the whole show up on a server.
   portal:
     container_name: aoc-portal
+    # The edge proxy reaches this one by name on the shared network; podman only
+    # registers aliases on a container's FIRST network, hence the order + priority.
+    networks:
+      edge:
+        aliases: [aoc-portal]
+        priority: 100
+      default:
+        priority: 10
     build:
       context: ./frontend
       dockerfile: deploy/portal.Dockerfile
@@ -127,6 +143,14 @@ services:
 
   gameplay:
     container_name: aoc-gameplay
+    # The edge proxy reaches this one by name on the shared network; podman only
+    # registers aliases on a container's FIRST network, hence the order + priority.
+    networks:
+      edge:
+        aliases: [aoc-gameplay]
+        priority: 100
+      default:
+        priority: 10
     build:
       context: ./frontend
       dockerfile: deploy/gameplay.Dockerfile
@@ -142,6 +166,14 @@ services:
 
   results:
     container_name: aoc-results
+    # The edge proxy reaches this one by name on the shared network; podman only
+    # registers aliases on a container's FIRST network, hence the order + priority.
+    networks:
+      edge:
+        aliases: [aoc-results]
+        priority: 100
+      default:
+        priority: 10
     build:
       context: ./frontend
       dockerfile: deploy/results.Dockerfile
@@ -157,6 +189,14 @@ services:
 
   audience:
     container_name: aoc-audience
+    # The edge proxy reaches this one by name on the shared network; podman only
+    # registers aliases on a container's FIRST network, hence the order + priority.
+    networks:
+      edge:
+        aliases: [aoc-audience]
+        priority: 100
+      default:
+        priority: 10
     build:
       context: ./frontend
       dockerfile: deploy/audience.Dockerfile
@@ -167,6 +207,12 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+networks:
+  default: {}
+  edge:
+    external: true
+    name: edge-network
 
 volumes:
   aoc-backup-pgdata:

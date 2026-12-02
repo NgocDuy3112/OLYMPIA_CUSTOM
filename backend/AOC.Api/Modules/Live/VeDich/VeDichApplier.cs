@@ -14,20 +14,8 @@ public static class VeDichApplier
     public static (VeDichState State, List<LiveFact> Facts) Apply(
         VeDichState state, LiveAction action, VeDichContext ctx)
     {
-        // An assigned duel ends by itself when nobody answers (§7.4): the clock pays the
-        // nobody-buzzed row and the question leaves the board, right before whatever the
-        // console pressed next. Nothing else has to be pushed for it to happen.
-        var facts = new List<LiveFact>();
-        var settled = VeDichTurn.SettleExpiredDuel(state, ctx.Now, out var didSettle);
-        if (didSettle)
-        {
-            var duel = state.Open!;
-            facts.AddRange(SeatFacts(duel, VeDichTurn.NobodyBuzzed(duel, ctx.Rules)));
-        }
-
-        var (next, actionFacts) = ApplyAction(settled, action, ctx);
-        facts.AddRange(actionFacts);
-        return (next, facts);
+        var (next, actionFacts) = ApplyAction(state, action, ctx);
+        return (next, actionFacts);
     }
 
     private static List<LiveFact> SeatFacts(
@@ -83,18 +71,18 @@ public static class VeDichApplier
                 return (VeDichTurn.ConfirmPicks(state), []);
 
             case LiveAction.VeDichDeclarePower declare:
-                return (VeDichTurn.DeclarePower(state, declare.PlayerId, declare.PowerValue, declare.TargetId), []);
+                return (VeDichTurn.DeclarePower(state, declare.PlayerId, declare.PowerValue), []);
 
             case LiveAction.VeDichOpenQuestion openQuestion:
             {
                 var answerer = VeDichTurn.CurrentPlayer(state).Id;
                 var staged = state.Players.First(p => p.Id == answerer).Powers.Staged;
-                var next = VeDichTurn.OpenPhase2Question(state, openQuestion.QuestionId, ctx.Now);
+                var next = VeDichTurn.OpenPhase2Question(state, openQuestion.QuestionId);
                 if (staged is null) return (next, []);
                 var facts = new List<LiveFact>
                 {
                     Facts.Power(openQuestion.QuestionId, next.Open!.Answerer, ctx.RoundId,
-                        staged.Power, staged.TargetId)
+                        staged.Power)
                 };
                 return (next, facts);
             }

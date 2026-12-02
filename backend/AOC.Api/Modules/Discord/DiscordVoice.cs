@@ -35,11 +35,9 @@ public interface IDiscordVoice
 /// <summary>
 /// Voice state for Về Đích Riêng (phase 2), per the owner's rule:
 ///
-/// * "Đếm giờ" (<c>ve-dich.startClock</c>) on a **normal** question → server-mute + deafen
+/// * "Đếm giờ" (<c>ve-dich.startClock</c>) → server-mute + deafen
 ///   every seated contestant except the current player (the one answering out loud, who is
 ///   made audible explicitly so a stale mute can never silence the speaker);
-/// * "Đếm giờ" on an **ASSIGN duel** → nothing is muted: the two duelists talk to each other
-///   while they race, and anyone a previous question muted is made audible again;
 /// * "Mở chuông" (<c>ve-dich.closeCurrentAnswer</c>) → the 5 s buzz window, then everyone
 ///   mic- and deafen-audible again on a timer;
 /// * a buzz (<c>ve-dich.buzz</c>) → everyone audible again;
@@ -84,17 +82,7 @@ public sealed class DiscordVoice(
         switch (action)
         {
             case LiveAction.VeDichStartClock:
-                // An ASSIGN duel is not silenced at all: the two duelists talk to each other
-                // while they race, so the room stays audible. Anyone a previous question muted
-                // is made audible again here, so a duel can never inherit a stale mute.
-                if (IsDuel(record))
-                {
-                    CancelTimer(matchId);
-                    Dispatch($"unmute all of {matchId} for a duel", token =>
-                        UnmuteAllAsync(matchId, token));
-                    break;
-                }
-                // A normal question: only the player answering out loud stays audible.
+                // Only the player answering out loud stays audible.
                 if (AnswererOf(record) is { } answerer)
                     Dispatch($"mute others of {matchId}", token =>
                         MuteOthersAsync(matchId, answerer, token));
@@ -213,8 +201,8 @@ public sealed class DiscordVoice(
             cancellationToken);
 
     /// <summary>
-    /// Mute + deafen everyone seated except <paramref name="keepAudible"/> — one player on a
-    /// normal question (<c>startClock</c>), two on an ASSIGN duel (<c>reveal</c>).
+    /// Mute + deafen everyone seated except <paramref name="keepAudible"/> — the player on
+    /// a normal question (<c>startClock</c>).
     /// </summary>
     public async Task MuteAllButAsync(Guid matchId, IReadOnlySet<string> keepAudible,
         CancellationToken cancellationToken)
@@ -281,24 +269,6 @@ public sealed class DiscordVoice(
             // keep going. Mute state is best effort, never a game dependency.
             logger.LogWarning(error,
                 "discord voice call failed for match {MatchId} member {DiscordId}", matchId, discordId);
-        }
-    }
-
-    /// <summary>True when the open question is an ASSIGN duel (<c>BuzzPair</c>): those are
-    /// never muted, so this is the one thing the clock press needs to know.</summary>
-    private static bool IsDuel(LiveRecord<JsonElement> record)
-    {
-        try
-        {
-            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState state) return false;
-            var window = state.Open?.Window;
-            return window is not null
-                && window.Mode == AnswerMode.Buzz
-                && window.Eligibility == AnswerEligibility.Pair;
-        }
-        catch
-        {
-            return false;
         }
     }
 

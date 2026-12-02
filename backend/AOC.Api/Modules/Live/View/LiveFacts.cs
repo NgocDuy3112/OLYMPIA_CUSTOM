@@ -69,7 +69,6 @@ public static class LiveFacts
                     ["buzzerId"] = open?.Window.Buzzer,
                     ["buzzerMs"] = open?.Window.BuzzerMs,
                     ["power"] = open?.Power,
-                    ["assignedToId"] = LiveView.AssignedToId(open),
                     ["pendingQuestionId"] = state.PendingPicks.Count > 0 ? state.PendingPicks[0].Id : null,
                     ["pendingValues"] = state.PendingPicks.Select(q => q.Value).ToList(),
                     ["turnQuestions"] = (state.TurnQuestions ?? []).Select(q => q.Id).ToList(),

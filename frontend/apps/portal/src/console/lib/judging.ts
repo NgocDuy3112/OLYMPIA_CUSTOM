@@ -54,20 +54,15 @@ export function judgingIdsOf(input: JudgingInput): JudgingIds {    const keyword
  * them, because a press with nothing ticked grades the first seat still owed a
  * verdict: marking the answerer right has to be reachable without first ticking
  * the answerer's card.
- *
- * A duel (`ASSIGN`) scores the buzzer alone: the engine pays the partner by rule,
- * never by a verdict on the answerer, so asking the console for one would gate the
- * resolve on a press nothing reads. Before anyone buzzes, a duel therefore has
- * no gradeable seat at all.
  */
 export function veDichVerdictSeatsOf(
-    veDich: { answererId: string | null; buzzerId: string | null; assignedToId: string | null } | null
+    veDich: { answererId: string | null; buzzerId: string | null } | null
 ): string[] {
     if (veDich === null) return []
-    const { answererId, buzzerId, assignedToId } = veDich
+    const { answererId, buzzerId } = veDich
     // Phase 1 leaves the answerer blank on the wire: a blank id is no seat at all.
     const seats: string[] = []
-    if (assignedToId === null && answererId !== null && answererId !== "") seats.push(answererId)
+    if (answererId !== null && answererId !== "") seats.push(answererId)
     if (buzzerId !== null && buzzerId !== "" && !seats.includes(buzzerId)) seats.push(buzzerId)
     return seats
 }
@@ -80,7 +75,7 @@ export function veDichVerdictSeatsOf(
  */
 export function verdictSeatsOf(
     roundId: string,
-    veDich: { answererId: string | null; buzzerId: string | null; assignedToId: string | null } | null
+    veDich: { answererId: string | null; buzzerId: string | null } | null
 ): readonly string[] | undefined {
     if (roundId !== "ve-dich") return undefined
     return veDichVerdictSeatsOf(veDich)

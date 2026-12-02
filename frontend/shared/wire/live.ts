@@ -5,7 +5,7 @@ export type { SanitizedQuestion as PlayerQuestion } from "./questions"
 
 export type Verdict = "CORRECT" | "INCORRECT"
 
-export type PowerKind = "STAR" | "ASSIGN"
+export type PowerKind = "STAR"
 
 export type AnswerValue = { picked?: string[]; text?: string }
 
@@ -42,14 +42,12 @@ export interface BoardCell {
 
 export interface StagedPower {
     power: PowerKind
-    targetId?: string
 }
 
 export interface MediaPolicy {
-    mode: "all" | "countdown" | "assign"
+    mode: "all" | "countdown"
     turnPlayerId: string | null
     answererId: string | null
-    assignedToId: string | null
     buzzerId: string | null
     allowed: string[]
 }
@@ -132,7 +130,6 @@ export interface PlayerView {
     selectedPlayerId?: string | null
     turnPlayerId?: string | null
     answererId?: string | null
-    assignedToId?: string | null
     stagedPower?: StagedPower | null
     console?: PlayerConsole | null
     keyword?: { questionId: string; question: SanitizedQuestion | null } | null
@@ -197,7 +194,6 @@ export interface VeDichConsole {
     buzzerId: string | null
     buzzerMs: number | null
     power: PowerKind | null
-    assignedToId: string | null
     pendingQuestionId: string | null
     pendingValues?: number[]
     turnQuestions?: string[]

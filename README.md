@@ -57,6 +57,11 @@ podman compose --env-file configs/.env up -d backend   # dev: just the API, Vite
 On a dev box the Vite servers below are still what you look at; the four images exist so a
 server needs no hand-built containers next to the stack.
 
+The services the proxy talks to join an **external** `edge-network` (the one the proxy
+already sits on), with their container names as aliases; `scripts/setup.sh` creates the
+network when the box does not have it yet. Postgres, Redis and the backup stay on the
+stack's own network.
+
 Only the backend publishes a host port (`3000`). Postgres and Redis stay inside the compose
 network — reach them with `podman exec aoc-postgresql psql …` — because a published `5432`
 is the quickest way to lose a stack to "address already in use".

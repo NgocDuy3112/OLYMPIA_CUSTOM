@@ -20,7 +20,7 @@ export interface CardData {
      *  plays their mark the moment they land. */
     heldVerdicts?: SeatVerdicts
     badge?: { text: string; tone: "primary" | "amber" | "emerald" }
-    icon?: "star" | "swords"
+    icon?: "star"
     ring?: "selected" | "active"
     dimmed?: boolean
     video?: RemoteVideoTrack | null
@@ -61,14 +61,11 @@ function toCard(c: CardData): RailCardData {
     }
 }
 
-export function Rail({ cards, onSelect, onScoreClick, selectHint }: {
+export function Rail({ cards, onSelect, onScoreClick }: {
     cards: CardData[]
     onSelect?: (id: string) => void
     onScoreClick?: (id: string) => void
-    selectHint?: boolean
 }) {
-    let hintTitle: string | undefined = undefined
-    if (selectHint) hintTitle = "Bấm thẻ để chỉ định thí sinh"
     return (
         <>
             {cards.map((c) => (
@@ -77,8 +74,6 @@ export function Rail({ cards, onSelect, onScoreClick, selectHint }: {
                     card={toCard(c)}
                     onSelect={onSelect}
                     onScoreClick={onScoreClick}
-                    selectHint={selectHint}
-                    title={hintTitle}
                 />
             ))}
         </>

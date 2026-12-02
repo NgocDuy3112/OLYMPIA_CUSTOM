@@ -11,6 +11,5 @@ export const COPY = {
     submit: "Nộp",
     buzz: "Bấm chuông",
     powerStar: "Ngôi sao hy vọng",
-    powerAssign: "Chỉ định đối kháng",
     powerNone: "Không dùng quyền năng",
 } as const

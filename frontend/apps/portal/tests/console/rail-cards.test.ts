@@ -255,28 +255,25 @@ describe("railCardsOf — badges belong to the round", () => {
         expect(cards.find((c) => c.id === "u2")?.dimmed).toBe(true)
     })
 
-    it("puts the star on the answerer and swords on both halves (ve-dich)", () => {
-        const star = { power: "STAR", answererId: "u1", assignedToId: null } as unknown as VeDichConsole
-        expect(iconOf(railCardsOf(input({ roundId: "ve-dich", veDich: star })), "u1")).toBe("star")
-
-        const assign = { power: "ASSIGN", answererId: "u1", assignedToId: "u2" } as unknown as VeDichConsole
-        const cards = railCardsOf(input({ roundId: "ve-dich", veDich: assign }))
-        expect(iconOf(cards, "u1")).toBe("swords")
-        expect(iconOf(cards, "u2")).toBe("swords")
+    it("puts the star on the answerer (ve-dich)", () => {
+        const star = { power: "STAR", answererId: "u1" } as unknown as VeDichConsole
+        const cards = railCardsOf(input({ roundId: "ve-dich", veDich: star }))
+        expect(iconOf(cards, "u1")).toBe("star")
+        expect(iconOf(cards, "u2")).toBeUndefined()
     })
 
     it("a staged power marks only the turn player (ve-dich)", () => {
         const veDich = {
-            power: null, answererId: null, assignedToId: null,
-            turnPlayerId: "u2", stagedPower: { power: "ASSIGN", targetId: "u1" },
+            power: null, answererId: null,
+            turnPlayerId: "u2", stagedPower: { power: "STAR" },
         } as unknown as VeDichConsole
         const cards = railCardsOf(input({ roundId: "ve-dich", veDich }))
-        expect(iconOf(cards, "u2")).toBe("swords")
+        expect(iconOf(cards, "u2")).toBe("star")
         expect(iconOf(cards, "u1")).toBeUndefined()
     })
 
     it("does not read a ve-dich icon on another round", () => {
-        const veDich = { power: "STAR", answererId: "u1", assignedToId: null } as unknown as VeDichConsole
+        const veDich = { power: "STAR", answererId: "u1" } as unknown as VeDichConsole
         const cards = railCardsOf(input({ roundId: "giai-ma", veDich }))
         expect(cards.every((c) => c.icon === undefined)).toBe(true)
     })

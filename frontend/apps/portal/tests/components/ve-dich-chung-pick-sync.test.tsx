@@ -23,7 +23,6 @@ function facts(
         answererId: null,
         buzzerId: null,
         buzzerMs: null,
-        assignedToId: null,
         power: null,
         pendingQuestionId: pending[0] ?? null,
         picksConfirmed: false,
