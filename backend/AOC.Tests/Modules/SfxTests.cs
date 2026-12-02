@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AOC.Api.Modules.Live;
+using AOC.Api.Realtime;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
 using AOC.Domain.Gameplay.Turns;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace AOC.Tests.Modules;
@@ -198,4 +200,65 @@ public class SfxTests
         Assert.Null(Sfx.FileFor(new LiveAction.GiaiMaCloseHintWindow(), Empty, "giai-ma"));
     }
 
+    /// <summary>One cue, every screen: the buzz a contestant presses rings on the
+    /// console, the LED and every contestant tablet of the match.</summary>
+    [Fact]
+    public async Task EveryScreenOfTheMatchHearsTheSameCue()
+    {
+        var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
+        var console = Capture(hub, "console");
+        var spectate = Capture(hub, "spectate");
+        var player = Capture(hub, "player");
+
+        await Sfx.BroadcastAsync(hub, "m1", "vd_buzz.mp3");
+
+        foreach (var inbox in new[] { console, spectate, player })
+        {
+            var frame = Assert.Single(inbox);
+            Assert.Equal("sfx", frame["type"]);
+            var data = Assert.IsType<Dictionary<string, object?>>(frame["data"]);
+            Assert.Equal("vd_buzz.mp3", data["name"]);
+            Assert.NotNull(data["url"]);
+        }
+    }
+
+    [Fact]
+    public async Task AStopFrameReachesEveryScreenToo()
+    {
+        var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
+        var console = Capture(hub, "console");
+        var player = Capture(hub, "player");
+
+        await Sfx.BroadcastStopAsync(hub, "m1");
+
+        foreach (var inbox in new[] { console, player })
+        {
+            var frame = Assert.Single(inbox);
+            var data = Assert.IsType<Dictionary<string, object?>>(frame["data"]);
+            Assert.Equal(true, data["stop"]);
+        }
+    }
+
+    [Fact]
+    public async Task NoCueIsNoFrame()
+    {
+        var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
+        var player = Capture(hub, "player");
+
+        await Sfx.BroadcastAsync(hub, "m1", null);
+
+        Assert.Empty(player);
+    }
+
+    private static List<Dictionary<string, object?>> Capture(MatchHubRegistry hub, string kind)
+    {
+        var inbox = new List<Dictionary<string, object?>>();
+        hub.Subscribe("m1", new HubSubscriber("u1", (_, _) => Task.CompletedTask,
+            envelope =>
+            {
+                inbox.Add(envelope);
+                return Task.CompletedTask;
+            }, kind));
+        return inbox;
+    }
 }

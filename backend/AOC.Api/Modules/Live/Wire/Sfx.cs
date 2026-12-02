@@ -125,16 +125,18 @@ public static class Sfx
         return RoundRules.VeDichClockSeconds(state.Rules, open.Question.Value);
     }
 
+    /// <summary>One cue, every screen of the match: the console, the LED/audience and
+    /// every contestant's tablet hear the same sound.</summary>
     public static async Task BroadcastAsync(MatchHubRegistry hub, string matchId, string? file)
     {
         if (file is null) return;
         var url = UrlFor(file);
         if (url is null) return;
-        await hub.BroadcastAsync(matchId, Protocol.Sfx(file, url), "console", "spectate");
+        await hub.BroadcastAsync(matchId, Protocol.Sfx(file, url), "console", "spectate", "player");
     }
 
     public static async Task BroadcastStopAsync(MatchHubRegistry hub, string matchId)
     {
-        await hub.BroadcastAsync(matchId, Protocol.SfxStop(), "console", "spectate");
+        await hub.BroadcastAsync(matchId, Protocol.SfxStop(), "console", "spectate", "player");
     }
 }

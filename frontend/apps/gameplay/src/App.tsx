@@ -12,6 +12,7 @@ import { IconField } from "@shared/decors/icon-field"
 import { GlowWash } from "@shared/decors/glow-wash"
 import { ErrorBoundary } from "@shared/lib/error-boundary"
 import { ErrorPanel, PageLoading } from "@shared/ui/state"
+import { SfxUnlockBar } from "@shared/ui/sfx-unlock-bar"
 import { ChangePasswordPage } from "@shared/results/ChangePasswordPage"
 
 interface TournamentContext { tournament: TournamentDetail }
@@ -72,6 +73,7 @@ function App() {
         <ErrorBoundary scope="gameplay">
             <IconField />
             <GlowWash />
+            <SfxUnlockBar />
             <div className="relative z-10">
             <BrowserRouter>
             <Routes>
