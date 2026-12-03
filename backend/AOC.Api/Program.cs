@@ -56,8 +56,9 @@ else
 if (config.DiscordLog.Configured)
     builder.Logging.AddProvider(new AOC.Api.Logging.DiscordLoggerProvider(config.DiscordLog));
 
-// The bot is REST-only and inert without DISCORD_BOT_TOKEN/DISCORD_GUILD_ID: no token means
-// every call short-circuits, so a deployment without Discord behaves exactly as before.
+// The bot is REST-only and inert without DISCORD_BOT_TOKEN: no token means every call
+// short-circuits, so a deployment without Discord behaves exactly as before. The guild is
+// resolved per match (the tournament's own, else DISCORD_GUILD_ID) by DiscordVoice.
 builder.Services.AddSingleton(config.DiscordBot);
 builder.Services.AddSingleton(new AOC.Api.Modules.Discord.DiscordRestClient(config.DiscordBot));
 builder.Services.AddSingleton<AOC.Api.Modules.Discord.IDiscordVoice, AOC.Api.Modules.Discord.DiscordVoice>();

@@ -83,7 +83,7 @@ export function useTournament(tournamentId: string) {
 export function useUpdateTournament(tournamentId: string) {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: (patch: Partial<Pick<TournamentDetail, "roundRules" | "stages">> & { rounds?: TournamentRound[] }) =>
+        mutationFn: (patch: Partial<Pick<TournamentDetail, "roundRules" | "stages" | "discordGuildId">> & { rounds?: TournamentRound[] }) =>
             api<TournamentDetail>(`/portal/tournaments/${tournamentId}`, {
                 method: "PATCH",
                 body: JSON.stringify(patch),
