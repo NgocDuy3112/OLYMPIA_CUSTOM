@@ -16,7 +16,6 @@ public sealed record TournamentDetail(
     JsonElement Format,
     JsonElement Stages,
     JsonElement RoundRules,
-    string? DiscordGuildId,
     DateTime? ClosedAt,
     DateTime CreatedAt,
     DateTime UpdatedAt,
@@ -27,6 +26,5 @@ public sealed record TournamentDetail(
         row.Id, row.Name, row.Slug, row.Visibility, row.OwnerId, row.Current,
         row.Rounds, row.Format, row.Stages,
         JsonDefaults.Serialize(AocRulebook.ResolveRoundRules(row.RoundsList, row.RoundRulesMap)),
-        row.DiscordGuildId,
         row.ClosedAt, row.CreatedAt, row.UpdatedAt, row.DeletedAt, places);
 }

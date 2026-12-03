@@ -106,7 +106,6 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
             e.Property(x => x.Format).HasColumnType("jsonb").IsRequired();
             e.Property(x => x.Stages).HasColumnType("jsonb").IsRequired();
             e.Property(x => x.RoundRules).HasColumnType("jsonb");
-            e.Property(x => x.DiscordGuildId).HasMaxLength(30);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
         });

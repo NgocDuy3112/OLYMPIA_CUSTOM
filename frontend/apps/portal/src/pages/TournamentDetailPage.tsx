@@ -17,7 +17,6 @@ import { useCloseTournament, useDeleteTournament, useMatches, useTournament } fr
 import { useMe } from "@/lib/session"
 import { MatchesTab } from "@/components/matches-tab"
 import { StagesTab } from "@/components/stages-tab"
-import { TournamentConfigTab } from "@/components/tournament-config-tab"
 import { StandingsTab } from "@/components/standings-tab"
 import { GroupsTab } from "@/components/groups-tab"
 import { ChevronRight, Lock, Trash2 } from "lucide-react"
@@ -115,7 +114,6 @@ export function TournamentDetailPage() {
                     <TabsTrigger value="standings" className="flex-none">Bảng xếp hạng</TabsTrigger>
                     <TabsTrigger value="groups" className="flex-none">Bảng đấu</TabsTrigger>
                     <TabsTrigger value="stages" className="flex-none">Giai đoạn</TabsTrigger>
-                    <TabsTrigger value="config" className="flex-none">Cấu hình</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="matches">
@@ -136,10 +134,6 @@ export function TournamentDetailPage() {
 
                 <TabsContent value="stages">
                     <StagesTab tournamentId={tournamentId} tournament={s} />
-                </TabsContent>
-
-                <TabsContent value="config">
-                    <TournamentConfigTab tournamentId={tournamentId} tournament={s} />
                 </TabsContent>
 
             </Tabs>

@@ -71,8 +71,6 @@ public class TournamentEntity
 
     public JsonElement? RoundRules { get; set; }
 
-    public string? DiscordGuildId { get; set; }
-
     public DateTime? ClosedAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

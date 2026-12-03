@@ -22,7 +22,7 @@ public interface IDiscordVoice
     /// <summary>A player just buzzed: everyone back to audible, pending timer dropped.</summary>
     void OnBuzz(Guid matchId);
 
-    /// <summary>False when the bot has no token: the announce endpoint refuses instead of lying.</summary>
+    /// <summary>False when the bot has no token/guild: the announce endpoint refuses instead of lying.</summary>
     bool Enabled { get; }
 
     /// <summary>
@@ -44,10 +44,6 @@ public interface IDiscordVoice
 /// * every way a question/turn/round can end → timer dropped + everyone audible (safety net:
 ///   a contestant must never be left muted when the console skips the buzz stage).
 ///
-/// The guild to act in is the match's tournament's own (<c>tournaments.discord_guild_id</c>)
-/// when set, else the env default (<c>DISCORD_GUILD_ID</c>); with no guild anywhere the
-/// member PATCH is skipped and warned about — never attempted against a wrong server.
-///
 /// Camera is deliberately absent: Discord's API only exposes <c>mute</c>, <c>deaf</c> and
 /// <c>channel_id</c> on a guild member — a bot cannot switch a contestant's camera off.
 ///
@@ -68,9 +64,6 @@ public sealed class DiscordVoice(
     DiscordRestClient client,
     ILogger<DiscordVoice> logger) : IDiscordVoice
 {
-    /// <summary>The guild to act in (null = none configured anywhere) and the seats to act on.</summary>
-    public sealed record VoiceScope(string? GuildId, List<(string UserId, string DiscordId)> Seated);
-
     /// <summary>The window opened by <c>ve-dich.closeCurrentAnswer</c> — <c>BuzzWindowS = 5</c>.</summary>
     public static readonly TimeSpan BuzzWindow = TimeSpan.FromSeconds(5);
 
@@ -173,40 +166,30 @@ public sealed class DiscordVoice(
         await UnmuteAllAsync(matchId, CancellationToken.None);
     }
 
-    /// <summary>Where to act and on whom: the guild (tournament's own, else the env default —
-    /// null when neither exists) plus the contestants seated in the match, keyed to their
-    /// Discord id (a contestant without a linked Discord id is skipped).</summary>
-    public async Task<VoiceScope> ScopeAsync(Guid matchId, CancellationToken cancellationToken)
+    /// <summary>Contestants seated in the match, keyed to their Discord id (null when unlinked).</summary>
+    public async Task<List<(string UserId, string DiscordId)>> SeatedAsync(Guid matchId,
+        CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AOCDbContext>();
 
         var match = await db.Matches.AsNoTracking()
             .FirstOrDefaultAsync(m => m.Id == matchId, cancellationToken);
-        if (match is null) return new VoiceScope(client.DefaultGuildId, []);
-
-        // FirstOrDefaultAsync over a nullable column returns null both for "no tournament"
-        // and "no guild set" — both mean the env default applies.
-        var guildId = await db.Tournaments.AsNoTracking()
-            .Where(t => t.Id == match.TournamentId)
-            .Select(t => t.DiscordGuildId)
-            .FirstOrDefaultAsync(cancellationToken);
-        guildId ??= client.DefaultGuildId;
+        if (match is null) return [];
 
         var userIds = match.PlayersList
             .Where(seat => seat.Kind == "user" && Guid.TryParse(seat.UserId, out _))
             .Select(seat => Guid.Parse(seat.UserId))
             .Distinct()
             .ToList();
-        if (userIds.Count == 0) return new VoiceScope(guildId, []);
+        if (userIds.Count == 0) return [];
 
         var linked = await db.Users.AsNoTracking()
             .Where(u => userIds.Contains(u.Id) && u.DiscordId != null)
             .Select(u => new { u.Id, u.DiscordId })
             .ToListAsync(cancellationToken);
 
-        return new VoiceScope(guildId,
-            linked.Select(row => (row.Id.ToString(), row.DiscordId!)).ToList());
+        return linked.Select(row => (row.Id.ToString(), row.DiscordId!)).ToList();
     }
 
     public Task MuteOthersAsync(Guid matchId, string? keepAudibleUserId,
@@ -224,27 +207,22 @@ public sealed class DiscordVoice(
     public async Task MuteAllButAsync(Guid matchId, IReadOnlySet<string> keepAudible,
         CancellationToken cancellationToken)
     {
-        var voice = await ScopeAsync(matchId, cancellationToken);
-        if (voice.GuildId is null)
-        {
-            WarnNoGuild(matchId);
-            return;
-        }
+        var seated = await SeatedAsync(matchId, cancellationToken);
 
-        foreach (var member in voice.Seated)
+        foreach (var member in seated)
         {
             if (keepAudible.Contains(member.UserId)) continue;
-            await SafeAsync(() => client.SetMemberAsync(voice.GuildId, member.DiscordId,
-                mute: true, deaf: true, cancellationToken), matchId, member.DiscordId);
+            await SafeAsync(() => client.SetMemberAsync(member.DiscordId, mute: true, deaf: true,
+                cancellationToken), matchId, member.DiscordId);
         }
 
         // Whoever may speak is made audible explicitly: a mute left over from an earlier
         // question (or from a restart) must not silence the person answering.
-        foreach (var member in voice.Seated)
+        foreach (var member in seated)
         {
             if (!keepAudible.Contains(member.UserId)) continue;
-            await SafeAsync(() => client.SetMemberAsync(voice.GuildId, member.DiscordId,
-                mute: false, deaf: false, cancellationToken), matchId, member.DiscordId);
+            await SafeAsync(() => client.SetMemberAsync(member.DiscordId, mute: false, deaf: false,
+                cancellationToken), matchId, member.DiscordId);
         }
     }
 
@@ -255,22 +233,13 @@ public sealed class DiscordVoice(
     /// </summary>
     public async Task UnmuteAllAsync(Guid matchId, CancellationToken cancellationToken)
     {
-        var voice = await ScopeAsync(matchId, cancellationToken);
-        if (voice.GuildId is null)
+        var seated = await SeatedAsync(matchId, cancellationToken);
+        foreach (var member in seated)
         {
-            WarnNoGuild(matchId);
-            return;
-        }
-        foreach (var member in voice.Seated)
-        {
-            await SafeAsync(() => client.SetMemberAsync(voice.GuildId, member.DiscordId,
-                mute: false, deaf: false, cancellationToken), matchId, member.DiscordId);
+            await SafeAsync(() => client.SetMemberAsync(member.DiscordId, mute: false, deaf: false,
+                cancellationToken), matchId, member.DiscordId);
         }
     }
-
-    private void WarnNoGuild(Guid matchId) => logger.LogWarning(
-        "discord voice skipped for match {MatchId}: no guild configured " +
-        "(set DISCORD_GUILD_ID or the tournament's Discord guild)", matchId);
 
     /// <summary>Fire-and-forget: the game action has already committed and is never awaited.</summary>
     private void Dispatch(string what, Func<CancellationToken, Task> work) => _ = RunAsync(what, work);

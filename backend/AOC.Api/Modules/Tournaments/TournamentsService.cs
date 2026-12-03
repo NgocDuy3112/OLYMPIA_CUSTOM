@@ -132,7 +132,6 @@ public sealed class TournamentsService(AOCDbContext db)
             Rounds = roundsJson,
             Format = formatJson,
             RoundRules = dto.RoundRules is null ? null : JsonDefaults.Serialize(dto.RoundRules),
-            DiscordGuildId = dto.DiscordGuildId,
             Stages = JsonDefaults.Serialize(dto.Stages ?? []),
             Current = dto.Current ?? false
         };
@@ -168,7 +167,6 @@ public sealed class TournamentsService(AOCDbContext db)
         List<TournamentRound>? Rounds,
         TournamentFormat? Format,
         Dictionary<string, RoundConfig>? RoundRules,
-        string? DiscordGuildId,
         bool? Current);
 
     private static CreateDto ParseCreate(JsonElement input)
@@ -202,13 +200,8 @@ public sealed class TournamentsService(AOCDbContext db)
             if (obj.TryGetProperty("roundRules", out var rr) && rr.ValueKind != JsonValueKind.Null)
                 roundRules = rr.Deserialize<Dictionary<string, RoundConfig>>(JsonApi.Options);
 
-            string? discordGuildId = null;
-            if (obj.TryGetProperty("discordGuildId", out var guildEl))
-                discordGuildId = ParseDiscordGuildId(guildEl);
-
             var current = Validate.OptionalBool(obj, "current");
-            return new CreateDto(name, visibility, stages, rounds, format, roundRules,
-                discordGuildId, current);
+            return new CreateDto(name, visibility, stages, rounds, format, roundRules, current);
         }
         catch (JsonException ex)
         {
@@ -271,8 +264,6 @@ public sealed class TournamentsService(AOCDbContext db)
         }
         if (obj.TryGetProperty("visibility", out var visEl) && visEl.ValueKind != JsonValueKind.Null)
             existing.Visibility = visEl.GetString() == "PRIVATE" ? Visibility.PRIVATE : Visibility.PUBLIC;
-        if (obj.TryGetProperty("discordGuildId", out var guildEl))
-            existing.DiscordGuildId = ParseDiscordGuildId(guildEl);
         if (stagesElExists(obj, out var stages)) existing.Stages = JsonDefaults.Serialize(stages!);
         if (obj.TryGetProperty("rounds", out var roundsP) && roundsP.ValueKind != JsonValueKind.Null)
             existing.Rounds = roundsP.Clone();
@@ -294,28 +285,6 @@ public sealed class TournamentsService(AOCDbContext db)
         db.Tournaments.Update(existing);
         await db.SaveChangesAsync();
         return existing;
-    }
-
-    /// <summary>
-    /// `discordGuildId` accepts a snowflake or null (null clears it → the env default
-    /// `DISCORD_GUILD_ID` applies again). An empty string is treated as null so a form
-    /// that clears the field round-trips without a special case.
-    /// </summary>
-    private static string? ParseDiscordGuildId(JsonElement el)
-    {
-        if (el.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return null;
-        if (el.ValueKind != JsonValueKind.String)
-            throw new TournamentError(TournamentErrorCode.VALIDATION,
-                "Tournament payload failed validation",
-                new[] { "/discordGuildId: Expected string or null" });
-
-        var raw = el.GetString();
-        if (string.IsNullOrEmpty(raw)) return null;
-        if (!PlayerProfileRules.DiscordIdPattern.IsMatch(raw))
-            throw new TournamentError(TournamentErrorCode.VALIDATION,
-                "Tournament payload failed validation",
-                new[] { "/discordGuildId: Expected a Discord snowflake (15-30 digits)" });
-        return raw;
     }
 
     private static bool stagesElExists(JsonElement obj, out List<Stage>? stages)

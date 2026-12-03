@@ -32,8 +32,7 @@ public class DiscordRestClientTests
         var client = new DiscordRestClient(
             new DiscordBotOptions("bot-token", "999888777666555444"), recorder.Send);
 
-        await client.SetMemberAsync("999888777666555444", "123456789012345678",
-            mute: true, deaf: true, CancellationToken.None);
+        await client.SetMemberAsync("123456789012345678", mute: true, deaf: true, CancellationToken.None);
 
         var call = Assert.Single(recorder.Calls);
         Assert.Equal(HttpMethod.Patch, call.Method);
@@ -51,27 +50,21 @@ public class DiscordRestClientTests
         var client = new DiscordRestClient(new DiscordBotOptions(null, "999888777666555444"), recorder.Send);
 
         Assert.False(client.Enabled);
-        await client.SetMemberAsync("999888777666555444", "123456789012345678", true, true,
-            CancellationToken.None);
+        await client.SetMemberAsync("123456789012345678", true, true, CancellationToken.None);
 
         Assert.Empty(recorder.Calls);
     }
 
     [Fact]
-    public async Task The_guild_is_the_callers_not_the_env_defaults()
+    public async Task Without_a_guild_nothing_is_sent()
     {
-        // The env guild is only a fallback for callers that have no tournament guild;
-        // an explicit guild always wins, so a tournament never mutes into the wrong server.
         var recorder = new Recorder();
-        var client = new DiscordRestClient(
-            new DiscordBotOptions("bot-token", "111222333444555666"), recorder.Send);
+        var client = new DiscordRestClient(new DiscordBotOptions("bot-token", null), recorder.Send);
 
-        await client.SetMemberAsync("999888777666555444", "123456789012345678", true, true,
-            CancellationToken.None);
+        Assert.False(client.Enabled);
+        await client.SetMemberAsync("123456789012345678", true, true, CancellationToken.None);
 
-        var call = Assert.Single(recorder.Calls);
-        Assert.Equal(
-            "/api/v10/guilds/999888777666555444/members/123456789012345678", call.Path);
+        Assert.Empty(recorder.Calls);
     }
 
     [Fact]

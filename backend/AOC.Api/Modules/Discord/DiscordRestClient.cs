@@ -39,22 +39,18 @@ public sealed class DiscordRestClient
 
     public bool Enabled => options.Configured;
 
-    /// <summary>The env default guild (<c>DISCORD_GUILD_ID</c>); a tournament may carry its own.</summary>
-    public string? DefaultGuildId => options.GuildId;
-
     /// <summary>
     /// Server-side voice state for one guild member. Discord applies mute/deafen on the
     /// member, guild-wide — the member does not have to be in a particular channel, which
-    /// is why no per-match channel id is needed for this feature. The guild is the caller's
-    /// decision (the match's tournament's own, else <see cref="DefaultGuildId"/>).
+    /// is why no per-match channel id is needed for this feature.
     /// </summary>
-    public async Task SetMemberAsync(string guildId, string discordUserId, bool mute, bool deaf,
+    public async Task SetMemberAsync(string discordUserId, bool mute, bool deaf,
         CancellationToken cancellationToken)
     {
         if (!Enabled) return;
 
         await send(new DiscordCall(HttpMethod.Patch,
-            $"/api/v10/guilds/{guildId}/members/{discordUserId}",
+            $"/api/v10/guilds/{options.GuildId}/members/{discordUserId}",
             new { mute, deaf }), cancellationToken);
     }
 

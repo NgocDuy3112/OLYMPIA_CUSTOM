@@ -48,32 +48,24 @@ public class DiscordVoiceTests : IDisposable
         return Task.FromResult<string?>(call.Method == HttpMethod.Post ? "999" : null);
     };
 
-    private DiscordVoice VoiceWith(Func<DiscordCall, CancellationToken, Task<string?>> send,
-        string? envGuild = GuildId)
+    private DiscordVoice VoiceWith(Func<DiscordCall, CancellationToken, Task<string?>> send)
     {
         // One context per scope, like the host: the mute and the timer's unmute are dispatched
         // concurrently, and two dispatches sharing one DbContext would kill each other.
         var services = new ServiceCollection();
         services.AddScoped(_ => AuthTestDb.OpenDb());
         var provider = services.BuildServiceProvider();
-        var client = new DiscordRestClient(new DiscordBotOptions("bot-token", envGuild), send);
+        var client = new DiscordRestClient(new DiscordBotOptions("bot-token", GuildId), send);
         return new DiscordVoice(provider.GetRequiredService<IServiceScopeFactory>(), client,
             NullLogger<DiscordVoice>.Instance);
     }
 
-    private async Task<Seeded> SeedAsync(bool throwing = false, DiscordVoice? voice = null,
-        string? tournamentGuild = null)
+    private async Task<Seeded> SeedAsync(bool throwing = false, DiscordVoice? voice = null)
     {
         var harness = McpToolHarness.Open();
         db = harness.Db;
         var ownerId = await harness.SeedUserAsync(UserRole.OPERATOR);
         var tournamentId = await harness.SeedTournamentAsync(ownerId, Visibility.PRIVATE, "ve-dich");
-        if (tournamentGuild is not null)
-        {
-            var row = await db.Tournaments.FirstAsync(t => t.Id == tournamentId);
-            row.DiscordGuildId = tournamentGuild;
-            await db.SaveChangesAsync();
-        }
 
         var now = DateTime.UtcNow;
         var suffix = Guid.NewGuid().ToString("N")[..8];
@@ -200,51 +192,8 @@ public class DiscordVoiceTests : IDisposable
         }
         finally
         {
-            await seeded.Client.SetMemberAsync(GuildId, "0", false, false,
-                CancellationToken.None);
+            await seeded.Client.SetMemberAsync("0", false, false, CancellationToken.None);
         }
-    }
-
-    [DbFact]
-    public async Task A_tournaments_own_guild_wins_over_the_env_default()
-    {
-        const string tournamentGuild = "555666777888999000";
-        var seeded = await SeedAsync(tournamentGuild: tournamentGuild);
-        try
-        {
-            seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-                Record(seeded.MatchId, StartedClock(seeded.AnswererId, Guid.NewGuid())),
-                new LiveAction.VeDichStartClock());
-
-            await WaitForAsync(() => calls.Count >= 2);
-
-            var tournamentPath = $"/api/v10/guilds/{tournamentGuild}/members/";
-            Assert.Contains(calls, call =>
-                call.Path == tournamentPath + seeded.RivalDiscord && IsMute(call));
-            // The env default never leaks in when the tournament names its own server.
-            Assert.DoesNotContain(calls, call => call.Path.Contains($"/guilds/{GuildId}/"));
-        }
-        finally
-        {
-            await seeded.Client.SetMemberAsync(tournamentGuild, "0", false, false,
-                CancellationToken.None);
-        }
-    }
-
-    [DbFact]
-    public async Task Without_a_guild_anywhere_no_member_patch_is_sent()
-    {
-        // Token present but neither the tournament nor the env names a guild: the call is
-        // skipped (and warned about) rather than fired at a wrong or empty server.
-        var seeded = await SeedAsync(voice: VoiceWith(Sender(), envGuild: null));
-
-        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-            Record(seeded.MatchId, StartedClock(seeded.AnswererId, Guid.NewGuid())),
-            new LiveAction.VeDichStartClock());
-        seeded.Voice.OnBuzz(seeded.MatchId);
-
-        await Task.Delay(200);
-        Assert.Empty(calls);
     }
 
     [DbFact]
