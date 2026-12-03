@@ -95,7 +95,7 @@ public class TypedRootPayloadTests
 
         Assert.Equal(
             ["id", "name", "slug", "visibility", "ownerId", "current", "rounds", "format", "stages",
-             "roundRules", "closedAt", "createdAt", "updatedAt", "deletedAt", "places"],
+             "roundRules", "discordGuildId", "closedAt", "createdAt", "updatedAt", "deletedAt", "places"],
             KeysOf(wire));
         Assert.Equal(7, wire.GetProperty("places").GetInt32());
         Assert.Equal(JsonValueKind.Object, wire.GetProperty("roundRules").ValueKind);
