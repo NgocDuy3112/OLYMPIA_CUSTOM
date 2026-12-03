@@ -245,7 +245,7 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
                 "Trận này chưa có kênh thông báo — điền \"Kênh thông báo\" rồi lưu cấu hình trước.");
         if (!voice.Enabled)
             throw new MatchError(MatchErrorCode.VALIDATION,
-                "Chưa cấu hình Discord bot (DISCORD_BOT_TOKEN / DISCORD_GUILD_ID).");
+                "Chưa cấu hình Discord bot (DISCORD_BOT_TOKEN).");
 
         var content = AnnouncementContent(match);
         string? messageId;
