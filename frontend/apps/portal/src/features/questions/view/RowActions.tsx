@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ListPlus, Pencil } from "lucide-react"
+import { ListPlus, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@shared/ui/button"
 import { TRANSITIONS, TRANSITION_ICON } from "../model"
 import type { BankQuestion, Status } from "../model"
@@ -11,12 +11,14 @@ export function RowActions({
     busy,
     onEdit,
     onTransition,
+    onDelete,
 }: {
     row: BankQuestion
     isAdmin: boolean
     busy: boolean
     onEdit: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
+    onDelete: (row: BankQuestion) => void
 }) {
     const [adding, setAdding] = useState(false)
     return (
@@ -26,7 +28,7 @@ export function RowActions({
                 size="sm"
                 aria-label="Sửa"
                 title="Sửa"
-                disabled={row.status === "ARCHIVED" || busy}
+                disabled={busy}
                 onClick={() => onEdit(row)}
             >
                 <Pencil className="size-3.5" aria-hidden />
@@ -44,12 +46,10 @@ export function RowActions({
             {TRANSITIONS[row.status].map((step) => {
                 const blocked = step.adminOnly && !isAdmin
                 const Icon = TRANSITION_ICON[step.label] ?? Pencil
-                let stepVariant: "ghost" | "outline" = "outline"
-                if (step.to === "ARCHIVED") stepVariant = "ghost"
                 return (
                     <Button
                         key={step.to}
-                        variant={stepVariant}
+                        variant="outline"
                         size="sm"
                         aria-label={step.label}
                         title={step.label}
@@ -60,6 +60,16 @@ export function RowActions({
                     </Button>
                 )
             })}
+            <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Xoá"
+                title="Xoá hẳn khỏi ngân hàng"
+                disabled={busy}
+                onClick={() => onDelete(row)}
+            >
+                <Trash2 className="size-3.5" aria-hidden />
+            </Button>
             {adding && <AddToMatchDialog rows={[row]} onClose={() => setAdding(false)} />}
         </div>
     )

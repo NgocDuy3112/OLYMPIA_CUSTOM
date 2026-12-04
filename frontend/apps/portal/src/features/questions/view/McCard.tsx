@@ -17,6 +17,7 @@ export function McCard({
     onEdit,
     onPreview,
     onTransition,
+    onDelete,
 }: {
     row: BankQuestion
     selected: Map<string, BankQuestion>
@@ -27,6 +28,7 @@ export function McCard({
     onEdit: (row: BankQuestion) => void
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
+    onDelete: (row: BankQuestion) => void
 }) {
     const payload = row.payload as {
         options?: Array<{ id: string; text: string }>
@@ -85,7 +87,14 @@ export function McCard({
             )}
 
             <div className="mt-3 flex justify-end">
-                <RowActions row={row} isAdmin={isAdmin} busy={busy} onEdit={onEdit} onTransition={onTransition} />
+                <RowActions
+                    row={row}
+                    isAdmin={isAdmin}
+                    busy={busy}
+                    onEdit={onEdit}
+                    onTransition={onTransition}
+                    onDelete={onDelete}
+                />
             </div>
             </CardContent>
         </Card>

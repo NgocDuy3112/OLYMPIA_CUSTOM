@@ -20,7 +20,7 @@ export function GroupPanes({
     onRemove: (bucket: string, rowId: string) => void
 }) {
     return (
-        <div className="grid gap-4">
+        <div className="grid min-w-0 gap-4">
             {tab.groups.map((group) => {
                 const entries = shown[group.bucket] ?? []
                 const required = requiredFor(group, rules, playerCount)

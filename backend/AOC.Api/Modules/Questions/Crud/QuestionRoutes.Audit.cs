@@ -25,8 +25,7 @@ public static partial class QuestionRoutes
 
     private static readonly Dictionary<string, string> GateActions = new()
     {
-        ["PUBLISHED"] = "question_published",
-        ["ARCHIVED"] = "question_archived"
+        ["PUBLISHED"] = "question_published"
     };
 
     private static Task AuditGateAsync(HttpContext http, QuestionBankEntity question)
@@ -36,6 +35,13 @@ public static partial class QuestionRoutes
 
         var audit = http.RequestServices.GetRequiredService<AuditService>();
         return audit.AuditAsync(http, AuditTarget.None, action,
+            new QuestionGateAudit(question.Id, question.Kind.ToString()));
+    }
+
+    private static Task AuditDeleteAsync(HttpContext http, QuestionBankEntity question)
+    {
+        var audit = http.RequestServices.GetRequiredService<AuditService>();
+        return audit.AuditAsync(http, AuditTarget.None, "question_deleted",
             new QuestionGateAudit(question.Id, question.Kind.ToString()));
     }
 }

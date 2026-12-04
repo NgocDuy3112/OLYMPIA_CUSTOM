@@ -130,6 +130,45 @@ public sealed class QuestionsService(AOCDbContext db)
         return row;
     }
 
+    /// <summary>
+    /// Hard-deletes a question. Its hint set goes with a deleted keyword, and upcoming
+    /// matches that still hold a copy of it drop that copy and bump their revision.
+    /// </summary>
+    public async Task DeleteQuestionAsync(string id)
+    {
+        var questionId = Guid.Parse(id);
+        var existing = await RequireQuestionAsync(id);
+
+        // The hint set is only meaningful under its keyword, and the FK is NO ACTION:
+        // drop the hints first, in their own statement, then the keyword itself.
+        if (existing.Kind == QuestionKind.KEYWORD)
+            await db.QuestionBank.Where(q => q.KeywordId == questionId).ExecuteDeleteAsync();
+
+        await db.QuestionBank.Where(q => q.Id == questionId).ExecuteDeleteAsync();
+
+        await DetachFromUpcomingMatchesAsync(questionId);
+    }
+
+    private async Task DetachFromUpcomingMatchesAsync(Guid questionId)
+    {
+        var needle = JsonSerializer.Serialize(new[] { new { sourceId = questionId } });
+        var id = questionId.ToString();
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE matches
+               SET questions = COALESCE((
+                       SELECT jsonb_agg(elem ORDER BY ord)
+                         FROM jsonb_array_elements(questions) WITH ORDINALITY AS t(elem, ord)
+                        WHERE t.elem ->> 'sourceId' <> {id}
+                   ), '[]'::jsonb),
+                   assembly_revision = assembly_revision + 1,
+                   assembled_at = now(),
+                   updated_at = now()
+             WHERE deleted_at IS NULL
+               AND status = 'UPCOMING'
+               AND questions @> {needle}::jsonb
+            """);
+    }
+
     public async Task<QuestionBankEntity> UpdateQuestionAsync(string id, JsonElement patchInput)
     {
         var existing = await RequireQuestionAsync(id);

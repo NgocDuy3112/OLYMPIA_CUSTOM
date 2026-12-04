@@ -6,9 +6,8 @@ public static class Transitions
 {
     private static readonly Dictionary<QuestionStatus, QuestionStatus[]> Edges = new()
     {
-        [QuestionStatus.DRAFT] = [QuestionStatus.PUBLISHED, QuestionStatus.ARCHIVED],
-        [QuestionStatus.PUBLISHED] = [QuestionStatus.DRAFT, QuestionStatus.ARCHIVED],
-        [QuestionStatus.ARCHIVED] = []
+        [QuestionStatus.DRAFT] = [QuestionStatus.PUBLISHED],
+        [QuestionStatus.PUBLISHED] = [QuestionStatus.DRAFT]
     };
 
     private static readonly HashSet<string> AdminOnly = ["DRAFT→PUBLISHED"];

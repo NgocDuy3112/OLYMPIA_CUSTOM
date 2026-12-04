@@ -1,5 +1,5 @@
 import { AddToMatchDialog } from "./AddToMatchDialog"
-import { ArchiveConfirmDialog } from "./ArchiveConfirmDialog"
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog"
 import { InspectorDrawer } from "./InspectorDrawer"
 import { QuestionDialog } from "./QuestionDialog"
 import type { QuestionsPageModel } from "../model/use-questions-page"
@@ -24,12 +24,12 @@ export function QuestionOverlays({ model }: { model: QuestionsPageModel }) {
                 <InspectorDrawer row={model.previewing} onClose={() => model.setPreviewing(null)} />
             )}
 
-            <ArchiveConfirmDialog
+            <DeleteConfirmDialog
                 row={model.confirming}
                 error={model.confirmError}
-                pending={model.archivePending}
+                pending={model.deletePending}
                 onCancel={() => model.setConfirming(null)}
-                onConfirm={model.confirmArchive}
+                onConfirm={model.confirmDelete}
             />
 
             {model.addRows !== null && (

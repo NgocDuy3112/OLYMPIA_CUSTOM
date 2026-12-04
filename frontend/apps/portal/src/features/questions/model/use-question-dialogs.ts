@@ -46,7 +46,7 @@ const INITIAL: DialogState = {
     addRows: null,
 }
 
-/** Everything that opens over the list: the flash lines, the archive confirm, the author dialog, the preview drawer. */
+/** Everything that opens over the list: the flash lines, the delete confirm, the author dialog, the preview drawer. */
 export function useQuestionDialogs(): QuestionDialogs {
     const [dialogs, setDialogs] = useState<DialogState>(INITIAL)
 

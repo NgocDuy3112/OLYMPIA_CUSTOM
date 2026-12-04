@@ -48,7 +48,7 @@ describe("QuestionsPage", () => {
         expect(within(row).getByText("TEXT")).toBeInTheDocument()
         expect(within(row).getByText("Bản nháp")).toBeInTheDocument()
         expect(within(row).getByRole("button", { name: /Đăng/ })).toBeInTheDocument()
-        expect(within(row).getByRole("button", { name: /Lưu trữ/ })).toBeInTheDocument()
+        expect(within(row).getByRole("button", { name: "Xoá" })).toBeInTheDocument()
         expect(within(row).getByRole("button", { name: /Sửa/ })).toBeInTheDocument()
         expect(screen.queryByRole("button", { name: /Submit/ })).toBeNull() 
     })
@@ -150,27 +150,28 @@ describe("QuestionsPage", () => {
     it("rolls a refused status change back to the cached row", async () => {
         const user = userEvent.setup()
         stubBank({
-            "PATCH /portal/questions/q1/status": { body: { message: "cannot publish an archived question" }, status: 409 },
+            "PATCH /portal/questions/q1/status": { body: { message: "cannot publish this question" }, status: 409 },
         })
         renderWithProviders(<QuestionsPage />)
 
         await user.click(await screen.findByRole("button", { name: /Đăng/ }))
 
-        expect(await screen.findByRole("alert")).toHaveTextContent("cannot publish an archived question")
+        expect(await screen.findByRole("alert")).toHaveTextContent("cannot publish this question")
         const row = screen.getByText(draftRow.questionText).closest("tr")!
         expect(within(row).getByText("Bản nháp")).toBeInTheDocument()
     })
 
-    it("archives through the confirm dialog with DELETE, not a status PATCH", async () => {
+    it("deletes through the confirm dialog with DELETE, not a status PATCH", async () => {
         const user = userEvent.setup()
         const fetchMock = stubBank({
             "DELETE /portal/questions/q1": { status: 204, body: undefined },
         })
         renderWithProviders(<QuestionsPage />)
 
-        await user.click(await screen.findByRole("button", { name: /Lưu trữ/ }))
+        await user.click(await screen.findByRole("button", { name: "Xoá" }))
         const dialog = await screen.findByRole("dialog")
-        await user.click(within(dialog).getByRole("button", { name: "Lưu trữ" }))
+        expect(within(dialog).getByText(/không khôi phục được/)).toBeInTheDocument()
+        await user.click(within(dialog).getByRole("button", { name: "Xoá" }))
 
         const call = fetchMock.mock.calls.find(
             ([url, init]) => url === "/portal/questions/q1" && init?.method === "DELETE"
@@ -190,7 +191,7 @@ describe("QuestionsPage", () => {
                     total: 1,
                     affected: 0,
                     ids: [],
-                    errors: [{ id: "q1", code: "VALIDATION", message: "cannot publish an archived question" }],
+                    errors: [{ id: "q1", code: "VALIDATION", message: "cannot publish this question" }],
                 },
                 status: 400,
             },
@@ -214,7 +215,7 @@ describe("QuestionsPage", () => {
         expect(
             fetchMock.mock.calls.some(([url, init]) => url === "/portal/questions/q1/status" && init?.method === "PATCH")
         ).toBe(false)
-        expect(await screen.findByText(/lỗi đầu: cannot publish an archived question/)).toBeInTheDocument()
+        expect(await screen.findByText(/lỗi đầu: cannot publish this question/)).toBeInTheDocument()
     })
 
     it("shows assigned matches in the table column", async () => {

@@ -34,7 +34,6 @@ export function QuestionsToolbar({
                     <option value="ALL">Tất cả</option>
                     <option value="DRAFT">Bản nháp</option>
                     <option value="PUBLISHED">Đã đăng</option>
-                    <option value="ARCHIVED">Đã lưu trữ</option>
                 </select>
             </label>
 

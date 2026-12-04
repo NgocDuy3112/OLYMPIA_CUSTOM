@@ -18,13 +18,13 @@ public static class McpToolCatalog
     public static IReadOnlyList<McpToolDescriptor> Tools { get; } =
     [
         new(McpToolNames.ListQuestions, McpScope.READ, "List questions",
-            "List questions visible to operators: PUBLISHED and ARCHIVED. Answers are included. `usable` is true only for PUBLISHED questions.",
+            "List the PUBLISHED questions. Answers are included. Deleted questions are gone, so every row listed here is usable.",
             true, nameof(McpTools.ListQuestions)),
         new(McpToolNames.GetQuestion, McpScope.READ, "Get question",
-            "Fetch one question visible to operators (PUBLISHED or ARCHIVED). Answers are included.",
+            "Fetch one PUBLISHED question. Answers are included.",
             true, nameof(McpTools.GetQuestion)),
         new(McpToolNames.EligibleQuestions, McpScope.READ, "Eligible questions",
-            "Browse the pool a match may draw from: the PUBLISHED questions (narrow with `kind`). Use this for assembly. Unlike list_questions, ARCHIVED is excluded.",
+            "Browse the pool a match may draw from: the PUBLISHED questions (narrow with `kind`). Use this for assembly.",
             true, nameof(McpTools.EligibleQuestions)),
         new(McpToolNames.CreateQuestion, McpScope.WRITE, "Create question",
             "Create a DRAFT question. `tournamentId` names a tournament you may write (owner or admin) and anchors the ownership check. `payload` carries the kind-specific body. `dryRun: true` validates and returns the row it would insert without saving it.",

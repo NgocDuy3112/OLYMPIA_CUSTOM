@@ -96,9 +96,7 @@ export function QuestionAuthorDialog({
     const otherHints = Math.max(0, (hintPool.data?.items ?? []).length - hintOffset)
     const hintCapFull = draft.keywordId.length > 0 && otherHints >= HINT_MAX
 
-    const keywordOptions = (keywordList.data?.items ?? []).filter(
-        (keyword) => keyword.status !== "ARCHIVED" || keyword.id === draft.keywordId
-    )
+    const keywordOptions = keywordList.data?.items ?? []
 
     const changeBucket = (next: string) => {
         if (next !== "giai-ma") {

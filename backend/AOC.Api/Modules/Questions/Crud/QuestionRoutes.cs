@@ -134,12 +134,12 @@ public static partial class QuestionRoutes
 
         app.MapDelete("/portal/questions/{questionId}", async (HttpContext http) =>
         {
-            var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
+            await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
             var questionId = Validate.RouteUuid(http, "questionId");
             var service = http.RequestServices.GetRequiredService<QuestionsService>();
-            await service.RequireQuestionAsync(questionId);
-            var archived = await service.TransitionQuestionAsync(questionId, QuestionStatus.ARCHIVED, user.Role);
-            await AuditGateAsync(http, archived);
+            var question = await service.RequireQuestionAsync(questionId);
+            await service.DeleteQuestionAsync(questionId);
+            await AuditDeleteAsync(http, question);
             http.Response.StatusCode = 204;
             return Results.Empty;
         });
