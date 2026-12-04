@@ -22,6 +22,11 @@ export interface MatchSummary {
     questions: MatchQuestion[]
     assemblyRevision: number
     assembledAt: string | null
+    /** The desk holding the controller lease — null when nobody has claimed the match. */
+    controllerId: string | null
+    controllerName: string | null
+    /** False once the holder stopped beating (90 s), so the button can light up again. */
+    controllerActive: boolean
 }
 
 export interface MatchAssemblyEvent {

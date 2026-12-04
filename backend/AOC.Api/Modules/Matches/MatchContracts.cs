@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AOC.Api.Modules.Live;
 using AOC.Domain.Contracts;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
@@ -15,14 +16,19 @@ public sealed record MatchSummary(
     JsonElement Players,
     JsonElement Questions,
     int AssemblyRevision,
-    DateTime? AssembledAt)
+    DateTime? AssembledAt,
+    Guid? ControllerId,
+    string? ControllerName,
+    bool ControllerActive)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public List<Seat> PlayersList => JsonDefaults.Deserialize<List<Seat>>(Players) ?? [];
 
-    public static MatchSummary Of(MatchEntity row) => new(
+    public static MatchSummary Of(MatchEntity row, string? controllerName = null) => new(
         row.Id, row.StageId, row.Slot, row.Label, row.Status, row.ScheduledAt,
-        row.Players, row.Questions, row.AssemblyRevision, row.AssembledAt);
+        row.Players, row.Questions, row.AssemblyRevision, row.AssembledAt,
+        row.ControllerId, controllerName,
+        row.ControllerId is not null && MatchControl.IsFresh(row.ControllerHeartbeatAt, DateTime.UtcNow));
 }
 
 public sealed record MatchAssemblyEvent(

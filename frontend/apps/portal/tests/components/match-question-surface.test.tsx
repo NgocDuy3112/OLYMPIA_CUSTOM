@@ -23,6 +23,9 @@ const match: MatchSummary = {
     questions: [],
     assemblyRevision: 3,
     assembledAt: null,
+    controllerId: null,
+    controllerName: null,
+    controllerActive: false,
 }
 
 const callKey = (call: [RequestInfo | URL, RequestInit?]) =>

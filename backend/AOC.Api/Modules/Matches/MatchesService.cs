@@ -145,7 +145,22 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
             .Take(page.Limit)
             .ToListAsync();
 
-        return Pagination.Result(items.Select(MatchSummary.Of).ToList(), total, page);
+        // The portal's "Điều khiển" button greys out while another desk holds a live lease,
+        // so the page needs the holder's name and whether that lease is still fresh.
+        var holders = items
+            .Where(m => m.ControllerId is not null)
+            .Select(m => m.ControllerId!.Value)
+            .Distinct()
+            .ToList();
+        var holderNames = await db.Users.AsNoTracking()
+            .Where(u => holders.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
+
+        var rows = items
+            .Select(m => MatchSummary.Of(m,
+                m.ControllerId is { } holder ? holderNames.GetValueOrDefault(holder) : null))
+            .ToList();
+        return Pagination.Result(rows, total, page);
     }
 
 
