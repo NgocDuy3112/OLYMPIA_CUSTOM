@@ -23,6 +23,7 @@ export function QuestionTable({
     onPreview,
     onTransition,
     onDelete,
+    onAdded,
 }: {
     rows: BankQuestion[]
     showKind: boolean
@@ -35,6 +36,7 @@ export function QuestionTable({
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
     onDelete: (row: BankQuestion) => void
+    onAdded: (row: BankQuestion) => void
 }) {
     return (
         <Card>
@@ -107,6 +109,7 @@ export function QuestionTable({
                                             onEdit={onEdit}
                                             onTransition={onTransition}
                                             onDelete={onDelete}
+                                            onAdded={onAdded}
                                         />
                                     </TableCell>
                                 </TableRow>

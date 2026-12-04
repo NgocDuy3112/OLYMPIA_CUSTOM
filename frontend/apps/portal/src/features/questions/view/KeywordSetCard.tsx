@@ -23,6 +23,7 @@ export function KeywordSetCard({
     onPreview,
     onTransition,
     onDelete,
+    onAdded,
     onAddHint,
 }: {
     row: BankQuestion
@@ -35,6 +36,7 @@ export function KeywordSetCard({
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
     onDelete: (row: BankQuestion) => void
+    onAdded: (row: BankQuestion) => void
     onAddHint: (keywordId: string, openDialog?: boolean) => void
 }) {
     const payload = row.payload as { code?: string }
@@ -84,6 +86,7 @@ export function KeywordSetCard({
                         onEdit={onEdit}
                         onTransition={onTransition}
                         onDelete={onDelete}
+                        onAdded={onAdded}
                     />
                 </div>
             </div>
@@ -136,6 +139,7 @@ export function KeywordSetCard({
                                             onEdit={onEdit}
                                             onTransition={onTransition}
                                             onDelete={onDelete}
+                                            onAdded={onAdded}
                                         />
                                     </div>
                                     {answer && (

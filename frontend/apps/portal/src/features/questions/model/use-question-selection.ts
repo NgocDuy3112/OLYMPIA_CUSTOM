@@ -6,6 +6,8 @@ export interface QuestionSelection {
     toggleSelect: (row: BankQuestion) => void
     /** Tick every row the page is showing, or clear them if they are all ticked. */
     toggleAll: (rows: BankQuestion[]) => void
+    /** Untick one row — the one an action just acted on. */
+    deselect: (rowId: string) => void
     clearSelection: () => void
 }
 
@@ -32,10 +34,19 @@ export function useQuestionSelection(): QuestionSelection {
             return next
         })
 
+    const deselect = (rowId: string) =>
+        setSelected((current) => {
+            if (!current.has(rowId)) return current
+            const next = new Map(current)
+            next.delete(rowId)
+            return next
+        })
+
     return {
         selected,
         toggleSelect,
         toggleAll,
+        deselect,
         clearSelection: () => setSelected(new Map()),
     }
 }

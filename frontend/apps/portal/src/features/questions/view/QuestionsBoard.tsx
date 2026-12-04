@@ -35,6 +35,7 @@ export function QuestionsBoard({ model }: { model: QuestionsPageModel }) {
                     onPreview={model.setPreviewing}
                     onTransition={model.requestTransition}
                     onDelete={model.requestDelete}
+                    onAdded={(row) => model.deselect(row.id)}
                     onAdd={(bucket) => model.openNew(bucket)}
                     onAddHint={model.addHint}
                 />

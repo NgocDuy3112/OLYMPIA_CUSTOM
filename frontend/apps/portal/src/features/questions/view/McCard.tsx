@@ -18,6 +18,7 @@ export function McCard({
     onPreview,
     onTransition,
     onDelete,
+    onAdded,
 }: {
     row: BankQuestion
     selected: Map<string, BankQuestion>
@@ -29,6 +30,7 @@ export function McCard({
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
     onDelete: (row: BankQuestion) => void
+    onAdded: (row: BankQuestion) => void
 }) {
     const payload = row.payload as {
         options?: Array<{ id: string; text: string }>
@@ -96,6 +98,7 @@ export function McCard({
                     onEdit={onEdit}
                     onTransition={onTransition}
                     onDelete={onDelete}
+                    onAdded={onAdded}
                 />
             </div>
             </CardContent>

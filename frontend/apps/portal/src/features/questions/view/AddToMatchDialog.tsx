@@ -45,7 +45,12 @@ function RowUsage({ id }: { id: string }) {
     )
 }
 
-export function AddToMatchDialog({ rows, onClose }: { rows: BankQuestion[] | null; onClose: () => void }) {
+export function AddToMatchDialog({ rows, onClose, onDone }: {
+    rows: BankQuestion[] | null
+    onClose: () => void
+    /** The rows are in the match now — the caller drops them from whatever it had ticked. */
+    onDone?: () => void
+}) {
     const tournaments = useTournaments({ limit: 50 })
     const [tournamentId, setTournamentId] = useState("")
     const [matchId, setMatchId] = useState("")
@@ -112,6 +117,7 @@ export function AddToMatchDialog({ rows, onClose }: { rows: BankQuestion[] | nul
             void queryClient.invalidateQueries({
                 queryKey: ["match-detail", tournamentId, matchId],
             })
+            onDone?.()
             onClose()
         },
         onError: (error) => {
