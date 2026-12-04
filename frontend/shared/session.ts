@@ -130,20 +130,6 @@ export interface MyMatch {
     tournamentName: string
 }
 
-export function useClaimCode() {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: (code: string) =>
-            api<{ matchId: string; tournamentId: string; slug: string; label: string }>("/api/join/claim", {
-                method: "POST",
-                body: JSON.stringify({ code }),
-            }),
-        onSuccess: () => {
-            void queryClient.invalidateQueries()
-        },
-    })
-}
-
 export function useMyMatches(options: { enabled: boolean } = { enabled: true }) {
     return useQuery({
         queryKey: ["my-matches"],

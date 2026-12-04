@@ -19,7 +19,6 @@ import { ChangePasswordPage } from "@shared/results/ChangePasswordPage"
 import { PlayerSettingsPage } from "@shared/settings/PlayerSettingsPage"
 import { SettingsLink } from "@shared/settings/SettingsLink"
 import { PrivacyPage } from "@shared/privacy/PrivacyPage"
-import { CodePage } from "./pages/CodePage"
 import { ErrorBoundary } from "@shared/lib/error-boundary"
 import { IconField } from "@shared/decors/icon-field"
 import { GlowWash } from "@shared/decors/glow-wash"
@@ -271,7 +270,6 @@ function App() {
                         <Route path="/password" element={<ChangePasswordPage />} />
                         <Route path="/settings" element={<PlayerSettingsPage />} />
                         <Route path="/privacy" element={<PrivacyPage />} />
-                        <Route path="/code" element={<CodePage />} />
                     </Route>
                     <Route path="*" element={<NotFoundPage />} />
                 </Route>
