@@ -27,7 +27,7 @@ Five hostnames, one backend, every API call same-origin:
 | Host | Serves | Proxies to `aoc-backend:3000` |
 |---|---|---|
 | `portal.aoc.olympia-custom.io.vn` | console / admin | `/portal/*`, `/api/*`, `/spectate/*` |
-| `gameplay.aoc.olympia-custom.io.vn` | player deck | `/api/*` (the live socket is `/api/matches/{id}/live/stream`) |
+| `gameplay.aoc.olympia-custom.io.vn` | player deck, plus the LED view at `.../matches/{id}/audience` | `/api/*` (the live socket is `/api/matches/{id}/live/stream`), `/spectate/*` |
 | `results.aoc.olympia-custom.io.vn` | results + Google sign-in | `/api/*`, `/public/*`, `/auth/google*` |
 | `audience.aoc.olympia-custom.io.vn` | audience app ("Khán giả cùng leo núi") | `/spectate/*`, `/public/*`, `/api/*` |
 | `livekit.aoc.olympia-custom.io.vn` | LiveKit signal (`wss://`) | — (media: UDP 7882, TCP 7881) |
@@ -142,6 +142,12 @@ base image, the upload uses `mc` (a static S3 client copied in from its own imag
 small sleep loop (`scripts/backup/scheduler.sh`) waits for 02:00 ICT. That keeps the build
 to registry pulls only — an apt step needed a Debian mirror on port 80, which some boxes
 do not have.
+
+The backup image is built **from the postgres service's own image**: compose passes its
+`image:` (or `POSTGRES_IMAGE` from `configs/.env`) as a build arg, so `pg_dump` is always
+the server's version and the build pulls nothing extra for it. `podman compose up -d`
+does not build a missing image on older podman-compose (1.0.x) — a fresh checkout needs
+`--build`, or the container fails with `docker.io/library/aoc-app_backup: access denied`.
 
 ```bash
 podman compose --env-file configs/.env up -d --build backup   # build + start

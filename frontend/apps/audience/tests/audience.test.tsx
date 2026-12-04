@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { AudienceScreen } from "@/components/AudienceScreen"
-import { audienceCtx, type AudienceRemaining } from "@/lib/audience"
+import { AudienceScreen } from "@shared/deck/audience"
+import { audienceCtx, type AudienceRemaining } from "@shared/deck/audience-view"
 import type { PlayerView } from "@shared/deck/types"
 
 function view(over: Partial<PlayerView> = {}): PlayerView {

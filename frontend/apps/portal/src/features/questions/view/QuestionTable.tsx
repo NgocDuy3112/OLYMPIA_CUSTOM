@@ -23,6 +23,7 @@ export function QuestionTable({
     onPreview,
     onTransition,
     onDelete,
+    onAdded,
 }: {
     rows: BankQuestion[]
     showKind: boolean
@@ -35,6 +36,7 @@ export function QuestionTable({
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
     onDelete: (row: BankQuestion) => void
+    onAdded: (row: BankQuestion) => void
 }) {
     return (
         <Card>
@@ -61,7 +63,10 @@ export function QuestionTable({
                                 if (answer.includes("⚠")) answerCls = "text-destructive"
                             }
                             return (
-                                <TableRow key={row.id}>
+                                <TableRow
+                                    key={row.id}
+                                    data-state={selected.has(row.id) ? "selected" : undefined}
+                                >
                                     <TableCell>
                                         <SelectBox
                                             row={row}
@@ -104,6 +109,7 @@ export function QuestionTable({
                                             onEdit={onEdit}
                                             onTransition={onTransition}
                                             onDelete={onDelete}
+                                            onAdded={onAdded}
                                         />
                                     </TableCell>
                                 </TableRow>

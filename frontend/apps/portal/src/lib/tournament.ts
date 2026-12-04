@@ -104,6 +104,9 @@ export function useMatches(tournamentId: string) {
                 `/portal/tournaments/${tournamentId}/matches?limit=100`
             ),
         enabled: Boolean(tournamentId),
+        // The controller lease goes stale on its own (90 s), so the list has to look again
+        // for the "Điều khiển" button to light up when the other desk stops.
+        refetchInterval: 15_000,
     })
 }
 

@@ -19,7 +19,8 @@ function ControlBanner({ control }: { control: ConsoleControl }) {
             className="absolute inset-x-0 top-0 z-40 flex flex-wrap items-center justify-center gap-3 border-b border-amber-500/40 bg-amber-500/10 px-3 py-2 text-center font-sans text-xs font-medium text-amber-800 backdrop-blur dark:text-amber-300"
         >
             <span>
-                Đang điều khiển: <b>{control.controllerName}</b> — mỗi trận chỉ có một người điều hành.
+                Chế độ xem — <b>{control.controllerName}</b> đang điều khiển trận này. Mỗi trận
+                chỉ có một người điều hành; bạn xem được toàn bộ màn hình nhưng không bấm được.
             </span>
             <Button size="sm" variant="outline" onClick={control.takeover}>
                 Nhận quyền điều khiển
@@ -63,7 +64,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                 <Lobby
                     data={model.lobby}
                     mc={{
-                        canStart: true,
+                        canStart: !model.control.blocked,
                         opensMatch: true,
                         busy: model.busy,
                         onStart: model.onStart,
@@ -98,10 +99,10 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                 <Lobby
                     data={model.lobby}
                     mc={{
-                        canStart: true,
+                        canStart: !model.control.blocked,
                         busy: model.busy,
                         onStart: model.onStart,
-                        onEndMatch: model.endMatch,
+                        ...(model.control.blocked ? {} : { onEndMatch: model.endMatch }),
                         endingMatch: model.endingMatch,
                     }}
                     hint={startErrorHint}
@@ -125,7 +126,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
             <StageShell fullHeight>
                 <ControlBanner control={model.control} />
                 {screen}
-                <AssistantSheet surface={model.assistant} />
+                {!model.control.blocked && <AssistantSheet surface={model.assistant} />}
                 {model.adjustFor && (
                     <AdjustScoreDialog
                         playerName={facts.baseCards.find((c) => c.id === model.adjustFor)?.name ?? model.adjustFor}

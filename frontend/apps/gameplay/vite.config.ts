@@ -10,6 +10,9 @@ export default createAppConfig({
     envDir: path.resolve(dir, "../../../configs"),
     proxy: {
         "/api": apiProxy(true),
+        // The LED view at /tournaments/:id/matches/:id/audience reads the public
+        // spectate feed — same path the audience host proxies.
+        "/spectate": apiProxy(true),
         // The Google entry point lives on the backend; without this the host answers
         // with the SPA shell and the sign-in flow never starts (results already proxies it).
         "/auth/google": apiProxy(),

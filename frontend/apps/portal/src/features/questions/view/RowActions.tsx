@@ -12,6 +12,7 @@ export function RowActions({
     onEdit,
     onTransition,
     onDelete,
+    onAdded,
 }: {
     row: BankQuestion
     isAdmin: boolean
@@ -19,6 +20,7 @@ export function RowActions({
     onEdit: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
     onDelete: (row: BankQuestion) => void
+    onAdded: (row: BankQuestion) => void
 }) {
     const [adding, setAdding] = useState(false)
     return (
@@ -70,7 +72,13 @@ export function RowActions({
             >
                 <Trash2 className="size-3.5" aria-hidden />
             </Button>
-            {adding && <AddToMatchDialog rows={[row]} onClose={() => setAdding(false)} />}
+            {adding && (
+                <AddToMatchDialog
+                    rows={[row]}
+                    onClose={() => setAdding(false)}
+                    onDone={() => onAdded(row)}
+                />
+            )}
         </div>
     )
 }

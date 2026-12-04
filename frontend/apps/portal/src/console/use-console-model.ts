@@ -157,15 +157,19 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         },
     }
 
+    const liveLoaded = v !== undefined
     useEffect(() => {
         if (!tournamentId || !matchId) return
+        // Wait for the first read: claiming before it would steal a match another desk
+        // already holds. Watching is not claiming — the holder keeps the lease.
+        if (!liveLoaded || control.blocked) return
         const ping = () => {
             void postControl(tournamentId, matchId, false).catch(() => {})
         }
         ping()
         const timer = setInterval(ping, 10_000)
         return () => clearInterval(timer)
-    }, [tournamentId, matchId])
+    }, [tournamentId, matchId, liveLoaded, control.blocked])
 
     const endMatch = async () => {
         if (transition.isPending) return
@@ -280,6 +284,12 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         selectedPlayerId: projection.selectedPlayerId ?? null,
     })
 
+    // A viewer may look, not touch: the dialogs behind the rail's score clicks would only
+    // collect a write the server refuses.
+    const watchedAdjust = control.blocked
+        ? { ...adjust, openAdjust: () => {}, openRegrade: () => {} }
+        : adjust
+
     const facts = consoleFactsOf({
         transport,
         baseCards,
@@ -287,9 +297,17 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         judging,
         commits,
         plans,
-        openAdjust: adjust.openAdjust,
-        openRegrade: adjust.openRegrade,
+        openAdjust: watchedAdjust.openAdjust,
+        openRegrade: watchedAdjust.openRegrade,
     })
     const roundModule = projection.tiebreak !== undefined ? tieBreakModule : roundModuleOf(roundId)
-    return { phase: "deck", control, facts, roundModule, host: transport.host, assistant: transport.assistant, ...adjust }
+    return {
+        phase: "deck",
+        control,
+        facts,
+        roundModule,
+        host: transport.host,
+        assistant: transport.assistant,
+        ...watchedAdjust,
+    }
 }

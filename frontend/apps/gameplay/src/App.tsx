@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { BrowserRouter, Outlet, Route, Routes, useLocation, useParams, useOutletContext } from "react-router-dom"
 import { AppShell } from "@/components/layout/AppShell"
 import { NotFoundPage } from "@/pages/NotFoundPage"
+import { AudienceRoute } from "@/pages/AudienceRoute"
 import { PrivacyPage } from "@shared/privacy/PrivacyPage"
 import { PlayerShell } from "@/components/player-shell"
 import { ApiError } from "@shared/lib/api"
@@ -90,6 +91,12 @@ function App() {
             <div className="relative z-10">
             <BrowserRouter>
             <Routes>
+                {/* The LED surface stands alone: no player chrome, no session gate. */}
+                <Route
+                    path="/tournaments/:tournamentId/matches/:matchId/audience"
+                    element={<AudienceRoute />}
+                />
+
                 <Route element={<AppShell />}>
                     <Route path="/" element={<RootRedirect />} />
                     <Route path="/tournaments/:tournamentId" element={<TournamentLayout />}>

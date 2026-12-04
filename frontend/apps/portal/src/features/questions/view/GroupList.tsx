@@ -15,6 +15,7 @@ export function GroupList({
     onPreview,
     onTransition,
     onDelete,
+    onAdded,
     onAdd,
     onAddHint,
 }: {
@@ -30,6 +31,7 @@ export function GroupList({
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
     onDelete: (row: BankQuestion) => void
+    onAdded: (row: BankQuestion) => void
     onAdd: (bucket: string) => void
     onAddHint: (keywordId: string, openDialog?: boolean) => void
 }) {
@@ -46,6 +48,7 @@ export function GroupList({
         onPreview,
         onTransition,
         onDelete,
+        onAdded,
         onAdd,
         onAddHint,
     }

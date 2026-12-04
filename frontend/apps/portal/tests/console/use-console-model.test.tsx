@@ -360,3 +360,36 @@ describe("useConsoleModel — ending the match", () => {
         })
     })
 })
+
+describe("useConsoleModel — a second operator watching the desk", () => {
+    it("does not claim a match another desk is holding, and shows it read-only", async () => {
+        const { result, fetchMock } = renderModel({
+            [LIVE]: {
+                body: liveView({
+                    controller: { id: "other", name: "Người điều hành khác", active: true },
+                }),
+            },
+        })
+
+        await waitFor(() => expect(phaseOf(result.current)).toBe("deck"))
+        expect(result.current.control.blocked).toBe(true)
+        expect(result.current.control.controllerName).toBe("Người điều hành khác")
+
+        const controlCalls = fetchMock.mock.calls.filter(
+            ([url]) => String(url) === CONTROL_PATH
+        )
+        expect(controlCalls).toHaveLength(0)
+    })
+
+    it("claims the match itself when the desk is empty", async () => {
+        const { result, fetchMock } = renderModel()
+
+        await waitFor(() => expect(phaseOf(result.current)).toBe("deck"))
+        expect(result.current.control.blocked).toBe(false)
+        await waitFor(() =>
+            expect(
+                fetchMock.mock.calls.some(([url]) => String(url) === CONTROL_PATH)
+            ).toBe(true)
+        )
+    })
+})

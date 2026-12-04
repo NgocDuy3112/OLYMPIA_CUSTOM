@@ -42,7 +42,10 @@ export function useQuestionsPage() {
             })
             return { previous }
         },
-        onSuccess: () => {
+        onSuccess: (_question, input) => {
+            // The row just changed under the operator's cursor: drop its tick so the
+            // next bulk action does not pick it up again.
+            selection.deselect(input.id)
             dialogs.setFlash(null)
             dialogs.setConfirming(null)
             void queryClient.invalidateQueries({ queryKey: ["questions"] })
@@ -57,7 +60,8 @@ export function useQuestionsPage() {
 
     const remove = useMutation({
         mutationFn: (id: string) => api<void>(`/portal/questions/${id}`, { method: "DELETE" }),
-        onSuccess: () => {
+        onSuccess: (_result, id) => {
+            selection.deselect(id)
             dialogs.setFlash(null)
             dialogs.setConfirming(null)
             void queryClient.invalidateQueries({ queryKey: ["questions"] })
@@ -74,18 +78,21 @@ export function useQuestionsPage() {
                 body: JSON.stringify(input),
             }),
         onSuccess: (report, input) => {
-            selection.clearSelection()
             dialogs.setBulkFlash(bulkFlashOf(input, report))
         },
         onError: (cause, input) => {
             if (cause instanceof ApiError && isBulkReport(cause.body)) {
-                selection.clearSelection()
                 dialogs.setBulkFlash(bulkFlashOf(input, cause.body))
                 return
             }
             dialogs.setBulkFlash(errorMessage(cause))
         },
-        onSettled: () => invalidateList(queryClient),
+        // Whichever way it ended, the rows it touched are done: leaving them ticked
+        // would feed the same questions into the next bulk action.
+        onSettled: () => {
+            selection.clearSelection()
+            invalidateList(queryClient)
+        },
     })
 
     const rows = list.data?.items ?? []
@@ -146,7 +153,6 @@ export function useQuestionsPage() {
         bulkBusy: bulk.isPending,
         bulkStatus: (to: Status) => runBulk({ action: "status", ids: [...selection.selected.keys()], status: to }),
         bulkDuplicate: () => runBulk({ action: "duplicate", ids: [...selection.selected.keys()] }),
-        bulkBucket: (bucket: string) => runBulk({ action: "group", ids: [...selection.selected.keys()], bucket }),
     }
 }
 

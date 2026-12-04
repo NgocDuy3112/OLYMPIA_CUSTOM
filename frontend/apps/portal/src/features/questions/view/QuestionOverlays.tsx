@@ -33,7 +33,11 @@ export function QuestionOverlays({ model }: { model: QuestionsPageModel }) {
             />
 
             {model.addRows !== null && (
-                <AddToMatchDialog rows={model.addRows} onClose={() => model.setAddRows(null)} />
+                <AddToMatchDialog
+                    rows={model.addRows}
+                    onClose={() => model.setAddRows(null)}
+                    onDone={model.clearSelection}
+                />
             )}
         </>
     )

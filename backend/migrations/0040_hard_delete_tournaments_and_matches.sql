@@ -20,6 +20,21 @@ ALTER TABLE "match_assembly_events" DROP CONSTRAINT IF EXISTS "match_assembly_ev
 ALTER TABLE "match_assembly_events" ADD CONSTRAINT "match_assembly_events_match_id_matches_id_fk" FOREIGN KEY ("match_id") REFERENCES "public"."matches"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "tournament_standings" DROP CONSTRAINT IF EXISTS "tournament_standings_tournament_id_tournaments_id_fk";--> statement-breakpoint
 ALTER TABLE "tournament_standings" ADD CONSTRAINT "tournament_standings_tournament_id_tournaments_id_fk" FOREIGN KEY ("tournament_id") REFERENCES "public"."tournaments"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+-- Nothing is deleted by hiding it any more: the rows parked behind `deleted_at` go for
+-- real, so a player's seat list and the schedule stop offering matches nobody can open.
+-- Guarded, so a database that already ran this file (columns gone) re-runs cleanly.
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'matches' AND column_name = 'deleted_at'
+  ) THEN
+    DELETE FROM "matches"
+     WHERE "deleted_at" IS NOT NULL
+        OR "tournament_id" IN (SELECT "id" FROM "tournaments" WHERE "deleted_at" IS NOT NULL);
+    DELETE FROM "tournaments" WHERE "deleted_at" IS NOT NULL;
+  END IF;
+END $$;--> statement-breakpoint
 -- The remaining partial unique index carried `deleted_at IS NULL` in its predicate;
 -- rebuild it without the column it names before that column disappears. (The join-code
 -- index went with its column back in 0008.)

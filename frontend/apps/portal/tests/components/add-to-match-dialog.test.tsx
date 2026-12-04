@@ -29,9 +29,9 @@ const match = { id: "m1", label: "Bảng 1", stageId: "s1", slot: 1, status: "UP
 
 const ASSEMBLE_URL = "PATCH /portal/tournaments/t1/matches/m1/assemble"
 
-function draw(detail: { body: unknown; status?: number }) {
+function draw(detail: { body: unknown; status?: number }, onDone?: () => void) {
     return renderWithProviders(
-        <AddToMatchDialog rows={[row]} onClose={() => {}} />,
+        <AddToMatchDialog rows={[row]} onClose={() => {}} onDone={onDone} />,
         {
             routes: {
                 "GET /portal/tournaments?limit=50&offset=0": { body: { items: [tournament], total: 1 } },
@@ -65,6 +65,39 @@ describe("AddToMatchDialog — the revision it assembles against", () => {
             return found
         })
         expect(JSON.parse(call?.[1]?.body as string).baseRevision).toBe(7)
+    })
+
+    it("reports the rows it put in the match, so the page can drop their ticks", async () => {
+        const done = vi.fn()
+        draw({ body: { ...match, assemblyRevision: 3, assemblyEvents: [] } }, done)
+        const user = await chooseMatch()
+
+        expect(done).not.toHaveBeenCalled()
+        await user.click(screen.getByRole("button", { name: "Thêm vào trận" }))
+
+        await waitFor(() => expect(done).toHaveBeenCalledTimes(1))
+    })
+
+    it("keeps the ticks when the assemble is refused", async () => {
+        const done = vi.fn()
+        renderWithProviders(
+            <AddToMatchDialog rows={[row]} onClose={() => {}} onDone={done} />,
+            {
+                routes: {
+                    "GET /portal/tournaments?limit=50&offset=0": { body: { items: [tournament], total: 1 } },
+                    "GET /portal/tournaments/t1/matches?limit=100": { body: { items: [match], total: 1 } },
+                    "GET /portal/questions/q1/usage": { body: { items: [] } },
+                    "GET /portal/tournaments/t1/matches/m1": { body: { ...match, assemblyRevision: 3, assemblyEvents: [] } },
+                    [ASSEMBLE_URL]: { status: 409, body: { message: "stale revision" } },
+                },
+            }
+        )
+        const user = await chooseMatch()
+
+        await user.click(screen.getByRole("button", { name: "Thêm vào trận" }))
+
+        await waitFor(() => expect(screen.getByText("stale revision")).toBeInTheDocument())
+        expect(done).not.toHaveBeenCalled()
     })
 
     it("will not submit while the current revision is unknown", async () => {

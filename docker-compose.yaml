@@ -7,7 +7,9 @@ x-logging: &logging
 services:
   postgres:
     container_name: aoc-postgresql
-    image: docker.io/library/postgres:18-trixie
+    # The backup image is built FROM this same image (see scripts/backup/Dockerfile),
+    # so pg_dump is always the server's own version. Override once here to move both.
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:18-trixie}
     restart: unless-stopped
     logging: *logging
     environment:
@@ -106,6 +108,8 @@ services:
     build:
       context: ./scripts/backup
       dockerfile: Dockerfile
+      args:
+        POSTGRES_IMAGE: ${POSTGRES_IMAGE:-docker.io/library/postgres:18-trixie}
     restart: unless-stopped
     logging: *logging
     env_file:

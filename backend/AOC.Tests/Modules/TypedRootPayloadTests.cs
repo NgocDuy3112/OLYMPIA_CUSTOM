@@ -50,7 +50,7 @@ public class TypedRootPayloadTests
 
         Assert.Equal(
             ["id", "stageId", "slot", "label", "status", "scheduledAt", "players", "questions",
-             "assemblyRevision", "assembledAt"],
+             "assemblyRevision", "assembledAt", "controllerId", "controllerName", "controllerActive"],
             KeysOf(wire));
         Assert.Equal("LIVE", wire.GetProperty("status").GetString());
         Assert.Equal(1, wire.GetProperty("players").GetArrayLength());

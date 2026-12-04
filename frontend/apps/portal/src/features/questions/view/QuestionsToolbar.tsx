@@ -2,7 +2,8 @@ import { Search } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@shared/ui/button"
 import { Input } from "@shared/ui/input"
-import { TABS, type Status, type UrlState } from "../model"
+import { TABS, type BankQuestion, type Status, type UrlState } from "../model"
+import { SelectAllRowsBox } from "./SelectBox"
 
 const SELECT_CLASS =
     "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -11,6 +12,9 @@ export function QuestionsToolbar({
     state,
     searchInput,
     counts,
+    rows,
+    selected,
+    onToggleAll,
     update,
     setSearchInput,
     searchNow,
@@ -18,12 +22,25 @@ export function QuestionsToolbar({
     state: UrlState
     searchInput: string
     counts?: Record<string, number>
+    rows: BankQuestion[]
+    selected: Map<string, BankQuestion>
+    onToggleAll: () => void
     update: (patch: Partial<UrlState>) => void
     setSearchInput: (value: string) => void
     searchNow: () => void
 }) {
     return (
         <div className="flex flex-wrap items-end gap-3">
+            <label className="flex h-8 items-center gap-2 text-sm">
+                <SelectAllRowsBox rows={rows} selected={selected} onToggleAll={onToggleAll} />
+                Chọn tất cả
+                {selected.size > 0 && (
+                    <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                        {selected.size}
+                    </span>
+                )}
+            </label>
+
             <label className="grid gap-1 text-sm">
                 Trạng thái
                 <select

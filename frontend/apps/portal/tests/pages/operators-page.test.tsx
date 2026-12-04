@@ -63,3 +63,95 @@ describe("OperatorsPage", () => {
         expect(within(dialog).getByText("Hai mật khẩu chưa giống nhau")).toBeInTheDocument()
     })
 })
+
+describe("OperatorsPage — editing and deleting a staff account", () => {
+    const OPERATOR = {
+        id: "op1",
+        username: "ca.dem",
+        displayName: "Ca đêm",
+        role: "OPERATOR",
+        disabledAt: null,
+        createdAt: "2026-11-01T00:00:00.000Z",
+        email: "night@staff.test",
+    }
+    const ADMIN = {
+        id: "ad1",
+        username: "root",
+        displayName: "Root",
+        role: "ADMIN",
+        disabledAt: null,
+        createdAt: "2026-10-01T00:00:00.000Z",
+        email: null,
+    }
+    const ME = {
+        id: "ad1",
+        username: "root",
+        displayName: "Root",
+        role: "ADMIN",
+        emailVerified: true,
+        totpEnabled: false,
+        avatarUrl: null,
+    }
+
+    it("edits the three fields an admin manages", async () => {
+        const user = userEvent.setup()
+        const { fetchMock } = renderWithProviders(<OperatorsPage />, {
+            routes: {
+                "GET /portal/operators": { body: { items: [ADMIN, OPERATOR] } },
+                "GET /portal/auth/me": { body: ME },
+                "PATCH /portal/operators/op1": { body: { ...OPERATOR, displayName: "Ca sáng" } },
+            },
+        })
+
+        await user.click(await screen.findByRole("button", { name: "Sửa ca.dem" }))
+        const dialog = await screen.findByRole("dialog")
+        const name = within(dialog).getByLabelText("Tên hiển thị")
+        await user.clear(name)
+        await user.type(name, "Ca sáng")
+        await user.click(within(dialog).getByRole("button", { name: "Lưu" }))
+
+        const call = fetchMock?.mock.calls.find(
+            ([url, init]) => url === "/portal/operators/op1" && init?.method === "PATCH"
+        )
+        expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+            username: "ca.dem",
+            displayName: "Ca sáng",
+            email: "night@staff.test",
+        })
+    })
+
+    it("deletes an operator only after the confirm", async () => {
+        const user = userEvent.setup()
+        const { fetchMock } = renderWithProviders(<OperatorsPage />, {
+            routes: {
+                "GET /portal/operators": { body: { items: [ADMIN, OPERATOR] } },
+                "GET /portal/auth/me": { body: ME },
+                "DELETE /portal/operators/op1": { status: 204, body: undefined },
+            },
+        })
+
+        await user.click(await screen.findByRole("button", { name: "Xoá ca.dem" }))
+        const dialog = await screen.findByRole("dialog")
+        expect(within(dialog).getByText(/xoá hẳn khỏi hệ thống/)).toBeInTheDocument()
+        await user.click(within(dialog).getByRole("button", { name: "Xoá" }))
+
+        expect(
+            fetchMock?.mock.calls.some(
+                ([url, init]) => url === "/portal/operators/op1" && init?.method === "DELETE"
+            )
+        ).toBe(true)
+    })
+
+    it("offers no row actions on an admin account", async () => {
+        renderWithProviders(<OperatorsPage />, {
+            routes: {
+                "GET /portal/operators": { body: { items: [ADMIN] } },
+                "GET /portal/auth/me": { body: ME },
+            },
+        })
+
+        expect(await screen.findByText("Root")).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Sửa root" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Xoá root" })).toBeNull()
+    })
+})

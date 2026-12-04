@@ -39,6 +39,15 @@ public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
             u.Id, u.Username, u.DisplayName, u.Role, u.DisabledAt, u.CreatedAt, u.Email)).ToList();
     }
 
+    public async Task<PublicOperator> RequireOperatorAsync(Guid userId)
+    {
+        var row = await db.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId && u.Role == UserRole.OPERATOR)
+            ?? throw ApiException.NotFound($"no operator {userId}");
+        return new PublicOperator(
+            row.Id, row.Username, row.DisplayName, row.Role, row.DisabledAt, row.CreatedAt, row.Email);
+    }
+
     public async Task<CreatedOperator> CreateOperatorAsync(JsonElement body)
     {
         var username = Validate.RequiredString(body, "username", minLength: 3, maxLength: 50,
@@ -91,6 +100,111 @@ public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
             new InviteToken(user.Id.ToString(), user.TokenVersion, "invite"));
 
         return new CreatedOperator(user.Id, user.Username, inviteToken);
+    }
+
+    /// <summary>
+    /// Edits an operator's own fields — the username they sign in with, the name the desk
+    /// shows, and the address password recovery looks them up by. Admins are managed as
+    /// admins, not through this route, so only OPERATOR rows are targets here.
+    /// </summary>
+    public async Task<PublicOperator> UpdateOperatorAsync(Guid userId, JsonElement body)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.Role == UserRole.OPERATOR)
+            ?? throw ApiException.NotFound($"no operator {userId}");
+
+        if (body.TryGetProperty("username", out var usernameEl) && usernameEl.ValueKind != JsonValueKind.Null)
+        {
+            var username = Validate.OptionalString(body, "username", minLength: 3, maxLength: 50,
+                pattern: UsernamePattern);
+            if (username is null)
+                throw ApiException.BadRequest("/username: Expected string");
+            user.Username = username;
+        }
+
+        if (body.TryGetProperty("displayName", out var nameEl) && nameEl.ValueKind != JsonValueKind.Null)
+        {
+            var displayName = Validate.OptionalString(body, "displayName", minLength: 1, maxLength: 100);
+            if (displayName is null)
+                throw ApiException.BadRequest("/displayName: Expected string");
+            user.DisplayName = displayName;
+        }
+
+        if (body.TryGetProperty("email", out var emailEl))
+        {
+            if (emailEl.ValueKind == JsonValueKind.Null
+                || (emailEl.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(emailEl.GetString())))
+            {
+                user.Email = null;
+            }
+            else if (emailEl.ValueKind == JsonValueKind.String)
+            {
+                var email = PlayerProfileRules.NormalizeEmail(emailEl.GetString()!);
+                if (!PlayerProfileRules.EmailOk(email))
+                    throw ApiException.BadRequest("/email: String does not match pattern");
+                user.Email = email;
+            }
+            else
+            {
+                throw ApiException.BadRequest("/email: Expected string");
+            }
+        }
+
+        user.UpdatedAt = DateTime.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" })
+        {
+            if (user.Email is not null)
+            {
+                var taken = await db.Users.AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == user.Email && u.Id != user.Id);
+                if (taken is not null)
+                    throw ApiException.Conflict("Email này đã thuộc về một tài khoản khác.");
+            }
+            throw ApiException.Conflict("Username already taken");
+        }
+
+        return new PublicOperator(
+            user.Id, user.Username, user.DisplayName, user.Role, user.DisabledAt, user.CreatedAt, user.Email);
+    }
+
+    /// <summary>
+    /// Removes an operator account for good. What they authored stays on the record: the
+    /// questions, assembly events and score adjustments they created are re-attributed to
+    /// the admin doing the delete. A tournament they own, or any trace of them as a
+    /// contestant, refuses the delete — an account that owns a competition cannot vanish
+    /// from under it.
+    /// </summary>
+    public async Task DeleteOperatorAsync(Guid userId, Guid actorId)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.Role == UserRole.OPERATOR)
+            ?? throw ApiException.NotFound($"no operator {userId}");
+
+        var owned = await db.Tournaments.CountAsync(t => t.OwnerId == userId);
+        if (owned > 0)
+            throw ApiException.Conflict(
+                $"người vận hành này còn sở hữu {owned} giải đấu — xoá giải trước");
+
+        var played = await db.Answers.AnyAsync(a => a.UserId == userId)
+            || await db.MatchEvents.AnyAsync(e => e.UserId == userId)
+            || await db.MatchStats.AnyAsync(s => s.UserId == userId)
+            || await db.TournamentStandings.AnyAsync(s => s.UserId == userId)
+            || await db.ScoreAdjustments.AnyAsync(s => s.UserId == userId);
+        if (played)
+            throw ApiException.Conflict(
+                "người vận hành này có lịch sử thi đấu — hãy khoá tài khoản thay vì xoá");
+
+        await db.QuestionBank.Where(q => q.CreatedBy == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(q => q.CreatedBy, actorId));
+        await db.MatchAssemblyEvents.Where(e => e.ActorId == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(e => e.ActorId, actorId));
+        await db.ScoreAdjustments.Where(s => s.CreatedBy == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(s => s.CreatedBy, (Guid?)actorId));
+
+        db.Users.Remove(user);
+        await db.SaveChangesAsync();
     }
 
     public async Task<InviteAccepted> AcceptInviteAsync(JsonElement body)

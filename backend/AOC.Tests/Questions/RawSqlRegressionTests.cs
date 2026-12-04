@@ -336,7 +336,7 @@ public class RawSqlRegressionTests
             Assert.Equal(fixture.Question.Id, updated.Id);
             var usageStore = new QuestionUsageStore(db);
             var usage = await usageStore.QuestionUsageAsync(fixture.Question.Id.ToString());
-            Assert.Contains(usage, u => u.Id == fixture.Match.Id);
+            Assert.Contains(usage, u => u.Id == fixture.Match.Id && u.TournamentName.Length > 0);
         }
         finally
         {

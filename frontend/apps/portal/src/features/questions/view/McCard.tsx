@@ -18,6 +18,7 @@ export function McCard({
     onPreview,
     onTransition,
     onDelete,
+    onAdded,
 }: {
     row: BankQuestion
     selected: Map<string, BankQuestion>
@@ -29,6 +30,7 @@ export function McCard({
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
     onDelete: (row: BankQuestion) => void
+    onAdded: (row: BankQuestion) => void
 }) {
     const payload = row.payload as {
         options?: Array<{ id: string; text: string }>
@@ -38,8 +40,10 @@ export function McCard({
     const correct = new Set(payload.correctSet ?? [])
     const unanswerable = correct.size === 0
 
+    const picked = selected.has(row.id)
+
     return (
-        <Card>
+        <Card className={picked ? "bg-primary/5 ring-primary/40" : undefined}>
             <CardContent className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-1 items-start gap-2">
@@ -94,6 +98,7 @@ export function McCard({
                     onEdit={onEdit}
                     onTransition={onTransition}
                     onDelete={onDelete}
+                    onAdded={onAdded}
                 />
             </div>
             </CardContent>

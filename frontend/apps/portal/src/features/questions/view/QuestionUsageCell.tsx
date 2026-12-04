@@ -7,10 +7,10 @@ export function QuestionUsageCell({ matches }: { matches?: QuestionUsageItem[] }
             {matches.map((match) => (
                 <span
                     key={match.id}
-                    className="rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground"
-                    title={`${match.label} · ${match.status}`}
+                    className="max-w-56 truncate rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground"
+                    title={`${match.tournamentName} - ${match.label} · ${match.status}`}
                 >
-                    {match.label}
+                    {`${match.tournamentName} - ${match.label}`}
                 </span>
             ))}
         </span>

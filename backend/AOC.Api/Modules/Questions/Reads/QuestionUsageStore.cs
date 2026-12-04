@@ -12,10 +12,12 @@ public sealed class QuestionUsageStore(AOCDbContext db)
         return await db.Database
             .SqlQueryRaw<QuestionUsage>(
                 """
-                SELECT id, tournament_id, label, stage_id, status::text
-                  FROM matches
-                 WHERE questions @> {0}::jsonb
-                 ORDER BY updated_at DESC
+                SELECT m.id, m.tournament_id, t.name AS tournament_name, m.label,
+                       m.stage_id, m.status::text
+                  FROM matches m
+                  JOIN tournaments t ON t.id = m.tournament_id
+                 WHERE m.questions @> {0}::jsonb
+                 ORDER BY m.updated_at DESC
                  LIMIT 20
                 """,
                 needle)
