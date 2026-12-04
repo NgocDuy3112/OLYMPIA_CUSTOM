@@ -171,20 +171,18 @@ export function MatchesTab({
                                             className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs"
                                         >
                                             {nameOf(userId)}
-                                            {match.status === "UPCOMING" && (
-                                                <button
-                                                    type="button"
-                                                    aria-label={`Gỡ ${nameOf(userId)} khỏi trận`}
-                                                    title="Gỡ khỏi trận — thí sinh vào nhầm mã"
-                                                    disabled={eject.isPending}
-                                                    onClick={() =>
-                                                        eject.mutate({ matchId: match.id, userId })
-                                                    }
-                                                    className="text-muted-foreground hover:text-destructive"
-                                                >
-                                                    <X className="size-3" aria-hidden />
-                                                </button>
-                                            )}
+                                            <button
+                                                type="button"
+                                                aria-label={`Gỡ ${nameOf(userId)} khỏi trận`}
+                                                title="Gỡ khỏi trận — thí sinh vào nhầm mã"
+                                                disabled={eject.isPending}
+                                                onClick={() =>
+                                                    eject.mutate({ matchId: match.id, userId })
+                                                }
+                                                className="text-muted-foreground hover:text-destructive"
+                                            >
+                                                <X className="size-3" aria-hidden />
+                                            </button>
                                         </span>
                                     ))}
                                 </div>

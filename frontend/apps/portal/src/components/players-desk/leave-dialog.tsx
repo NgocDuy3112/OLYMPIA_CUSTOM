@@ -49,7 +49,8 @@ export function LeaveDialog({
                                 ))}
                             </select>
                             <FieldDescription>
-                                Từ chối nếu thí sinh đã có kết quả ở giải này.
+                                Kết quả đã thi đấu vẫn được giữ; suất ở các trận chưa đấu
+                                được trả lại.
                             </FieldDescription>
                         </Field>
 

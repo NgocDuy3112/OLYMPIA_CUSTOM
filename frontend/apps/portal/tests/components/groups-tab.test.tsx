@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 import { GroupsTab } from "@/components/groups-tab"
@@ -173,5 +173,53 @@ describe("the two numbers on a group row", () => {
         const row = (await screen.findByText("An")).closest("tr")!
         const cells = [...row.querySelectorAll("td")].map((td) => (td.textContent || "").trim())
         expect(cells[3]).toBe("—")
+    })
+})
+
+describe("GroupsTab — taking a contestant out of the tournament", () => {
+    const REMOVE_URL = (userId: string) => `DELETE /portal/tournaments/${TOURNAMENT}/players/${userId}`
+
+    it("confirms, then DELETEs a drawn contestant", async () => {
+        const user = userEvent.setup()
+        const fetchMock = stubFetch({
+            [GROUPS_URL]: { body: tables() },
+            [REMOVE_URL("u1")]: { status: 204, body: undefined },
+        })
+        render()
+
+        await user.click(await screen.findByRole("button", { name: "Gỡ An khỏi giải" }))
+        const dialog = await screen.findByRole("dialog")
+        expect(within(dialog).getByText(/Kết quả đã thi đấu vẫn được giữ/)).toBeInTheDocument()
+        await user.click(within(dialog).getByRole("button", { name: "Xoá" }))
+
+        await waitFor(() =>
+            expect(
+                fetchMock.mock.calls.some(
+                    ([url, init]) => String(url) === `/portal/tournaments/${TOURNAMENT}/players/u1` && init?.method === "DELETE"
+                )
+            ).toBe(true)
+        )
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    })
+
+    it("offers the same way out for a contestant not drawn yet", async () => {
+        const user = userEvent.setup()
+        const fetchMock = stubFetch({
+            [GROUPS_URL]: { body: tables() },
+            [REMOVE_URL("u3")]: { status: 204, body: undefined },
+        })
+        render()
+
+        await user.click(await screen.findByRole("button", { name: "Gỡ Cường khỏi giải" }))
+        const dialog = await screen.findByRole("dialog")
+        await user.click(within(dialog).getByRole("button", { name: "Xoá" }))
+
+        await waitFor(() =>
+            expect(
+                fetchMock.mock.calls.some(
+                    ([url, init]) => String(url) === `/portal/tournaments/${TOURNAMENT}/players/u3` && init?.method === "DELETE"
+                )
+            ).toBe(true)
+        )
     })
 })

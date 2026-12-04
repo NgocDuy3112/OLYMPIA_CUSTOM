@@ -49,7 +49,7 @@ export function PlayersTable({
                     className="text-destructive"
                     disabled={row.enrollments.length === 0}
                     onClick={() => onLeave(row)}
-                    title="Rời một giải (từ chối nếu đã thi đấu)"
+                    title="Rời một giải — kết quả đã thi đấu vẫn được giữ"
                 >
                     <Trash2 className="size-3.5" />
                     Bỏ

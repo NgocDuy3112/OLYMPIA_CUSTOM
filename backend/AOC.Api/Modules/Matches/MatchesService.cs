@@ -286,10 +286,11 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
             m.Id == mid && m.TournamentId == Guid.Parse(tournamentId));
         if (match is null)
             throw new MatchError(MatchErrorCode.NOT_FOUND, $"match {matchId} not found");
-        if (match.Status != MatchStatus.UPCOMING)
-            throw new MatchError(MatchErrorCode.IMMUTABLE,
-                $"match {matchId} is {match.Status} and its seats can no longer be changed");
 
+        // A seat can be taken back at any point: a contestant who typed the wrong code
+        // must not stay in the match because the clock already started. The seats are
+        // the list the match plays from, not the record of what happened — answers,
+        // stats and results keep the user id either way.
         var seats = match.PlayersList;
         if (!MatchSeats.IsSeatedInMatch(seats, uid))
             throw new MatchError(MatchErrorCode.NOT_FOUND, $"no seat for {userId} in match {matchId}");
