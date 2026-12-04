@@ -69,7 +69,6 @@ export interface MatchDetail {
     discord: MatchDiscord | null
     createdAt: string
     updatedAt: string
-    deletedAt: string | null
     assemblyEvents: MatchAssemblyEvent[]
 }
 

@@ -15,7 +15,7 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
 
     public async Task<TournamentEntity> RequireTournamentAsync(Guid tournamentId)
         => await db.Tournaments.AsNoTracking()
-               .FirstOrDefaultAsync(t => t.Id == tournamentId && t.DeletedAt == null)
+               .FirstOrDefaultAsync(t => t.Id == tournamentId)
            ?? throw new MatchError(MatchErrorCode.NOT_FOUND, $"tournament {tournamentId} not found");
 
     public async Task<MatchScope> RequireMatchScopeAsync(string tournamentId, string matchId)
@@ -31,12 +31,12 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
 
     public async Task<MatchEntity> GetMatchByIdAsync(string matchId)
         => await db.Matches.AsNoTracking()
-               .FirstOrDefaultAsync(m => m.Id == Guid.Parse(matchId) && m.DeletedAt == null)
+               .FirstOrDefaultAsync(m => m.Id == Guid.Parse(matchId))
            ?? throw new MatchError(MatchErrorCode.NOT_FOUND, $"match {matchId} not found");
 
     private Task<MatchEntity?> FindMatchAsync(Guid tournamentId, Guid matchId)
         => db.Matches.AsNoTracking().FirstOrDefaultAsync(m =>
-            m.Id == matchId && m.TournamentId == tournamentId && m.DeletedAt == null);
+            m.Id == matchId && m.TournamentId == tournamentId);
 
 
     private static void AssertRoundConfigKeys(TournamentEntity tournament, Dictionary<string, RoundConfig> roundConfigs)
@@ -127,7 +127,7 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
     {
         var tid = Guid.Parse(tournamentId);
         var query = db.Matches.AsNoTracking()
-            .Where(m => m.TournamentId == tid && m.DeletedAt == null);
+            .Where(m => m.TournamentId == tid);
         if (statusFilter is not null)
         {
             var status = Enum.Parse<MatchStatus>(statusFilter);
@@ -283,7 +283,7 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         var uid = Guid.Parse(userId);
 
         var match = await db.Matches.FirstOrDefaultAsync(m =>
-            m.Id == mid && m.TournamentId == Guid.Parse(tournamentId) && m.DeletedAt == null);
+            m.Id == mid && m.TournamentId == Guid.Parse(tournamentId));
         if (match is null)
             throw new MatchError(MatchErrorCode.NOT_FOUND, $"match {matchId} not found");
         if (match.Status != MatchStatus.UPCOMING)
@@ -311,8 +311,7 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
                 $"match {matchId} is {existing.Status} and cannot be deleted");
 
         var tracked = await db.Matches.FirstAsync(m => m.Id == Guid.Parse(matchId));
-        tracked.DeletedAt = DateTime.UtcNow;
-        tracked.UpdatedAt = DateTime.UtcNow;
+        db.Matches.Remove(tracked);
         await db.SaveChangesAsync();
         return tracked;
     }

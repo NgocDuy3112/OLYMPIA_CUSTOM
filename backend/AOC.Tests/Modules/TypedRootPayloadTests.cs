@@ -65,7 +65,7 @@ public class TypedRootPayloadTests
         Assert.Equal(
             ["id", "tournamentId", "stageId", "scheduledAt", "label", "status", "kind", "slot", "players",
              "roundConfigs", "questions", "assemblyRevision", "assembledAt", "controllerId",
-             "controllerHeartbeatAt", "live", "discord", "createdAt", "updatedAt", "deletedAt",
+             "controllerHeartbeatAt", "live", "discord", "createdAt", "updatedAt",
              "assemblyEvents"],
             KeysOf(wire));
         Assert.Equal(match.Id, wire.GetProperty("id").GetGuid());
@@ -95,7 +95,7 @@ public class TypedRootPayloadTests
 
         Assert.Equal(
             ["id", "name", "slug", "visibility", "ownerId", "current", "rounds", "format", "stages",
-             "roundRules", "discordGuildId", "closedAt", "createdAt", "updatedAt", "deletedAt", "places"],
+             "roundRules", "discordGuildId", "closedAt", "createdAt", "updatedAt", "places"],
             KeysOf(wire));
         Assert.Equal(7, wire.GetProperty("places").GetInt32());
         Assert.Equal(JsonValueKind.Object, wire.GetProperty("roundRules").ValueKind);

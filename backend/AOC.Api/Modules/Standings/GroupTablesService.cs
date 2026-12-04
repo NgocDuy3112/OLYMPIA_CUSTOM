@@ -27,7 +27,7 @@ public sealed class GroupTablesService(AOCDbContext db)
             from m in db.Matches.AsNoTracking()
             join r in db.MatchResults.AsNoTracking() on m.Id equals r.MatchId
             where m.TournamentId == tournamentId && m.Kind == MatchKind.STANDARD
-                  && stageIds.Contains(m.StageId) && m.DeletedAt == null
+                  && stageIds.Contains(m.StageId)
             // Q2: an unscheduled match (scheduled_at NULL) is not "first" — PostgreSQL
             // sorts NULLs first, which would reorder every stage that has one.
             orderby m.ScheduledAt == null, m.ScheduledAt, m.Slot
@@ -53,7 +53,7 @@ public sealed class GroupTablesService(AOCDbContext db)
     {
         var id = Guid.Parse(tournamentId);
         var exists = await db.Tournaments.AsNoTracking()
-            .AnyAsync(t => t.Id == id && t.DeletedAt == null);
+            .AnyAsync(t => t.Id == id);
         if (!exists) return new GroupTables([], [], []);
 
         var roster = await RosterWithGroupsAsync(id);

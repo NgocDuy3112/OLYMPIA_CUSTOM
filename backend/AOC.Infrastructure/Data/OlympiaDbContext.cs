@@ -140,7 +140,7 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.TournamentId, x.Status });
             e.HasIndex(x => new { x.TournamentId, x.StageId, x.Slot })
                 .IsUnique()
-                .HasFilter("deleted_at IS NULL AND slot IS NOT NULL");
+                .HasFilter("slot IS NOT NULL");
             e.HasIndex(x => x.Players).HasMethod("gin");
             e.Property(x => x.StageId).IsRequired();
             e.Property(x => x.Label).IsRequired();

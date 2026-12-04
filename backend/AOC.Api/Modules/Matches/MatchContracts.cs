@@ -61,12 +61,11 @@ public sealed record MatchDetail(
     JsonElement? Discord,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    DateTime? DeletedAt,
     List<MatchAssemblyEvent> AssemblyEvents)
 {
     public static MatchDetail Of(MatchEntity row, List<MatchAssemblyEvent> assemblyEvents) => new(
         row.Id, row.TournamentId, row.StageId, row.ScheduledAt, row.Label, row.Status, row.Kind, row.Slot,
         row.Players, row.RoundConfigs, row.Questions, row.AssemblyRevision, row.AssembledAt,
         row.ControllerId, row.ControllerHeartbeatAt, row.Live, row.Discord,
-        row.CreatedAt, row.UpdatedAt, row.DeletedAt, assemblyEvents);
+        row.CreatedAt, row.UpdatedAt, assemblyEvents);
 }

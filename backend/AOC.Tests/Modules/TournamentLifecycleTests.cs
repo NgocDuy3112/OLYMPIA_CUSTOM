@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using AOC.Api.Modules.Matches;
 using AOC.Api.Modules.Tournaments;
 using AOC.Domain.Contracts;
 using AOC.Infrastructure.Data;
@@ -48,13 +49,13 @@ public class TournamentLifecycleTests
         return new Seeded(tournamentId, ownerId);
     }
 
-    private static async Task AddMatchAsync(AOCDbContext db, Guid tournamentId, MatchStatus status,
-        bool deleted = false)
+    private static async Task<Guid> AddMatchAsync(AOCDbContext db, Guid tournamentId, MatchStatus status)
     {
         var now = DateTime.UtcNow;
+        var matchId = Guid.NewGuid();
         db.Matches.Add(new MatchEntity
         {
-            Id = Guid.NewGuid(),
+            Id = matchId,
             TournamentId = tournamentId,
             StageId = "s1",
             ScheduledAt = now,
@@ -64,10 +65,10 @@ public class TournamentLifecycleTests
             RoundConfigs = JsonDefaults.Serialize(new Dictionary<string, RoundConfig>()),
             Questions = JsonDefaults.Serialize(Array.Empty<MatchQuestion>()),
             CreatedAt = now,
-            UpdatedAt = now,
-            DeletedAt = deleted ? now : null
+            UpdatedAt = now
         });
         await db.SaveChangesAsync();
+        return matchId;
     }
 
     [DbFact]
@@ -127,14 +128,13 @@ public class TournamentLifecycleTests
     }
 
     [DbFact]
-    public async Task Delete_refuses_while_non_deleted_matches_exist_and_reports_the_count()
+    public async Task Delete_refuses_while_matches_exist_and_reports_the_count()
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var db = AuthTestDb.OpenDb();
         var seeded = await SeedAsync(db);
         await AddMatchAsync(db, seeded.TournamentId, MatchStatus.UPCOMING);
         await AddMatchAsync(db, seeded.TournamentId, MatchStatus.FINISHED);
-        await AddMatchAsync(db, seeded.TournamentId, MatchStatus.UPCOMING, deleted: true);
 
         var service = new TournamentsService(db);
         var error = await CaptureAsync(() => service.DeleteTournamentAsync(seeded.TournamentId.ToString()));
@@ -144,25 +144,26 @@ public class TournamentLifecycleTests
         Assert.Contains("2 match(es)", error.Message);
 
         db.ChangeTracker.Clear();
-        var row = await db.Tournaments.AsNoTracking().FirstAsync(t => t.Id == seeded.TournamentId);
-        Assert.Null(row.DeletedAt);
+        Assert.True(await db.Tournaments.AsNoTracking()
+            .AnyAsync(t => t.Id == seeded.TournamentId));
     }
 
     [DbFact]
-    public async Task Delete_soft_deletes_once_every_match_is_deleted()
+    public async Task Delete_removes_the_row_once_every_match_is_gone()
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var db = AuthTestDb.OpenDb();
         var seeded = await SeedAsync(db);
-        await AddMatchAsync(db, seeded.TournamentId, MatchStatus.FINISHED, deleted: true);
+        var matchId = await AddMatchAsync(db, seeded.TournamentId, MatchStatus.UPCOMING);
 
-        var service = new TournamentsService(db);
-        await service.DeleteTournamentAsync(seeded.TournamentId.ToString());
+        await new MatchesService(db, new MatchAssemblyService(db))
+            .DeleteMatchAsync(seeded.TournamentId.ToString(), matchId.ToString());
+        await new TournamentsService(db).DeleteTournamentAsync(seeded.TournamentId.ToString());
 
         db.ChangeTracker.Clear();
-        var row = await db.Tournaments.AsNoTracking().FirstAsync(t => t.Id == seeded.TournamentId);
-        Assert.NotNull(row.DeletedAt);
-        Assert.False(row.Current);
+        Assert.False(await db.Tournaments.AsNoTracking()
+            .AnyAsync(t => t.Id == seeded.TournamentId));
+        Assert.False(await db.Matches.AsNoTracking().AnyAsync(m => m.Id == matchId));
     }
 
     private static async Task<TournamentError> CaptureAsync(Func<Task> action)

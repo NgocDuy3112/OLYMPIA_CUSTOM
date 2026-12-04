@@ -76,7 +76,6 @@ public sealed class RosterService(AOCDbContext db)
             .ToListAsync();
 
         var tournaments = await db.Tournaments.AsNoTracking()
-            .Where(t => t.DeletedAt == null)
             .Select(t => new { t.Id, t.Name, t.Current, t.ClosedAt })
             .ToListAsync();
         var byId = tournaments.ToDictionary(t => t.Id);
@@ -230,7 +229,6 @@ public sealed class RosterService(AOCDbContext db)
             """
             SELECT count(*)::int AS "Value" FROM matches m
              WHERE m.tournament_id = {0}::uuid
-               AND m.deleted_at IS NULL
                AND m.players @> {1}::jsonb
             """,
             tid, needle).SingleAsync();

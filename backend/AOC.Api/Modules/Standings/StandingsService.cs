@@ -14,7 +14,7 @@ public sealed class StandingsService(AOCDbContext db)
         var rows = await (
             from m in db.Matches.AsNoTracking()
             join r in db.MatchResults.AsNoTracking() on m.Id equals r.MatchId
-            where m.TournamentId == tournamentId && m.Kind == MatchKind.STANDARD && m.DeletedAt == null
+            where m.TournamentId == tournamentId && m.Kind == MatchKind.STANDARD
             // Q2: an unscheduled match (scheduled_at NULL) is not "first" — PostgreSQL
             // sorts NULLs first, which would reorder every stage that has one.
             orderby m.ScheduledAt == null, m.ScheduledAt, m.Slot
@@ -35,7 +35,7 @@ public sealed class StandingsService(AOCDbContext db)
     private async Task<List<StandingsBuilder.StageRef>> TournamentStagesAsync(Guid tournamentId)
     {
         var row = await db.Tournaments.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == tournamentId && t.DeletedAt == null);
+            .FirstOrDefaultAsync(t => t.Id == tournamentId);
         if (row is null) return [];
         return row.StagesList.Select(s => new StandingsBuilder.StageRef(s.Id, s.Title)).ToList();
     }
@@ -55,7 +55,7 @@ public sealed class StandingsService(AOCDbContext db)
     {
         var id = Guid.Parse(tournamentId);
         var exists = await db.Tournaments.AsNoTracking()
-            .AnyAsync(t => t.Id == id && t.DeletedAt == null);
+            .AnyAsync(t => t.Id == id);
         if (!exists) return [];
 
         return StandingsBuilder.Build(new StandingsBuilder.BuildStandingsInput(

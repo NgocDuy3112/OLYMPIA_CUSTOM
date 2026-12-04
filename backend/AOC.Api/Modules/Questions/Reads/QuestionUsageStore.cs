@@ -14,8 +14,7 @@ public sealed class QuestionUsageStore(AOCDbContext db)
                 """
                 SELECT id, tournament_id, label, stage_id, status::text
                   FROM matches
-                 WHERE deleted_at IS NULL
-                   AND questions @> {0}::jsonb
+                 WHERE questions @> {0}::jsonb
                  ORDER BY updated_at DESC
                  LIMIT 20
                 """,

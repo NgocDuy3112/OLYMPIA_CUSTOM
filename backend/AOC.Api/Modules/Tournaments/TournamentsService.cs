@@ -74,7 +74,7 @@ public sealed class TournamentsService(AOCDbContext db)
     {
         var id = Guid.Parse(tournamentId);
         var row = await db.Tournaments.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
+            .FirstOrDefaultAsync(t => t.Id == id);
         if (row is null)
             throw new TournamentError(TournamentErrorCode.NOT_FOUND, $"tournament {tournamentId} not found");
         return row;
@@ -144,7 +144,7 @@ public sealed class TournamentsService(AOCDbContext db)
     public async Task<PageResult<TournamentEntity>> ListTournamentsAsync(
         bool? current, bool? mine, Guid ownerId, Page page, Guid viewerId, string viewerRole)
     {
-        var query = db.Tournaments.AsNoTracking().Where(t => t.DeletedAt == null);
+        var query = db.Tournaments.AsNoTracking();
 
         if (current is not null) query = query.Where(t => t.Current == current);
         if (mine is true) query = query.Where(t => t.OwnerId == ownerId);
@@ -335,7 +335,7 @@ public sealed class TournamentsService(AOCDbContext db)
     }
 
     private async Task<bool> HasAssembledMatchAsync(Guid tournamentId)
-        => await db.Matches.AnyAsync(m => m.TournamentId == tournamentId && m.DeletedAt == null);
+        => await db.Matches.AnyAsync(m => m.TournamentId == tournamentId);
 
     public async Task<TournamentEntity> CloseTournamentAsync(string tournamentId)
     {
@@ -343,8 +343,8 @@ public sealed class TournamentsService(AOCDbContext db)
         var now = DateTime.UtcNow;
 
         var closed = await db.Tournaments
-            .Where(t => t.Id == id && t.DeletedAt == null && t.ClosedAt == null
-                        && !db.Matches.Any(m => m.TournamentId == id && m.DeletedAt == null
+            .Where(t => t.Id == id && t.ClosedAt == null
+                        && !db.Matches.Any(m => m.TournamentId == id
                                                   && m.Status == MatchStatus.LIVE))
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(t => t.ClosedAt, now)
@@ -354,7 +354,7 @@ public sealed class TournamentsService(AOCDbContext db)
         if (closed == 0)
         {
             var existing = await db.Tournaments.AsNoTracking()
-                .FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
+                .FirstOrDefaultAsync(t => t.Id == id);
             if (existing is null)
                 throw new TournamentError(TournamentErrorCode.NOT_FOUND, $"tournament {tournamentId} not found");
             if (existing.ClosedAt is not null)
@@ -370,18 +370,16 @@ public sealed class TournamentsService(AOCDbContext db)
     {
         var id = Guid.Parse(tournamentId);
         var row = await db.Tournaments
-            .FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null);
+            .FirstOrDefaultAsync(t => t.Id == id);
         if (row is null)
             throw new TournamentError(TournamentErrorCode.NOT_FOUND, $"tournament {tournamentId} not found");
 
-        var matches = await db.Matches.CountAsync(m => m.TournamentId == id && m.DeletedAt == null);
+        var matches = await db.Matches.CountAsync(m => m.TournamentId == id);
         if (matches > 0)
             throw new TournamentError(TournamentErrorCode.CONFLICT,
                 $"tournament {tournamentId} still has {matches} match(es) — delete them first");
 
-        row.DeletedAt = DateTime.UtcNow;
-        row.UpdatedAt = DateTime.UtcNow;
-        row.Current = false;
+        db.Tournaments.Remove(row);
         await db.SaveChangesAsync();
         return row;
     }

@@ -20,7 +20,6 @@ public sealed record TournamentDetail(
     DateTime? ClosedAt,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    DateTime? DeletedAt,
     int Places)
 {
     public static TournamentDetail Of(TournamentEntity row, int places) => new(
@@ -28,5 +27,5 @@ public sealed record TournamentDetail(
         row.Rounds, row.Format, row.Stages,
         JsonDefaults.Serialize(AocRulebook.ResolveRoundRules(row.RoundsList, row.RoundRulesMap)),
         row.DiscordGuildId,
-        row.ClosedAt, row.CreatedAt, row.UpdatedAt, row.DeletedAt, places);
+        row.ClosedAt, row.CreatedAt, row.UpdatedAt, places);
 }

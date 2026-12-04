@@ -241,7 +241,7 @@ public sealed partial class LiveService
     {
         var match = await matches.GetMatchByIdAsync(matchId.ToString());
         var tournament = await db.Tournaments.AsNoTracking()
-            .FirstAsync(t => t.Id == match.TournamentId && t.DeletedAt == null);
+            .FirstAsync(t => t.Id == match.TournamentId);
 
         var live = await reader.ReadLiveAsync(matchId);
         var board = await ScoreTableAsync(match, live);

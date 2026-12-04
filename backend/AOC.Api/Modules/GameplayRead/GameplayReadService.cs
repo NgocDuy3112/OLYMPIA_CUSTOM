@@ -134,9 +134,9 @@ public sealed class GameplayReadService(AOCDbContext db, MatchesService matches,
         var byId = Guid.TryParse(token, out var id);
         var row = byId
             ? await db.Tournaments.AsNoTracking().FirstOrDefaultAsync(t =>
-                t.Id == id && t.Visibility == Visibility.PUBLIC && t.DeletedAt == null)
+                t.Id == id && t.Visibility == Visibility.PUBLIC)
             : await db.Tournaments.AsNoTracking().FirstOrDefaultAsync(t =>
-                t.Slug == token && t.Visibility == Visibility.PUBLIC && t.DeletedAt == null);
+                t.Slug == token && t.Visibility == Visibility.PUBLIC);
         if (row is null)
             throw new TournamentError(TournamentErrorCode.NOT_FOUND, $"tournament {token} not found");
         return row;
@@ -152,7 +152,7 @@ public sealed class GameplayReadService(AOCDbContext db, MatchesService matches,
     public async Task<List<object>> ListPublicTournamentsAsync()
     {
         var rows = await db.Tournaments.AsNoTracking()
-            .Where(t => t.Visibility == Visibility.PUBLIC && t.DeletedAt == null)
+            .Where(t => t.Visibility == Visibility.PUBLIC)
             .OrderBy(t => t.CreatedAt)
             .ToListAsync();
         return rows.Select(r => (object)Present.TournamentSummary(r)).ToList();

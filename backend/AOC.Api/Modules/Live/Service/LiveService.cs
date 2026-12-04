@@ -92,7 +92,7 @@ public sealed partial class LiveService
     public async Task<bool> IsTournamentPublicAsync(Guid tournamentId)
     {
         var row = await db.Tournaments.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == tournamentId && t.DeletedAt == null);
+            .FirstOrDefaultAsync(t => t.Id == tournamentId);
         if (row is null) return false;
         return row.Visibility == Visibility.PUBLIC;
     }

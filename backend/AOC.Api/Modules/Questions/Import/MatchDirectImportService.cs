@@ -305,8 +305,7 @@ public sealed class MatchDirectImportService(
 
             var match = await db.Matches.AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == Guid.Parse(matchId)
-                    && m.TournamentId == Guid.Parse(tournamentId)
-                    && m.DeletedAt == null)
+                    && m.TournamentId == Guid.Parse(tournamentId))
                 ?? throw new QuestionError(QuestionErrorCode.NOT_FOUND, $"match {matchId} not found");
 
             var existing = match.QuestionsList
