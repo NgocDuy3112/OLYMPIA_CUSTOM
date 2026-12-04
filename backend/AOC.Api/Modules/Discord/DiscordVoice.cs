@@ -33,7 +33,7 @@ public interface IDiscordVoice
 }
 
 /// <summary>
-/// Voice state for Về Đích Riêng (phase 2), per the owner's rule:
+/// Voice state for Về Đích Riêng (phase 2) only, per the owner's rule:
 ///
 /// * "Đếm giờ" (<c>ve-dich.startClock</c>) → server-mute + deafen
 ///   every seated contestant except the current player (the one answering out loud, who is
@@ -43,6 +43,9 @@ public interface IDiscordVoice
 /// * a buzz (<c>ve-dich.buzz</c>) → everyone audible again;
 /// * every way a question/turn/round can end → timer dropped + everyone audible (safety net:
 ///   a contestant must never be left muted when the console skips the buzz stage).
+///
+/// Về Đích Chung (phase 1) is graded by the console's ticks, not spoken: nothing is muted
+/// there, so the room stays audible while the operator reads each seat's verdict.
 ///
 /// The guild to act in is the match's tournament's own (<c>tournaments.discord_guild_id</c>)
 /// when set, else the env default (<c>DISCORD_GUILD_ID</c>); with no guild anywhere the
@@ -89,6 +92,9 @@ public sealed class DiscordVoice(
         switch (action)
         {
             case LiveAction.VeDichStartClock:
+                // Only phase 2 is answered out loud around a muted room; phase 1 (Chung)
+                // is ticked on the console and must never touch anyone's mic.
+                if (PhaseOf(record) != 2) break;
                 // Only the player answering out loud stays audible.
                 if (AnswererOf(record) is { } answerer)
                     Dispatch($"mute others of {matchId}", token =>
@@ -300,6 +306,19 @@ public sealed class DiscordVoice(
             // keep going. Mute state is best effort, never a game dependency.
             logger.LogWarning(error,
                 "discord voice call failed for match {MatchId} member {DiscordId}", matchId, discordId);
+        }
+    }
+
+    private static int? PhaseOf(LiveRecord<JsonElement> record)
+    {
+        try
+        {
+            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState state) return null;
+            return state.Phase;
+        }
+        catch
+        {
+            return null;
         }
     }
 
