@@ -98,10 +98,10 @@ public static partial class LiveRoutes
 
         app.MapGet("/portal/tournaments/{tournamentId}/matches/{matchId}/live", async (HttpContext http) =>
         {
-            var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
+            await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
             var tournamentId = Validate.RouteUuid(http, "tournamentId");
             var matchId = Validate.RouteUuid(http, "matchId");
-            await LiveMatchGuard.RequirePortalWriteAsync(http, tournamentId, matchId, user);
+            await LiveMatchGuard.RequireConsoleViewAsync(http, tournamentId, matchId);
             var service = http.RequestServices.GetRequiredService<LiveService>();
             var payload = await service.ConsoleViewOfAsync(Guid.Parse(matchId));
             if (payload is null) throw ApiException.NotFound("no live round");

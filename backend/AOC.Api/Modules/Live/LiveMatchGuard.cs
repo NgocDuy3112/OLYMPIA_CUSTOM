@@ -57,6 +57,16 @@ public static class LiveMatchGuard
         return match;
     }
 
+    /// <summary>
+    /// Read access to a match's console view. Any staff account may watch — the operator
+    /// whose tournament is not on the desk still sees what the room sees. Driving the match
+    /// is a different question (<see cref="RequirePortalWriteAsync"/>, on top of the
+    /// controller lease).
+    /// </summary>
+    public static Task<MatchEntity> RequireConsoleViewAsync(
+        HttpContext http, string tournamentId, string matchId)
+        => RequirePairAsync(http, tournamentId, matchId);
+
     public static async Task<MatchEntity> RequirePortalWriteAsync(
         HttpContext http, string tournamentId, string matchId, UserEntity user)
     {

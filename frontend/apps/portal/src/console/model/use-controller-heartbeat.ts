@@ -4,10 +4,19 @@ import { postHeartbeat } from "@/lib/live"
 
 const HEARTBEAT_INTERVAL_MS = 30_000
 
-export function useControllerHeartbeat(tournamentId: string, matchId: string): string | null {
+/**
+ * Renews the controller lease while this console holds the match. A viewer keeps it off:
+ * its 409 ("match is controlled by …") is not an error to show, it is the banner's job.
+ */
+export function useControllerHeartbeat(
+    tournamentId: string,
+    matchId: string,
+    enabled = true
+): string | null {
     const [refusal, setRefusal] = useState<string | null>(null)
 
     useEffect(() => {
+        if (!enabled) return
         let stopped = false
         const beat = async () => {
             try {
@@ -34,7 +43,8 @@ export function useControllerHeartbeat(tournamentId: string, matchId: string): s
             stopped = true
             clearInterval(timer)
         }
-    }, [tournamentId, matchId])
+    }, [tournamentId, matchId, enabled])
 
+    if (!enabled) return null
     return refusal
 }

@@ -324,8 +324,10 @@ public sealed class ConsoleLiveHub(
 
         try
         {
-            await LiveMatchGuard.RequirePortalWriteAsync(
-                http, ParseTournamentIdFromPath(http), MatchId, user);
+            // Any staff account may subscribe to the console view; every write it sends is
+            // still checked against the controller lease server-side.
+            await LiveMatchGuard.RequireConsoleViewAsync(
+                http, ParseTournamentIdFromPath(http), MatchId);
         }
         catch (ApiException ex)
         {

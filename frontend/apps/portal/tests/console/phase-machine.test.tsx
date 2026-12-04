@@ -257,14 +257,14 @@ describe("the console's single-controller lock", () => {
     it("runs the strip normally when no one else holds the match", async () => {
         draw()
         expect(await screen.findByRole("button", { name: "Về sảnh" })).toBeTruthy()
-        expect(screen.queryByText(/Đang điều khiển/)).toBeNull()
+        expect(screen.queryByText(/Chế độ xem/)).toBeNull()
     })
 
     it("flips to a read-only banner when another operator holds an active lease", async () => {
         draw({
             [LIVE]: { body: liveView({ controller: { id: "other1", name: "Minh", active: true } }) },
         })
-        expect(await screen.findByText(/Đang điều khiển/)).toBeInTheDocument()
+        expect(await screen.findByText(/Chế độ xem/)).toBeInTheDocument()
         expect(screen.getByText("Minh")).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Nhận quyền điều khiển" })).toBeTruthy()
         await waitFor(() => {

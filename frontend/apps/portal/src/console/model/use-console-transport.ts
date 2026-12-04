@@ -1,6 +1,7 @@
 import { useCountdown, useServerClock } from "@shared/lib/clock"
 import { fetchOperatorRtcToken, useAudioGate, useHostBroadcast, useMediaPolicy, useRtcPeerControls, useRtcPeerTracks, useRtcRoom, type HostBroadcast, type RtcPeerControlsMap } from "@shared/lib/rtc"
 import { useLive, useLiveAction, type ConsoleQuestion, type LiveResponse, type Projection } from "@/lib/live"
+import { useMe } from "@/lib/session"
 import type { LiveAction } from "@/lib/live-actions"
 import { collapseKeywordVerdicts, collapseVeDichJudges } from "@/lib/live-actions"
 import { consoleRefusalOf } from "./console-refusal"
@@ -40,9 +41,16 @@ export function useConsoleTransport(tournamentId: string, matchId: string): Cons
     const chainWriter = useLiveAction(tournamentId, matchId)
     const scoreWriter = useLiveAction(tournamentId, matchId)
     const send = (action: LiveAction) => writer.mutate(action)
-    const heartbeatError = useControllerHeartbeat(tournamentId, matchId)
     const assistant = useConsoleAssistant(send)
     const live = useLive(tournamentId, matchId, clock.sync, assistant.ingest)
+
+    // A console that is only watching must not beat: the holder renews the lease, and a
+    // viewer's 409 would read as a failure.
+    const me = useMe()
+    const controller = live.data?.controller ?? null
+    const watching =
+        controller !== null && controller.active && me.data != null && controller.id !== me.data.id
+    const heartbeatError = useControllerHeartbeat(tournamentId, matchId, !watching)
 
     const v = live.data
     const projection = v?.projection

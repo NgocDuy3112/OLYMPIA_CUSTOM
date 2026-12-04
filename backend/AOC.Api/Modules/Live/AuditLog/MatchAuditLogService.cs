@@ -48,19 +48,9 @@ public sealed class MatchAuditLogService(AOCDbContext db)
             .FirstOrDefaultAsync(m => m.Id == matchId)
             ?? throw ApiException.NotFound("match not found");
 
-        // Read-only claim: the same predicate as ClaimControlAsync, but a GET must never
-        // write — no stealing and no renewing the controller lease here (reviewer amendment).
-        if (!MatchControl.CanHold(
-                match.ControllerId, match.ControllerHeartbeatAt, actorId,
-                takeover: false, DateTime.UtcNow))
-        {
-            var holderName = await db.Users.AsNoTracking()
-                .Where(u => u.Id == match.ControllerId)
-                .Select(u => u.DisplayName)
-                .FirstOrDefaultAsync();
-            throw ApiException.Conflict($"match is controlled by {holderName ?? "another operator"}");
-        }
-
+        // The log is a read: viewers on another desk keep it open while someone else drives
+        // the match. It used to hide behind the controller lease, which made the panel error
+        // out for everyone but the holder.
         var audits = await db.AuditEvents.AsNoTracking()
             .Where(e => e.MatchId == matchId && (before == null || e.CreatedAt < before))
             .OrderByDescending(e => e.CreatedAt)

@@ -75,3 +75,22 @@ describe("the controller heartbeat", () => {
         expect(result.current).toBeNull()
     })
 })
+
+describe("the controller heartbeat — a console that is only watching", () => {
+    it("never beats while the viewer flag is off", async () => {
+        vi.useFakeTimers()
+        const fetchMock = vi.fn(async () => jsonResponse(OK))
+        vi.stubGlobal("fetch", fetchMock)
+
+        const { result } = renderHook(() => useControllerHeartbeat("t1", "m1", false))
+        await flush()
+
+        await act(async () => {
+            vi.advanceTimersByTime(90_000)
+        })
+        await flush()
+
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(result.current).toBeNull()
+    })
+})
