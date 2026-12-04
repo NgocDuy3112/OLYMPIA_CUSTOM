@@ -17,6 +17,32 @@ public static class AdminRoutes
 
         app.MapPatch("/portal/operators/{userId}/status", (Delegate)SetOperatorStatusAsync);
 
+        app.MapPatch("/portal/operators/{userId}", async (HttpContext http) =>
+        {
+            var actor = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN");
+            var userId = Guid.Parse(Validate.RouteUuid(http, "userId"));
+            var body = Validate.Object(await Validate.ReadJsonBodyAsync(http));
+            var service = http.RequestServices.GetRequiredService<AdminService>();
+            var updated = await service.UpdateOperatorAsync(userId, body);
+
+            await AuditAsync(http, actor.Id, updated, "operator_updated");
+            return Results.Json(updated, JsonApi.Options);
+        });
+
+        app.MapDelete("/portal/operators/{userId}", async (HttpContext http) =>
+        {
+            var actor = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN");
+            var userId = Guid.Parse(Validate.RouteUuid(http, "userId"));
+            var service = http.RequestServices.GetRequiredService<AdminService>();
+            var row = await service.RequireOperatorAsync(userId);
+
+            await service.DeleteOperatorAsync(userId, actor.Id);
+            await AuditAsync(http, actor.Id, row, "operator_deleted");
+
+            http.Response.StatusCode = 204;
+            return Results.Empty;
+        });
+
         app.MapPatch("/portal/players/{userId}/status", (Delegate)SetPlayerStatusAsync);
 
         app.MapPost("/portal/operators", async (HttpContext http) =>
@@ -73,6 +99,25 @@ public static class AdminRoutes
 
         return Results.Json(account, JsonApi.Options);
     }
+
+    private static Task AuditAsync(HttpContext http, Guid actorId,
+        AdminService.PublicOperator operatorRow, string action)
+    {
+        var audit = http.RequestServices.GetRequiredService<AOC.Infrastructure.Audit.AuditService>();
+        return audit.AuditAsync(new AOC.Infrastructure.Audit.AuditEvent
+        {
+            Action = action,
+            ActorId = actorId,
+            TargetId = operatorRow.Id,
+            Ip = http.Connection.RemoteIpAddress?.ToString(),
+            UserAgent = http.Request.Headers.UserAgent.ToString(),
+            Details = new OperatorAudit(
+                operatorRow.Id, operatorRow.Username, operatorRow.DisplayName, operatorRow.Email)
+        });
+    }
+
+    private sealed record OperatorAudit(
+        Guid UserId, string Username, string DisplayName, string? Email);
 
     private sealed record AccountStatusAudit(
         Guid UserId, string Username, string Role, DateTime? DisabledAt);

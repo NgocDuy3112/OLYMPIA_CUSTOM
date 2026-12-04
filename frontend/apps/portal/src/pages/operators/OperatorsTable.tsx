@@ -1,8 +1,22 @@
+import { Pencil, Trash2 } from "lucide-react"
 import { Badge } from "@shared/ui/badge"
+import { Button } from "@shared/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@shared/ui/table"
 import { dateFormat, type Operator } from "./model"
 
-export function OperatorsTable({ operators }: { operators: Operator[] }) {
+export function OperatorsTable({
+    operators,
+    meId,
+    busy,
+    onEdit,
+    onDelete,
+}: {
+    operators: Operator[]
+    meId: string | null
+    busy: boolean
+    onEdit: (operator: Operator) => void
+    onDelete: (operator: Operator) => void
+}) {
     return (
         <Table>
             <TableHeader>
@@ -13,6 +27,7 @@ export function OperatorsTable({ operators }: { operators: Operator[] }) {
                     <TableHead className="w-28">Vai trò</TableHead>
                     <TableHead className="w-32">Ngày tạo</TableHead>
                     <TableHead className="w-28">Trạng thái</TableHead>
+                    <TableHead className="w-28 text-right">Thao tác</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -40,6 +55,37 @@ export function OperatorsTable({ operators }: { operators: Operator[] }) {
                             </TableCell>
                             <TableCell>
                                 <Badge variant={statusVariant}>{statusText}</Badge>
+                            </TableCell>
+                            <TableCell>
+                                {operator.role === "OPERATOR" && (
+                                    <div className="flex items-center justify-end gap-1">
+                                        <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            aria-label={`Sửa ${operator.username}`}
+                                            title="Sửa tên đăng nhập / tên hiển thị / email"
+                                            disabled={busy}
+                                            onClick={() => onEdit(operator)}
+                                        >
+                                            <Pencil className="size-3.5" aria-hidden />
+                                        </Button>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            className="text-destructive"
+                                            aria-label={`Xoá ${operator.username}`}
+                                            title={
+                                                operator.id === meId
+                                                    ? "Không xoá được tài khoản đang đăng nhập"
+                                                    : "Xoá hẳn tài khoản này"
+                                            }
+                                            disabled={busy || operator.id === meId}
+                                            onClick={() => onDelete(operator)}
+                                        >
+                                            <Trash2 className="size-3.5" aria-hidden />
+                                        </Button>
+                                    </div>
+                                )}
                             </TableCell>
                         </TableRow>
                     )
