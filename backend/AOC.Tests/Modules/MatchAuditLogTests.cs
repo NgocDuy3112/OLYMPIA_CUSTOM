@@ -300,7 +300,7 @@ public class MatchAuditLogTests : IDisposable
     }
 
     [DbFact]
-    public async Task A_fresh_holder_does_not_hide_the_log_from_another_operator()
+    public async Task A_fresh_holder_conflicts_for_another_operator_and_nothing_is_written()
     {
         var seeded = await SeedAsync();
         db.Matches.Where(m => m.Id == seeded.MatchId)
@@ -312,10 +312,11 @@ public class MatchAuditLogTests : IDisposable
         var app = AppFor(db);
         try
         {
-            // Watching includes the log: the operator on another desk keeps the panel open
-            // while someone else drives. The GET still writes nothing.
-            await SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR");
+            var error = await Assert.ThrowsAsync<ApiException>(
+                () => SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR"));
+            Assert.Equal(409, error.Status);
 
+            // The GET is read-only: it neither claims the lease nor writes an audit row.
             var reloaded = db.Matches.AsNoTracking().Single(m => m.Id == seeded.MatchId);
             Assert.Equal(seeded.StrangerId, reloaded.ControllerId);
             Assert.Equal(held.ControllerHeartbeatAt, reloaded.ControllerHeartbeatAt);

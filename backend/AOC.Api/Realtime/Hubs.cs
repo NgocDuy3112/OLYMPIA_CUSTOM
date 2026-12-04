@@ -324,10 +324,8 @@ public sealed class ConsoleLiveHub(
 
         try
         {
-            // Any staff account may subscribe to the console view; every write it sends is
-            // still checked against the controller lease server-side.
-            await LiveMatchGuard.RequireConsoleViewAsync(
-                http, ParseTournamentIdFromPath(http), MatchId);
+            await LiveMatchGuard.RequirePortalWriteAsync(
+                http, ParseTournamentIdFromPath(http), MatchId, user);
         }
         catch (ApiException ex)
         {
@@ -355,69 +353,6 @@ public sealed class ConsoleLiveHub(
         var tokenVersion = user.TokenVersion;
         ArmSessionMonitor(userId, tokenVersion, scopes, logger, stop);
 
-        try
-        {
-            await SendAsync(new PublishScope(), CancellationToken.None);
-        }
-        catch
-        {
-            stop();
-            Context.Abort();
-        }
-
-        await base.OnConnectedAsync();
-    }
-
-    public override async Task OnDisconnectedAsync(Exception? exception)
-    {
-        ReleaseSubscription();
-        await base.OnDisconnectedAsync(exception);
-    }
-}
-
-/// <summary>
-/// The audience screen, for the desks that are not driving the match. Same payload as the
-/// public LED (no answers, no controls), but reached with a portal session so it also works
-/// for a private tournament.
-/// </summary>
-public sealed class StaffAudienceLiveHub(
-    MatchHubRegistry registry,
-    IHubContext<StaffAudienceLiveHub> self,
-    IServiceScopeFactory scopes)
-    : LiveHubBase(registry)
-{
-    public override async Task OnConnectedAsync()
-    {
-        var http = Context.GetHttpContext()!;
-        ArmSelf(self.Clients.Client(Context.ConnectionId));
-        try
-        {
-            await ResolveMatchIdAsync();
-            await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
-            await LiveMatchGuard.RequireConsoleViewAsync(
-                http, ParseTournamentIdFromPath(http), MatchId);
-        }
-        catch (ApiException ex)
-        {
-            await RefuseAsync(ex);
-            return;
-        }
-
-        async Task SendAsync(PublishScope publish, CancellationToken token)
-        {
-            using var scope = scopes.CreateScope();
-            var payload = await scope.ServiceProvider.GetRequiredService<LiveService>()
-                .AudienceViewOfAsync(Guid.Parse(MatchId), publish);
-            if (payload is null)
-            {
-                await PushAsync(Protocol.Error("UNAVAILABLE", "no live round"), token);
-                return;
-            }
-            await PushAsync(Protocol.Console(payload), token);
-        }
-
-        var stop = Subscribe("__console__", SendAsync, "staff-audience");
-        HoldSubscription(stop);
         try
         {
             await SendAsync(new PublishScope(), CancellationToken.None);

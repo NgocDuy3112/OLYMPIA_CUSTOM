@@ -351,3 +351,19 @@
     animation: none;
   }
 }
+
+/* Spectators never get controls — the LED and the operator's watch screen load the
+   same player screens, so hiding the affordances is a stylesheet rule, not a prop. */
+.audience button,
+.audience input,
+.audience textarea,
+.audience select {
+  display: none !important;
+}
+
+.audience.led-mode {
+  --deck-type-scale: 1.18;
+  --muted-foreground: oklch(0.84 0 0);
+  --border: oklch(1 0 0 / 18%);
+  --ring: oklch(0.72 0.02 255);
+}

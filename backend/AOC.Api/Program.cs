@@ -215,8 +215,6 @@ app.MapRtcRoutes();
 app.MapHub<PlayerLiveHub>("/api/matches/{matchId}/live/stream");
 app.MapHub<ConsoleLiveHub>("/portal/tournaments/{tournamentId}/matches/{matchId}/live/stream");
 app.MapHub<SpectateLiveHub>("/spectate/tournaments/{tournamentId}/matches/{matchId}/live/stream");
-app.MapHub<StaffAudienceLiveHub>(
-    "/portal/tournaments/{tournamentId}/matches/{matchId}/live/audience/stream");
 app.MapHub<AuditStreamHub>("/portal/audit/stream");
 
 if (Environment.GetEnvironmentVariable("SKIP_MIGRATIONS") is not ("1" or "true"))

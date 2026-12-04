@@ -31,9 +31,7 @@ public static class RtcRoutes
             var tournamentId = Validate.RouteUuid(http, "tournamentId");
             var matchId = Validate.RouteUuid(http, "matchId");
 
-            // The operator grant never publishes, so a viewer may hold the same token and
-            // still only watch: the console's cameras come through it either way.
-            await LiveMatchGuard.RequireConsoleViewAsync(http, tournamentId, matchId);
+            await LiveMatchGuard.RequirePortalWriteAsync(http, tournamentId, matchId, user);
             return Results.Json(MintFor(matchId, RtcRole.Operator, user.Id, user.DisplayName), JsonApi.Options);
         });
 

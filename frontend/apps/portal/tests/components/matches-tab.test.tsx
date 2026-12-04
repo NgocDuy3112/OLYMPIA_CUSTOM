@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { MatchesTab } from "@/components/matches-tab"
 import { renderWithProviders } from "../helpers/render"
 import type { TournamentDetail } from "@/lib/tournament"
@@ -214,5 +214,26 @@ describe("deleting a match", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent(/cannot be deleted/)
         expect(screen.getByRole("dialog")).toBeInTheDocument()
+    })
+})
+
+describe("the LED view from the matches tab", () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+    })
+
+    it("opens the audience screen on the gameplay host, in a new tab", async () => {
+        const open = vi.spyOn(window, "open").mockImplementation(() => null)
+        draw({ [CODES_URL]: { body: { items: [] } } })
+
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Xem màn hình khán giả của Bảng 1" })
+        )
+
+        expect(open).toHaveBeenCalledTimes(1)
+        const [url, target] = open.mock.calls[0]
+        expect(String(url)).toMatch(/\/tournaments\/t1\/matches\/m1\/audience$/)
+        expect(String(url)).toMatch(/^https?:\/\//)
+        expect(target).toBe("_blank")
     })
 })

@@ -30,22 +30,6 @@ function ControlBanner({ control }: { control: ConsoleControl }) {
 }
 
 
-/** The LED view in another tab: what the room sees, with no controls to press. */
-function AudienceLink({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
-    return (
-        <a
-            href={`/tournaments/${tournamentId}/matches/${matchId}/audience`}
-            target="_blank"
-            rel="noreferrer"
-            title="Mở màn hình khán giả ở tab mới"
-            className="absolute bottom-[1.2cqw] right-[1.2cqw] z-40 rounded-lg border border-border bg-card/85 px-[0.9cqw] py-[0.5cqw] font-sans text-muted-foreground backdrop-blur transition-colors hover:text-foreground"
-            style={{ fontSize: pt(12) }}
-        >
-            Màn hình khán giả
-        </a>
-    )
-}
-
 export function Controller({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
     const model = useConsoleModel(tournamentId, matchId)
     let glowKey: GlowKey = "lobby"
@@ -76,7 +60,6 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         return (
             <StageShell fullHeight>
                 <ControlBanner control={model.control} />
-                <AudienceLink tournamentId={tournamentId} matchId={matchId} />
 
                 <Lobby
                     data={model.lobby}
@@ -113,7 +96,6 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         return (
             <StageShell fullHeight>
                 <ControlBanner control={model.control} />
-                <AudienceLink tournamentId={tournamentId} matchId={matchId} />
                 <Lobby
                     data={model.lobby}
                     mc={{
@@ -143,7 +125,6 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         <ConsoleControlContext.Provider value={model.control}>
             <StageShell fullHeight>
                 <ControlBanner control={model.control} />
-                <AudienceLink tournamentId={tournamentId} matchId={matchId} />
                 {screen}
                 {!model.control.blocked && <AssistantSheet surface={model.assistant} />}
                 {model.adjustFor && (

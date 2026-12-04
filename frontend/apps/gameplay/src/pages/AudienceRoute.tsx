@@ -1,8 +1,7 @@
 import { Link, useParams } from "react-router-dom"
 import { AudienceScreen } from "@shared/deck/audience"
 import { audienceView } from "@shared/deck/audience-view"
-import { useServerClock } from "@shared/lib/clock"
-import { useStaffAudience } from "@/features/audience/use-staff-audience"
+import { useAudienceLive } from "@shared/lib/audience-live"
 
 function Notice({ title, body, role }: { title: string; body: string; role: "status" | "alert" }) {
     return (
@@ -11,7 +10,7 @@ function Notice({ title, body, role }: { title: string; body: string; role: "sta
                 <h1 className="font-display text-2xl font-bold uppercase leading-tight sm:text-3xl">{title}</h1>
                 <p className="font-sans text-sm leading-relaxed text-muted-foreground sm:text-base">{body}</p>
                 <Link to="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-                    Về trang giải đấu
+                    Về trang chủ
                 </Link>
             </div>
         </div>
@@ -19,14 +18,12 @@ function Notice({ title, body, role }: { title: string; body: string; role: "sta
 }
 
 /**
- * What the LED shows, for a desk that is only watching. It reads the same view the public
- * audience gets — no answers, no controls — but through a portal session, so a private
- * tournament renders too.
+ * The LED view, on the gameplay host: exactly what the audience sees — no answers, no
+ * controls — so an operator on another desk can watch the match without the console.
  */
-export function AudiencePage() {
+export function AudienceRoute() {
     const { tournamentId = "", matchId = "" } = useParams()
-    const live = useStaffAudience(tournamentId, matchId)
-    const clock = useServerClock()
+    const live = useAudienceLive(tournamentId, matchId)
 
     if (!tournamentId || !matchId) {
         return <Notice role="alert" title="Thiếu đường dẫn" body="Mở màn hình này từ trang trận đấu." />
@@ -39,14 +36,14 @@ export function AudiencePage() {
             <Notice
                 role="alert"
                 title="Chưa có màn hình"
-                body="Trận chưa diễn ra, hoặc bạn không còn quyền xem trận này."
+                body="Trận chưa diễn ra, hoặc giải đấu không mở cho khán giả."
             />
         )
     }
 
     return (
         <div className="audience relative h-dvh w-full overflow-hidden">
-            <AudienceScreen view={audienceView(live.data)} clock={clock} />
+            <AudienceScreen view={audienceView(live.data)} />
         </div>
     )
 }

@@ -6,6 +6,7 @@ import { Button } from "@shared/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@shared/ui/table"
 import { errorMessage } from "@shared/lib/error-text"
+import { gameplayAudienceUrl } from "@shared/results/links"
 import { ErrorPanel, ListSkeleton } from "@/components/page"
 import { allowedSeatsOf, seatsPhrase } from "@/lib/tournaments"
 import { useMe } from "@/lib/session"
@@ -60,7 +61,7 @@ export function MatchesTab({
     }
 
     const openAudience = (match: { id: string }) => {
-        window.open(`/tournaments/${tournamentId}/matches/${match.id}/audience`, "_blank")
+        window.open(gameplayAudienceUrl(tournamentId, match.id), "_blank")
     }
 
     if (matches.isPending) return <ListSkeleton />

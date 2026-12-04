@@ -121,17 +121,16 @@ public class RtcPortalTokenTests : IDisposable
     }
 
     [DbFact]
-    public async Task A_stranger_operator_may_mint_the_watch_token()
+    public async Task An_operator_without_write_access_cannot_mint_a_portal_token()
     {
         var seeded = await SeedAsync();
         try
         {
-            // The desk that does not drive the match still watches it: the operator grant
-            // never publishes, so it doubles as the viewer's camera feed.
             var http = ContextFor(seeded.App, seeded, seeded.StrangerId);
-            await EndpointOf(seeded.App).RequestDelegate!(http);
+            var error = await Assert.ThrowsAsync<ApiException>(
+                () => EndpointOf(seeded.App).RequestDelegate!(http));
 
-            Assert.Equal(200, http.Response.StatusCode);
+            Assert.Equal(403, error.Status);
         }
         finally
         {
