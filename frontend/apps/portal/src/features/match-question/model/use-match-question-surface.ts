@@ -125,7 +125,7 @@ export function useMatchQuestionSurface({
     const tab = TABS.find((candidate) => candidate.id === tabId) ?? TABS[0]
 
     let boardCls = "grid gap-4"
-    if (compose.editable) boardCls = "grid gap-4 lg:grid-cols-[1fr_22rem]"
+    if (compose.editable) boardCls = "grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]"
 
     return {
         match,

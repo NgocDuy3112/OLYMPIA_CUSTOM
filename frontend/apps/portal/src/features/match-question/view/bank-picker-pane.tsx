@@ -27,7 +27,7 @@ export function BankPickerPane({
     onAdd: (sourceId: string, bucket: string, index: number) => void
 }) {
     return (
-        <aside className="grid content-start rounded-lg border bg-card">
+        <aside className="grid min-w-0 content-start rounded-lg border bg-card">
             <div className="grid gap-2 border-b px-3 py-2">
                 <span className="text-sm font-semibold">Ngân hàng · {tab.label}</span>
                 <Input
