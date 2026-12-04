@@ -90,7 +90,8 @@ function MediaWell({ media, mediaHint }: { media: { url: string; type: string };
 // Autoplay WITH sound is only granted while the operator's reveal click is still
 // the active gesture; when the browser refuses we retry muted (muted autoplay is
 // always allowed) so the clip never sits frozen behind a press nobody was asked
-// for. The controls let anyone turn the sound back on.
+// for. No native controls: the browser's bar carries a seek bar and a volume
+// slider, and a question clip is not something the room may scrub or re-level.
 function AutoplayVideo({ url, onError }: { url: string; onError: () => void }) {
     const ref = useRef<HTMLVideoElement>(null)
 
@@ -117,7 +118,6 @@ function AutoplayVideo({ url, onError }: { url: string; onError: () => void }) {
             key={url}
             src={url}
             playsInline
-            controls
             className="block max-h-[30cqw] max-w-full"
             onError={onError}
         />
@@ -149,10 +149,11 @@ export function KeywordLengthBanner({ length, kind, code, onClick }: { length: n
     )
 }
 
-// The card's height is a prop, not a class merged in afterwards: two height classes
-// on one element leave the winner to stylesheet order, which is how a card meant to
-// be 150px ended up fighting a 600px default. Every caller that wants its own height
-// names it here.
+// The card's size is a prop, not a class merged in afterwards: two sizing classes on
+// one element leave the winner to stylesheet order, which is how a card meant to be
+// 150px ended up fighting a 600px default. Every caller that wants its own names it
+// here — a fixed height like the default, or `flex-1` for a round that shares the
+// column with bars above it (Giải mã) and should still take every pixel left over.
 export const CARD_H = "h-[790px]"
 
 export function QuestionCard({ round, mode, size, mid, right, question, media, face, onReveal, className, height = CARD_H, children }: {

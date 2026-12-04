@@ -145,6 +145,19 @@ describe("GiaiMa — S3", () => {
         expect(f.remaining).toBe(30)
     })
 
+    it("the question card fills the column instead of shrinking to a stub", () => {
+        renderRound("giai-ma", {}, { open: [openQ] })
+        const card = [...document.querySelectorAll("section")].find(
+            (el) => el.className.includes("bg-card") && (el.textContent ?? "").includes("Giải mã")
+        )
+        expect(card).toBeTruthy()
+        // No fixed height: the hint grid above it already owns its rows, so the card
+        // takes every pixel the stage has left — the same "big card" the other rounds
+        // keep for themselves.
+        expect(card!.className).toContain("flex-1")
+        expect(card!.className).not.toMatch(/h-\[\d+px\]/)
+    })
+
     it("the rail cards toggle the selection (multi-select)", async () => {
         const user = userEvent.setup()
         const f = renderRound("giai-ma", {
