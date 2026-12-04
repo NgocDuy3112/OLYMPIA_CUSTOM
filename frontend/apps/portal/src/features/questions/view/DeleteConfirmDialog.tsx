@@ -1,4 +1,4 @@
-import { Archive, X } from "lucide-react"
+import { Trash2, X } from "lucide-react"
 import { Button } from "@shared/ui/button"
 import {
     Dialog,
@@ -9,7 +9,7 @@ import {
 } from "@shared/ui/dialog"
 import type { BankQuestion } from "../model"
 
-export function ArchiveConfirmDialog({
+export function DeleteConfirmDialog({
     row,
     error,
     pending,
@@ -34,15 +34,16 @@ export function ArchiveConfirmDialog({
         >
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Lưu trữ câu hỏi này?</DialogTitle>
+                    <DialogTitle>Xoá hẳn câu hỏi này?</DialogTitle>
                 </DialogHeader>
                 <div className="grid gap-3">
                     <p className="rounded-lg border px-3 py-2 text-sm text-foreground">
                         {row.questionText}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                        Câu đã lưu trữ thì không sửa được nữa: không sửa, không khôi phục, không
-                        đăng lại. Các trận đã ghép từ câu này giữ bản sao đóng băng của nó.
+                        Câu bị xoá khỏi ngân hàng và không khôi phục được. Trận chưa bắt đầu
+                        cũng mất câu này; trận đã hoặc đang diễn ra giữ bản sao đóng băng của
+                        nó.
                     </p>
                 </div>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -50,8 +51,14 @@ export function ArchiveConfirmDialog({
                     <Button variant="outline" aria-label="Huỷ" title="Huỷ" onClick={onCancel} disabled={pending}>
                         <X className="size-4" aria-hidden />
                     </Button>
-                    <Button aria-label="Lưu trữ" title="Lưu trữ" onClick={onConfirm} disabled={pending}>
-                        <Archive className="size-4" aria-hidden />
+                    <Button
+                        variant="destructive"
+                        aria-label="Xoá"
+                        title="Xoá"
+                        onClick={onConfirm}
+                        disabled={pending}
+                    >
+                        <Trash2 className="size-4" aria-hidden />
                     </Button>
                 </DialogFooter>
             </DialogContent>

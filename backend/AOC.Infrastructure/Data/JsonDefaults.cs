@@ -13,7 +13,7 @@ public enum MatchKind { STANDARD }
 
 public enum Visibility { PUBLIC, PRIVATE }
 
-public enum QuestionStatus { DRAFT, PUBLISHED, ARCHIVED }
+public enum QuestionStatus { DRAFT, PUBLISHED }
 
 
 public static class JsonDefaults

@@ -1,5 +1,5 @@
 export type Kind = "CHOICE" | "TEXT" | "KEYWORD"
-export type Status = "DRAFT" | "PUBLISHED" | "ARCHIVED"
+export type Status = "DRAFT" | "PUBLISHED"
 
 export interface QuestionUsageItem {
     id: string

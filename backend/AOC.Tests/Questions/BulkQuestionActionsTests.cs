@@ -79,19 +79,19 @@ public class BulkQuestionActionsTests
         await AuthTestDb.EnsureSchemaAsync();
         using var db = AuthTestDb.OpenDb();
         var actorId = await SeedUserAsync(db);
-        var movable = await SeedQuestionAsync(db, actorId, QuestionStatus.DRAFT);
-        var archived = await SeedQuestionAsync(db, actorId, QuestionStatus.ARCHIVED);
+        var movable = await SeedQuestionAsync(db, actorId, QuestionStatus.PUBLISHED);
+        var missing = Guid.NewGuid();
 
         var service = new QuestionsService(db);
         var report = await service.BulkQuestionsAsync(
             new QuestionsService.WriteContext(actorId), "status",
-            [movable.Id, archived.Id], QuestionStatus.PUBLISHED, null, UserRole.ADMIN);
+            [movable.Id, missing], QuestionStatus.DRAFT, null, UserRole.ADMIN);
 
         Assert.Equal(1, report.Affected);
         Assert.Equal([movable.Id], report.Ids);
         var failure = Assert.Single(report.Errors);
-        Assert.Equal(archived.Id, failure.Id);
-        Assert.Equal("INVALID_TRANSITION", failure.Code);
+        Assert.Equal(missing, failure.Id);
+        Assert.Equal("NOT_FOUND", failure.Code);
     }
 
     [DbFact]

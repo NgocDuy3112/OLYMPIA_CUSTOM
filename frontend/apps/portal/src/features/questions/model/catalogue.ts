@@ -1,4 +1,4 @@
-import { Archive, EyeOff, Globe, Pencil } from "lucide-react"
+import { EyeOff, Globe, Pencil } from "lucide-react"
 import type { BankQuestion, GroupDef, Status, TabDef, TabId } from "./types"
 
 export const PAGE_SIZE = 30
@@ -8,25 +8,16 @@ export const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium"
 export const STATUS_LABEL: Record<Status, string> = {
     DRAFT: "Bản nháp",
     PUBLISHED: "Đã đăng",
-    ARCHIVED: "Đã lưu trữ",
 }
 
 export const TRANSITIONS: Record<Status, Array<{ to: Status; label: string; adminOnly?: boolean }>> = {
-    DRAFT: [
-        { to: "PUBLISHED", label: "Đăng", adminOnly: true },
-        { to: "ARCHIVED", label: "Lưu trữ" },
-    ],
-    PUBLISHED: [
-        { to: "DRAFT", label: "Gỡ đăng" },
-        { to: "ARCHIVED", label: "Lưu trữ" },
-    ],
-    ARCHIVED: [],
+    DRAFT: [{ to: "PUBLISHED", label: "Đăng", adminOnly: true }],
+    PUBLISHED: [{ to: "DRAFT", label: "Gỡ đăng" }],
 }
 
 export const TRANSITION_ICON: Record<string, typeof Pencil> = {
     "Đăng": Globe,
     "Gỡ đăng": EyeOff,
-    "Lưu trữ": Archive,
 }
 
 export const TABS: TabDef[] = [
@@ -68,7 +59,7 @@ export const BUCKET_TAGS = new Set(
     )
 )
 
-export const STATUSES: Status[] = ["DRAFT", "PUBLISHED", "ARCHIVED"]
+export const STATUSES: Status[] = ["DRAFT", "PUBLISHED"]
 
 export function activeTab(id: TabId): TabDef {
     return TABS.find((tab) => tab.id === id) ?? TABS[0]

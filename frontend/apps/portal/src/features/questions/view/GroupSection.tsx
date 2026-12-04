@@ -17,6 +17,7 @@ export function GroupSection({
     onEdit,
     onPreview,
     onTransition,
+    onDelete,
     onAdd,
     onAddHint,
 }: {
@@ -31,6 +32,7 @@ export function GroupSection({
     onEdit: (row: BankQuestion) => void
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
+    onDelete: (row: BankQuestion) => void
     onAdd: (bucket: string) => void
     onAddHint: (keywordId: string, openDialog?: boolean) => void
 }) {
@@ -81,6 +83,7 @@ export function GroupSection({
                     onEdit={onEdit}
                     onPreview={onPreview}
                     onTransition={onTransition}
+                    onDelete={onDelete}
                 />
             )}
 
@@ -98,6 +101,7 @@ export function GroupSection({
                             onEdit={onEdit}
                             onPreview={onPreview}
                             onTransition={onTransition}
+                            onDelete={onDelete}
                         />
                     ))}
                 </div>
@@ -117,6 +121,7 @@ export function GroupSection({
                             onEdit={onEdit}
                             onPreview={onPreview}
                             onTransition={onTransition}
+                            onDelete={onDelete}
                             onAddHint={onAddHint}
                         />
                     ))}

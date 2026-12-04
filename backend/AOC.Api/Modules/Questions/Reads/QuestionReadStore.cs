@@ -206,7 +206,7 @@ public sealed class QuestionReadStore(AOCDbContext db) : IQuestionReads
         QuestionKind? kind, string? search, Page page)
     {
         var where = new SqlWhere();
-        where.Add("status IN ('PUBLISHED', 'ARCHIVED')");
+        where.Add("status = 'PUBLISHED'");
 
         if (kind is { } k)
             where.Add("kind = {0}::question_kind", k.ToString());
@@ -224,7 +224,7 @@ public sealed class QuestionReadStore(AOCDbContext db) : IQuestionReads
     {
         var where = new SqlWhere();
         where.Add("id = {0}", Guid.Parse(questionId));
-        where.Add("status IN ('PUBLISHED', 'ARCHIVED')");
+        where.Add("status = 'PUBLISHED'");
         var rows = await QueryRowsAsync(where, new Page(1, 0));
         return rows.FirstOrDefault()
             ?? throw new QuestionError(QuestionErrorCode.NOT_FOUND, $"question {questionId} not found");

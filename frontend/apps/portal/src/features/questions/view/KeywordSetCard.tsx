@@ -22,6 +22,7 @@ export function KeywordSetCard({
     onEdit,
     onPreview,
     onTransition,
+    onDelete,
     onAddHint,
 }: {
     row: BankQuestion
@@ -33,6 +34,7 @@ export function KeywordSetCard({
     onEdit: (row: BankQuestion) => void
     onPreview: (row: BankQuestion) => void
     onTransition: (row: BankQuestion, to: Status) => void
+    onDelete: (row: BankQuestion) => void
     onAddHint: (keywordId: string, openDialog?: boolean) => void
 }) {
     const payload = row.payload as { code?: string }
@@ -75,7 +77,14 @@ export function KeywordSetCard({
                 <StatusBadge status={row.status} />
                 <span className="text-sm text-muted-foreground">{dateFormat.format(new Date(row.updatedAt))}</span>
                 <div className="ml-auto">
-                    <RowActions row={row} isAdmin={isAdmin} busy={busy} onEdit={onEdit} onTransition={onTransition} />
+                    <RowActions
+                        row={row}
+                        isAdmin={isAdmin}
+                        busy={busy}
+                        onEdit={onEdit}
+                        onTransition={onTransition}
+                        onDelete={onDelete}
+                    />
                 </div>
             </div>
             {flash?.id === row.id && (
@@ -126,6 +135,7 @@ export function KeywordSetCard({
                                             busy={busy}
                                             onEdit={onEdit}
                                             onTransition={onTransition}
+                                            onDelete={onDelete}
                                         />
                                     </div>
                                     {answer && (
@@ -153,7 +163,7 @@ export function KeywordSetCard({
                 {overLimit && (
                     <p className="text-xs text-destructive">
                         ⚠ Bộ này có {hintRows.length} gợi ý — tối đa là {HINT_MAX}.{" "}
-                        {hintRows.length - HINT_MAX} gợi ý thừa đang bị ẩn. Chuyển hoặc lưu trữ bớt.
+                        {hintRows.length - HINT_MAX} gợi ý thừa đang bị ẩn. Chuyển hoặc xoá bớt.
                     </p>
                 )}
 

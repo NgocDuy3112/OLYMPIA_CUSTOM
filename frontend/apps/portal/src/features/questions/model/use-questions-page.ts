@@ -55,7 +55,7 @@ export function useQuestionsPage() {
         },
     })
 
-    const archive = useMutation({
+    const remove = useMutation({
         mutationFn: (id: string) => api<void>(`/portal/questions/${id}`, { method: "DELETE" }),
         onSuccess: () => {
             dialogs.setFlash(null)
@@ -92,11 +92,12 @@ export function useQuestionsPage() {
     const isAdmin = me?.role === "ADMIN"
 
     const requestTransition = (row: BankQuestion, to: Status) => {
-        if (to === "ARCHIVED") {
-            dialogs.setConfirming(row)
-            return
-        }
         transition.mutate({ id: row.id, to })
+    }
+
+    const requestDelete = (row: BankQuestion) => {
+        remove.reset()
+        dialogs.setConfirming(row)
     }
 
     const addHint = (keywordId: string, openDialog = true) => {
@@ -117,7 +118,7 @@ export function useQuestionsPage() {
     }
 
     let confirmError: string | null = null
-    if (dialogs.confirming && archive.isError) confirmError = errorMessage(archive.error)
+    if (dialogs.confirming && remove.isError) confirmError = errorMessage(remove.error)
 
     return {
         state: filters.state,
@@ -133,10 +134,11 @@ export function useQuestionsPage() {
         emptyDescription,
         transitionPending: transition.isPending,
         requestTransition,
-        archivePending: archive.isPending,
+        deletePending: remove.isPending,
         confirmError,
-        confirmArchive: () => {
-            if (dialogs.confirming) archive.mutate(dialogs.confirming.id)
+        requestDelete,
+        confirmDelete: () => {
+            if (dialogs.confirming) remove.mutate(dialogs.confirming.id)
         },
         ...dialogs,
         ...selection,
