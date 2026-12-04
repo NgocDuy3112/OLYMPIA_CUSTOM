@@ -64,24 +64,24 @@ public class McpToolWriteTests
     }
 
     [DbFact]
-    public async Task Create_question_refuses_a_tournament_the_key_cannot_write()
+    public async Task Create_question_refuses_a_key_without_the_write_scope()
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var harness = McpToolHarness.Open();
         var ownerId = await harness.SeedUserAsync(UserRole.OPERATOR);
-        var strangerId = await harness.SeedUserAsync(UserRole.OPERATOR);
         var tournamentId = await harness.SeedTournamentAsync(ownerId, Visibility.PRIVATE);
         var keyId = Guid.NewGuid();
 
-        var result = await harness.As(strangerId, keyId, "WRITE")
+        var result = await harness.As(ownerId, keyId, "READ")
             .CreateQuestion(tournamentId.ToString(), "TEXT", "Nope", Payload("text"));
 
-        Assert.Equal("NOT_FOUND", McpToolHarness.ErrorCode(result));
+        Assert.Equal("FORBIDDEN", McpToolHarness.ErrorCode(result));
         var trail = await harness.Db.AuditEvents.AsNoTracking()
             .Where(e => e.Action.StartsWith("mcp_tool_"))
             .ToListAsync();
-        Assert.Contains(trail, row => row.Action == "mcp_tool_failed"
-                                      && row.Details!.Value.GetProperty("mcpKeyId").GetGuid() == keyId);
+        Assert.Contains(trail, row => row.Action == "mcp_tool_denied"
+                                      && row.Details!.Value.GetProperty("mcpKeyId").GetGuid() == keyId
+                                      && row.Details.Value.GetProperty("error").GetString() == "FORBIDDEN");
     }
 
     [DbFact]

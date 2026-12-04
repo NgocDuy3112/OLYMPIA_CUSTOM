@@ -16,7 +16,6 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
     public DbSet<QuestionBankEntity> QuestionBank => Set<QuestionBankEntity>();
 
     public DbSet<MatchEntity> Matches => Set<MatchEntity>();
-    public DbSet<MatchCodeEntity> MatchCodes => Set<MatchCodeEntity>();
     public DbSet<AnswerEntity> Answers => Set<AnswerEntity>();
     public DbSet<MatchResultEntity> MatchResults => Set<MatchResultEntity>();
     public DbSet<ScoreAdjustmentEntity> ScoreAdjustments => Set<ScoreAdjustmentEntity>();
@@ -28,7 +27,6 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
 
     public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
     public DbSet<PasswordResetCodeEntity> PasswordResetCodes => Set<PasswordResetCodeEntity>();
-    public DbSet<ClaimAttemptEntity> ClaimAttempts => Set<ClaimAttemptEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -159,17 +157,6 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
                 "live IS NULL OR jsonb_typeof(live->'phase') = 'string'"));
         });
 
-        modelBuilder.Entity<MatchCodeEntity>(e =>
-        {
-            e.ToTable("match_codes");
-            e.HasKey(x => x.Id);
-            e.HasIndex(x => x.Code).IsUnique();
-            e.HasIndex(x => x.MatchId);
-            e.Property(x => x.Code).IsRequired().HasMaxLength(6);
-            e.Property(x => x.ExpiresAt).IsRequired();
-            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
-        });
-
         modelBuilder.Entity<AnswerEntity>(e =>
         {
             e.ToTable("answers");
@@ -292,13 +279,5 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
         });
 
-        modelBuilder.Entity<ClaimAttemptEntity>(e =>
-        {
-            e.ToTable("claim_attempts");
-            e.HasKey(x => x.UserId);
-            e.Property(x => x.Attempts).HasDefaultValue(0);
-            e.Property(x => x.WindowStart).IsRequired();
-            e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
-        });
     }
 }

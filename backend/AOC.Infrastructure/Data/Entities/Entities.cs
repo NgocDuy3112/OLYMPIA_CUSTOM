@@ -219,16 +219,6 @@ public class MatchEntity
     }
 }
 
-public class MatchCodeEntity
-{
-    public Guid Id { get; set; }
-    public string Code { get; set; } = "";
-    public Guid MatchId { get; set; }
-    public DateTime ExpiresAt { get; set; }
-    public Guid? CreatedBy { get; set; }
-    public DateTime CreatedAt { get; set; }
-}
-
 public class AnswerEntity
 {
     public Guid Id { get; set; }
@@ -372,11 +362,3 @@ public class PasswordResetCodeEntity
     public DateTime CreatedAt { get; set; }
 }
 
-public class ClaimAttemptEntity
-{
-    public Guid UserId { get; set; }
-    public int Attempts { get; set; }
-    public DateTime WindowStart { get; set; }
-    public DateTime? LockedUntil { get; set; }
-    public DateTime UpdatedAt { get; set; }
-}

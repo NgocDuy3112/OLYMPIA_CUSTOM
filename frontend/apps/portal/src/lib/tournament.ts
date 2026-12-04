@@ -8,7 +8,6 @@ import type {
     MatchDetail,
     MatchSeat,
     MatchSummary,
-    RoomCode,
     StandingRow,
 } from "@shared/wire/tournament"
 
@@ -20,7 +19,6 @@ export type {
     MatchDetail,
     MatchSeat,
     MatchSummary,
-    RoomCode,
     StandingRow,
 }
 
@@ -96,7 +94,10 @@ export function useUpdateTournament(tournamentId: string) {
 }
 
 
-export function useMatches(tournamentId: string) {
+export function useMatches(
+    tournamentId: string,
+    options: { watchController?: boolean } = {}
+) {
     return useQuery({
         queryKey: ["matches", tournamentId],
         queryFn: () =>
@@ -104,9 +105,9 @@ export function useMatches(tournamentId: string) {
                 `/portal/tournaments/${tournamentId}/matches?limit=100`
             ),
         enabled: Boolean(tournamentId),
-        // The controller lease goes stale on its own (90 s), so the list has to look again
-        // for the "Điều khiển" button to light up when the other desk stops.
-        refetchInterval: 15_000,
+        // The controller lease goes stale on its own (90 s), so the list that shows the
+        // "Điều khiển" button has to look again for it to light up when a desk stops.
+        refetchInterval: options.watchController === true ? 15_000 : false,
     })
 }
 
@@ -246,29 +247,6 @@ export function useAssignGroup(tournamentId: string) {
     })
 }
 
-
-export function useMatchCodes(tournamentId: string) {
-    return useQuery({
-        queryKey: ["match-codes", tournamentId],
-        queryFn: () => api<{ items: RoomCode[] }>(`/portal/tournaments/${tournamentId}/match-codes`),
-        enabled: Boolean(tournamentId),
-        retry: false,
-    })
-}
-
-export function useRotateMatchCode(tournamentId: string) {
-    const queryClient = useQueryClient()
-
-    return useMutation({
-        mutationFn: (matchId: string) =>
-            api<RoomCode>(`/portal/tournaments/${tournamentId}/matches/${matchId}/code`, {
-                method: "POST",
-            }),
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ["match-codes", tournamentId] })
-        },
-    })
-}
 
 export function useCloseTournament(tournamentId: string) {
     const queryClient = useQueryClient()

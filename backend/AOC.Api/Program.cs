@@ -8,7 +8,6 @@ using AOC.Api.Modules.Auth;
 using AOC.Api.Modules.GameplayRead;
 using AOC.Api.Modules.Live;
 using AOC.Api.Modules.Live.TieBreak;
-using AOC.Api.Modules.MatchCodes;
 using AOC.Api.Modules.Mcp;
 using AOC.Api.Modules.McpKeys;
 using AOC.Api.Modules.Rtc;
@@ -80,7 +79,6 @@ builder.Services.AddSingleton<AOC.Infrastructure.Audit.IAuditObserver>(
 builder.Services.AddSingleton<AOC.Api.Realtime.MatchLogObserver>();
 builder.Services.AddSingleton<AOC.Infrastructure.Audit.IAuditObserver>(
     sp => sp.GetRequiredService<AOC.Api.Realtime.MatchLogObserver>());
-builder.Services.AddScoped<AOC.Api.Modules.MatchCodes.ClaimAttemptLimiter>();
 
 builder.Services.AddScoped<AOC.Api.Modules.Auth.AuthService>();
 builder.Services.AddScoped<AOC.Api.Modules.Auth.PortalAccountService>();
@@ -97,8 +95,6 @@ builder.Services.AddScoped<MatchTransitionService>();
 builder.Services.AddScoped<AssemblePatchService>();
 builder.Services.AddScoped<RosterService>();
 builder.Services.AddScoped<AOC.Api.Modules.Admin.AccountStatusService>();
-builder.Services.AddSingleton(AOC.Api.Modules.MatchCodes.MatchCodesOptions.Default);
-builder.Services.AddScoped<MatchCodesService>();
 builder.Services.AddScoped<SubmitService>();
 builder.Services.AddScoped<LiveService>();
 builder.Services.AddScoped<AOC.Api.Modules.Live.MatchAuditLogService>();
@@ -205,7 +201,6 @@ app.MapLiveRoutes();
 app.MapMatchAuditLogRoutes();
 app.MapTieBreakRoutes();
 app.MapRosterRoutes();
-app.MapMatchCodeRoutes();
 app.MapStandingsRoutes();
 app.MapGameplayReadRoutes();
 app.MapMcpKeyRoutes();

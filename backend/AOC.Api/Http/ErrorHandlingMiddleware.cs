@@ -4,7 +4,6 @@ using AOC.Api.Modules.Matches;
 using AOC.Api.Modules.Questions;
 using AOC.Api.Modules.Tournaments;
 using AOC.Api.Modules.Live;
-using AOC.Api.Modules.MatchCodes;
 using AOC.Api.Modules.McpKeys;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
@@ -42,8 +41,6 @@ public sealed class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorH
 
         QuestionError question => (question.Status, Body(question.Code.ToString(), question.Message,
             question is QuestionRowError rowError ? rowError.Rows : question.Details)),
-
-        CodeError code => (code.Status, Body(code.Code.ToString(), code.Message, code.Details)),
 
         McpKeyError mcpKey => (mcpKey.Status, Body(mcpKey.Code.ToString(), mcpKey.Message, mcpKey.Details)),
 
