@@ -1,19 +1,20 @@
-import { useAudienceCtx } from "@/lib/audience"
-import { playerScreenOf } from "@shared/deck/dispatch"
-import { Gate } from "@shared/deck/primitives"
-import type { PlayerView } from "@shared/deck/types"
-import { ButPhaAOCPlayer } from "@shared/deck/screens/ButPhaAOCPlayer"
-import { GiaiMaAOCPlayer } from "@shared/deck/screens/GiaiMaAOCPlayer"
-import { KhoiDongChungAOCPlayer } from "@shared/deck/screens/KhoiDongChungAOCPlayer"
-import { KhoiDongRiengAOCPlayer } from "@shared/deck/screens/KhoiDongRiengAOCPlayer"
-import { VeDichChungAOCPlayer } from "@shared/deck/screens/VeDichChungAOCPlayer"
-import { VeDichChungPickAOCPlayer } from "@shared/deck/screens/VeDichChungPickAOCPlayer"
-import { VeDichRiengPickAOCPlayer } from "@shared/deck/screens/VeDichRiengPickAOCPlayer"
-import { VeDichRiengAOCPlayer } from "@shared/deck/screens/VeDichRiengAOCPlayer"
+import { playerScreenOf } from "./dispatch"
+import { Gate } from "./primitives"
+import type { PlayerView } from "./types"
+import { useAudienceCtx } from "./audience-view"
+import type { ServerClock } from "@shared/lib/clock"
+import { ButPhaAOCPlayer } from "./screens/ButPhaAOCPlayer"
+import { GiaiMaAOCPlayer } from "./screens/GiaiMaAOCPlayer"
+import { KhoiDongChungAOCPlayer } from "./screens/KhoiDongChungAOCPlayer"
+import { KhoiDongRiengAOCPlayer } from "./screens/KhoiDongRiengAOCPlayer"
+import { VeDichChungAOCPlayer } from "./screens/VeDichChungAOCPlayer"
+import { VeDichChungPickAOCPlayer } from "./screens/VeDichChungPickAOCPlayer"
+import { VeDichRiengPickAOCPlayer } from "./screens/VeDichRiengPickAOCPlayer"
+import { VeDichRiengAOCPlayer } from "./screens/VeDichRiengAOCPlayer"
 
-
-export function AudienceScreen({ view }: { view: PlayerView }) {
-    const ctx = useAudienceCtx(view)
+/** The LED surface: the same player screens, driven by a read-only view. */
+export function AudienceScreen({ view, clock }: { view: PlayerView; clock?: ServerClock }) {
+    const ctx = useAudienceCtx(view, clock)
     const screen = playerScreenOf(view)
 
     switch (screen) {

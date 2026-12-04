@@ -1,6 +1,7 @@
 import { useParams, useSearchParams } from "react-router-dom"
-import { AudienceScreen } from "@/components/AudienceScreen"
-import { audienceView, useAudienceLive } from "@/lib/audience"
+import { AudienceScreen } from "@shared/deck/audience"
+import { audienceView } from "@shared/deck/audience-view"
+import { useAudienceLive } from "@/lib/audience"
 
 
 export function LivePage() {

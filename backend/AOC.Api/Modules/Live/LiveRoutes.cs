@@ -108,6 +108,18 @@ public static partial class LiveRoutes
             return Results.Json(payload, JsonApi.Options);
         });
 
+        app.MapGet("/portal/tournaments/{tournamentId}/matches/{matchId}/live/audience", async (HttpContext http) =>
+        {
+            await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
+            var tournamentId = Validate.RouteUuid(http, "tournamentId");
+            var matchId = Validate.RouteUuid(http, "matchId");
+            await LiveMatchGuard.RequireConsoleViewAsync(http, tournamentId, matchId);
+            var service = http.RequestServices.GetRequiredService<LiveService>();
+            var payload = await service.AudienceViewOfAsync(Guid.Parse(matchId));
+            if (payload is null) throw ApiException.NotFound("no live round");
+            return Results.Json(payload, JsonApi.Options);
+        });
+
         app.MapGet("/spectate/tournaments/{tournamentId}/matches/{matchId}/live", async (HttpContext http) =>
         {
             var tournamentId = Validate.RouteUuid(http, "tournamentId");

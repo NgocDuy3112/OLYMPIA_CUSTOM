@@ -59,6 +59,10 @@ export function MatchesTab({
         }
     }
 
+    const openAudience = (match: { id: string }) => {
+        window.open(`/tournaments/${tournamentId}/matches/${match.id}/audience`, "_blank")
+    }
+
     if (matches.isPending) return <ListSkeleton />
     if (matches.isError) return <ErrorPanel message={errorMessage(matches.error)} />
 
@@ -113,6 +117,15 @@ export function MatchesTab({
                                 disabled={transition.isPending}
                             >
                                 Điều khiển
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Xem màn hình khán giả của ${match.label}`}
+                                title="Mở màn hình khán giả — xem như LED, không bấm được gì"
+                                onClick={() => openAudience(match)}
+                            >
+                                Xem
                             </Button>
                             {codes.data && (
                                 <div className="flex items-center justify-end gap-1">

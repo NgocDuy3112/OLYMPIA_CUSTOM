@@ -6,6 +6,7 @@ import { TournamentDetailPage } from "@/pages/TournamentDetailPage"
 import { PlayersPage } from "@/pages/PlayersPage"
 import { MatchPage } from "@/pages/MatchPage"
 import { StagePage } from "@/pages/StagePage"
+import { AudiencePage } from "@/pages/AudiencePage"
 import { QuestionsPage } from "@/pages/QuestionsPage"
 import { McpKeysPage } from "@/pages/McpKeysPage"
 import { OperatorsPage } from "@/pages/OperatorsPage"
@@ -50,6 +51,17 @@ export default function App() {
                 <RequireAuth>
                   <ErrorBoundary scope="portal:control">
                     <StagePage />
+                  </ErrorBoundary>
+                </RequireAuth>
+              }
+            />
+
+            <Route
+              path="/tournaments/:tournamentId/matches/:matchId/audience"
+              element={
+                <RequireAuth>
+                  <ErrorBoundary scope="portal:audience">
+                    <AudiencePage />
                   </ErrorBoundary>
                 </RequireAuth>
               }

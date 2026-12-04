@@ -14,6 +14,8 @@ public class HubAuthMiddlewareTests
         "/portal/tournaments/22222222-2222-2222-2222-222222222222/matches/11111111-1111-1111-1111-111111111111/live/stream";
     private const string SpectateHub =
         "/spectate/tournaments/22222222-2222-2222-2222-222222222222/matches/11111111-1111-1111-1111-111111111111/live/stream";
+    private const string StaffAudienceHub =
+        "/portal/tournaments/22222222-2222-2222-2222-222222222222/matches/11111111-1111-1111-1111-111111111111/live/audience/stream";
     private const string AuditHub = "/portal/audit/stream";
 
     private sealed record Run(bool ReachedNext, ApiException? Refusal);
@@ -113,6 +115,22 @@ public class HubAuthMiddlewareTests
 
         var refusal = await Assert.ThrowsAsync<ApiException>(() => middleware.InvokeAsync(http));
         Assert.Equal(401, refusal.Status);
+    }
+
+    [Fact]
+    public async Task Staff_audience_hub_refuses_anonymous_upgrades()
+        => Assert.Equal(401, (await RunAsync(StaffAudienceHub)).Refusal?.Status);
+
+    [Fact]
+    public async Task Staff_audience_hub_refuses_players()
+        => Assert.Equal(403, (await RunAsync(StaffAudienceHub, Surface.PORTAL, "PLAYER")).Refusal?.Status);
+
+    [Fact]
+    public async Task Staff_audience_hub_upgrades_operators()
+    {
+        var run = await RunAsync(StaffAudienceHub, Surface.PORTAL, "OPERATOR");
+        Assert.Null(run.Refusal);
+        Assert.True(run.ReachedNext);
     }
 
     [Fact]

@@ -1,15 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@shared/lib/api"
-import { useCountdown, type ServerClock } from "@shared/lib/clock"
 import { playSfx, stopSfx } from "@shared/lib/sfx"
 import { keepNewestRead } from "@shared/lib/view-version"
 import { useSocketStream } from "@shared/lib/ws"
-import type { PlayerCtx, PlayerView } from "@shared/deck/types"
+import type { AudienceRead } from "@shared/deck/audience-view"
 
-
-interface AudienceRead extends Omit<PlayerView, "me"> {
-    roundEnded: boolean
-}
+export { audienceView, useAudienceCtx } from "@shared/deck/audience-view"
+export type { AudienceRead } from "@shared/deck/audience-view"
 
 const audienceKey = (tournamentId: string, matchId: string) =>
     ["audience", tournamentId, matchId] as const
@@ -64,52 +61,4 @@ export function useAudienceLive(tournamentId: string, matchId: string) {
         retry: false,
         staleTime: 0,
     })
-}
-
-export function audienceView(read: AudienceRead): PlayerView {
-    return { ...read, me: { pickedTiles: [], hintVerdicts: {} } }
-}
-
-const noop = () => {}
-
-/**
- * The LED has no clock handshake: spectate deadlines are absolute server times,
- * so the local clock is the only reference and the skew stays zero.
- */
-const AUDIENCE_CLOCK: ServerClock = { sync: noop, skew: () => 0 }
-
-export interface AudienceRemaining {
-    remaining: number
-    oralRemaining: number
-}
-
-/** The audience ticks its own countdown; refetching only refreshes the view. */
-export function useAudienceCtx(view: PlayerView): PlayerCtx {
-    const remaining = useCountdown(view.open[0]?.deadlineAt ?? null, AUDIENCE_CLOCK)
-    const oralRemaining = useCountdown(view.oral?.deadlineAt ?? null, AUDIENCE_CLOCK)
-    return audienceCtx(view, { remaining, oralRemaining })
-}
-
-export function audienceCtx(view: PlayerView, remaining: AudienceRemaining): PlayerCtx {
-    return {
-        v: view,
-        stage: view.stage,
-        open: view.open,
-        remaining: remaining.remaining,
-        oralRemaining: remaining.oralRemaining,
-        clock: AUDIENCE_CLOCK,
-        myId: null,
-        audience: true,
-        flash: null,
-        nameOf: (id) => view.table.find((row) => row.id === id)?.displayName ?? id,
-        s2Q: view.open[0],
-        s2Idx: 0,
-        pickS2: noop,
-        answerBusy: false,
-        submitAnswer: noop,
-        keywordBusy: false,
-        submitKeyword: noop,
-        cmdBusy: false,
-        command: noop,
-    }
 }

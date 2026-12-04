@@ -45,7 +45,9 @@ public sealed class HubAuthMiddleware(RequestDelegate next)
     {
         if (path is null) return null;
         if (path == "/portal/audit/stream") return AuditGate;
-        if (!path.EndsWith("/live/stream", StringComparison.Ordinal)) return null;
+        var isStream = path.EndsWith("/live/stream", StringComparison.Ordinal)
+            || path.EndsWith("/live/audience/stream", StringComparison.Ordinal);
+        if (!isStream) return null;
         if (path.StartsWith("/api/matches/", StringComparison.Ordinal)) return GameplayGate;
         if (path.StartsWith("/portal/tournaments/", StringComparison.Ordinal)) return ConsoleGate;
         return null;
