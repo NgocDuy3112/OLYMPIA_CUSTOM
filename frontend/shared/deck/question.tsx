@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { DECK_PAD, TYPE, pt } from "./geometry"
 import { Badges, CardHeader, MainCard } from "./primitives"
 
@@ -51,6 +51,18 @@ function MediaWell({ media, mediaHint }: { media: { url: string; type: string };
     const wellClass =
         "ml-auto h-fit min-w-0 flex-1 self-end overflow-hidden rounded-2xl bg-muted ring-1 ring-border flex items-end justify-end"
 
+    // The clip starts the moment the well mounts — that mount IS the reveal, the
+    // same way an image simply appears. keying on the url gives every question a
+    // fresh element, so a re-reveal or a swapped question replays from the top
+    // instead of resuming where the last one stopped.
+    if (media.type === "video" && !broken) {
+        return (
+            <div className={wellClass}>
+                <AutoplayVideo key={media.url} url={media.url} onError={() => setBroken(true)} />
+            </div>
+        )
+    }
+
     if (media.type !== "image" || broken) {
         let mediaText = `media: ${media.type}`
         if (broken) mediaText = mediaHint
@@ -72,6 +84,43 @@ function MediaWell({ media, mediaHint }: { media: { url: string; type: string };
                 onError={() => setBroken(true)}
             />
         </div>
+    )
+}
+
+// Autoplay WITH sound is only granted while the operator's reveal click is still
+// the active gesture; when the browser refuses we retry muted (muted autoplay is
+// always allowed) so the clip never sits frozen behind a press nobody was asked
+// for. The controls let anyone turn the sound back on.
+function AutoplayVideo({ url, onError }: { url: string; onError: () => void }) {
+    const ref = useRef<HTMLVideoElement>(null)
+
+    useEffect(() => {
+        const el = ref.current
+        if (!el) return
+        const start = () => {
+            try {
+                return Promise.resolve(el.play())
+            } catch {
+                // play() only throws where it is unimplemented (the test env).
+                return Promise.resolve(undefined)
+            }
+        }
+        void start().catch(() => {
+            el.muted = true
+            void start().catch(() => {})
+        })
+    }, [url])
+
+    return (
+        <video
+            ref={ref}
+            key={url}
+            src={url}
+            playsInline
+            controls
+            className="block max-h-[30cqw] max-w-full"
+            onError={onError}
+        />
     )
 }
 
