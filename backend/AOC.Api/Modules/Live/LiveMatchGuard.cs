@@ -76,7 +76,7 @@ public static class LiveMatchGuard
         if (!TournamentAccess.CanView(tournament, user))
             throw ApiException.NotFound($"tournament {tournamentId} not found");
         if (!TournamentAccess.CanWrite(tournament, user))
-            throw ApiException.Forbidden("Only the owner or an admin may open the console");
+            throw ApiException.Forbidden("Only staff accounts may open the console");
         return match;
     }
 }

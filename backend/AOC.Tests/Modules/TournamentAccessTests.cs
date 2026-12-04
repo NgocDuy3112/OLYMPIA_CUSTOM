@@ -34,11 +34,19 @@ public class TournamentAccessTests
     }
 
     [Fact]
-    public void A_stranger_does_not_see_someone_elses_private_tournament()
+    public void A_stranger_operator_sees_someone_elses_private_tournament()
     {
         var row = Tournament(Visibility.PRIVATE, Guid.NewGuid());
 
-        Assert.False(TournamentAccess.CanView(row, User(Guid.NewGuid(), UserRole.OPERATOR)));
+        Assert.True(TournamentAccess.CanView(row, User(Guid.NewGuid(), UserRole.OPERATOR)));
+    }
+
+    [Fact]
+    public void A_player_does_not_see_someone_elses_private_tournament()
+    {
+        var row = Tournament(Visibility.PRIVATE, Guid.NewGuid());
+
+        Assert.False(TournamentAccess.CanView(row, User(Guid.NewGuid(), UserRole.PLAYER)));
     }
 
     [Fact]
@@ -76,11 +84,19 @@ public class TournamentAccessTests
     }
 
     [Fact]
-    public void A_stranger_does_not_write_someone_elses_public_tournament()
+    public void Any_operator_writes_someone_elses_tournament()
     {
         var row = Tournament(Visibility.PUBLIC, Guid.NewGuid());
 
-        Assert.False(TournamentAccess.CanWrite(row, User(Guid.NewGuid(), UserRole.OPERATOR)));
+        Assert.True(TournamentAccess.CanWrite(row, User(Guid.NewGuid(), UserRole.OPERATOR)));
+    }
+
+    [Fact]
+    public void A_player_never_writes_a_tournament()
+    {
+        var row = Tournament(Visibility.PUBLIC, Guid.NewGuid());
+
+        Assert.False(TournamentAccess.CanWrite(row, User(Guid.NewGuid(), UserRole.PLAYER)));
     }
 
     [Fact]

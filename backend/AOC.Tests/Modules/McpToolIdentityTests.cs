@@ -24,7 +24,7 @@ public class McpToolIdentityTests
     }
 
     [DbFact]
-    public async Task An_operator_key_cannot_read_a_private_tournament_of_another_owner()
+    public async Task An_operator_key_reads_a_private_tournament_of_another_owner()
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var harness = McpToolHarness.Open();
@@ -36,7 +36,8 @@ public class McpToolIdentityTests
         var result = await harness.As(strangerId, "READ")
             .GetQuestion(questionId.ToString(), tournamentId.ToString());
 
-        Assert.Equal("NOT_FOUND", McpToolHarness.ErrorCode(result));
+        Assert.True(result.IsError is not true);
+        Assert.Equal(questionId, McpToolHarness.Payload(result).GetProperty("id").GetGuid());
     }
 
     [DbFact]
