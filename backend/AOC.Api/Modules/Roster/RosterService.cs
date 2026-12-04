@@ -76,7 +76,6 @@ public sealed class RosterService(AOCDbContext db)
             .ToListAsync();
 
         var tournaments = await db.Tournaments.AsNoTracking()
-            .Where(t => t.DeletedAt == null)
             .Select(t => new { t.Id, t.Name, t.Current, t.ClosedAt })
             .ToListAsync();
         var byId = tournaments.ToDictionary(t => t.Id);
@@ -207,6 +206,12 @@ public sealed class RosterService(AOCDbContext db)
         return (user.DisplayName, emailOut);
     }
 
+    /// <summary>
+    /// Removing a contestant is a roster action, not an erasure: their answers, stats and
+    /// adjustments stay on the record, and the seats they hold in matches that have not
+    /// started are released with them. A live or finished match keeps its snapshot —
+    /// taking a seat out of a match already under way would rewrite what was played.
+    /// </summary>
     public async Task RemoveContestantAsync(string tournamentId, string userId)
     {
         var tid = Guid.Parse(tournamentId);
@@ -215,28 +220,7 @@ public sealed class RosterService(AOCDbContext db)
             throw new TournamentError(TournamentErrorCode.NOT_ENROLLED,
                 "this player is not enrolled in the tournament");
 
-        var played = await db.Answers.CountAsync(a => a.UserId == uid
-                && db.Matches.Any(m => m.Id == a.MatchId && m.TournamentId == tid))
-            + await db.MatchStats.CountAsync(s => s.TournamentId == tid && s.UserId == uid)
-            + await db.ScoreAdjustments.CountAsync(adj => adj.UserId == uid
-                && db.Matches.Any(m => m.Id == adj.MatchId && m.TournamentId == tid));
-        if (played > 0)
-            throw new TournamentError(TournamentErrorCode.CONFLICT,
-                "this contestant has played in this tournament — their results are on the record",
-                [played.ToString()]);
-
-        var needle = JsonSerializer.Serialize(new[] { new { userId } });
-        var seated = await db.Database.SqlQueryRaw<int>(
-            """
-            SELECT count(*)::int AS "Value" FROM matches m
-             WHERE m.tournament_id = {0}::uuid
-               AND m.deleted_at IS NULL
-               AND m.players @> {1}::jsonb
-            """,
-            tid, needle).SingleAsync();
-        if (seated > 0)
-            throw new TournamentError(TournamentErrorCode.CONFLICT,
-                "this contestant still holds a seat in a match — take them out of the match first");
+        await ReleaseUpcomingSeatsAsync(tid, uid);
 
         var row = await db.TournamentPlayers
             .FirstOrDefaultAsync(p => p.TournamentId == tid && p.UserId == uid);
@@ -245,6 +229,24 @@ public sealed class RosterService(AOCDbContext db)
             db.TournamentPlayers.Remove(row);
             await db.SaveChangesAsync();
         }
+    }
+
+    private async Task ReleaseUpcomingSeatsAsync(Guid tournamentId, Guid userId)
+    {
+        var needle = JsonSerializer.Serialize(new[] { new { userId = userId.ToString() } });
+        var id = userId.ToString();
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE matches
+               SET players = COALESCE((
+                       SELECT jsonb_agg(elem ORDER BY ord)
+                         FROM jsonb_array_elements(players) WITH ORDINALITY AS t(elem, ord)
+                        WHERE t.elem ->> 'userId' <> {id}
+                   ), '[]'::jsonb),
+                   updated_at = now()
+             WHERE tournament_id = {tournamentId}
+               AND status = 'UPCOMING'
+               AND players @> {needle}::jsonb
+            """);
     }
 
     public async Task<bool> AssignGroupAsync(string tournamentId, string userId, PlayerGroup? group)

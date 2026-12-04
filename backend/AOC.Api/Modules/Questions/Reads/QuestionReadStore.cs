@@ -156,8 +156,7 @@ public sealed class QuestionReadStore(AOCDbContext db) : IQuestionReads
                        q ->> 'sourceId' AS source_id
                   FROM matches m
                   CROSS JOIN LATERAL jsonb_array_elements(m.questions) AS q
-                 WHERE m.deleted_at IS NULL
-                   AND q ->> 'sourceId' = ANY(string_to_array({0}, ','))
+                 WHERE q ->> 'sourceId' = ANY(string_to_array({0}, ','))
                  ORDER BY m.updated_at DESC
                 """,
                 string.Join(',', sourceIds.Select(id => id.ToString())))

@@ -80,7 +80,7 @@ public sealed class AssemblePatchService(AOCDbContext db)
         var tid = Guid.Parse(tournamentId);
 
         var existing = await db.Matches.AsNoTracking()
-                           .FirstOrDefaultAsync(m => m.Id == mid && m.TournamentId == tid && m.DeletedAt == null)
+                           .FirstOrDefaultAsync(m => m.Id == mid && m.TournamentId == tid)
                        ?? throw new MatchError(MatchErrorCode.NOT_FOUND, $"match {matchId} not found");
         if (existing.Status != MatchStatus.UPCOMING)
             throw new MatchError(MatchErrorCode.IMMUTABLE,
@@ -90,7 +90,7 @@ public sealed class AssemblePatchService(AOCDbContext db)
         await AssertBucketsAsync(db, entries);
 
         var tournament = await db.Tournaments.AsNoTracking()
-                               .FirstAsync(t => t.Id == tid && t.DeletedAt == null);
+                               .FirstAsync(t => t.Id == tid);
         var assembly = new MatchAssembly(db);
         var copies = await assembly.BuildQuestionCopiesAsync(
             tournament, existing.RoundConfigsMap, entries);
@@ -115,7 +115,6 @@ public sealed class AssemblePatchService(AOCDbContext db)
                    updated_at = now()
              WHERE id = @id
                AND tournament_id = @tournamentId
-               AND deleted_at IS NULL
                AND status = 'UPCOMING'
                AND assembly_revision = @baseRevision
              RETURNING assembly_revision
@@ -132,7 +131,7 @@ public sealed class AssemblePatchService(AOCDbContext db)
             probe.CommandText = """
                 SELECT status::text, assembly_revision
                   FROM matches
-                 WHERE id = @id AND tournament_id = @tournamentId AND deleted_at IS NULL
+                 WHERE id = @id AND tournament_id = @tournamentId
                 """;
             AddParam(probe, "id", mid);
             AddParam(probe, "tournamentId", tid);

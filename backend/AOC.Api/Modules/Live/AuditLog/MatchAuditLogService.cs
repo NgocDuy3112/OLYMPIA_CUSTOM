@@ -45,7 +45,7 @@ public sealed class MatchAuditLogService(AOCDbContext db)
     public async Task<MatchLogResponse> ListAsync(Guid matchId, Guid actorId, int limit, DateTime? before)
     {
         var match = await db.Matches.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == matchId && m.DeletedAt == null)
+            .FirstOrDefaultAsync(m => m.Id == matchId)
             ?? throw ApiException.NotFound("match not found");
 
         // Read-only claim: the same predicate as ClaimControlAsync, but a GET must never

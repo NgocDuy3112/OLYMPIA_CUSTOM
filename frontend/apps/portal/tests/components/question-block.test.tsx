@@ -60,7 +60,8 @@ describe("QuestionBlock — video", () => {
         rerender(<QuestionBlock question="?" media={{ url: "https://x/clip.mp4", type: "video" }} />)
         const video = container.querySelector("video")!
         expect(video).not.toBeNull()
-        expect(video.getAttribute("controls")).not.toBeNull()
+        // No native bar: no seek bar, no volume slider over the question.
+        expect(video.hasAttribute("controls")).toBe(false)
         expect(video.hasAttribute("playsinline")).toBe(true)
         expect(video.parentElement!.className).toContain("self-end")
         expect(play).toHaveBeenCalled()

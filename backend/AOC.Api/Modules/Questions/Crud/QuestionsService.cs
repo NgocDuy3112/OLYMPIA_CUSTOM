@@ -163,8 +163,7 @@ public sealed class QuestionsService(AOCDbContext db)
                    assembly_revision = assembly_revision + 1,
                    assembled_at = now(),
                    updated_at = now()
-             WHERE deleted_at IS NULL
-               AND status = 'UPCOMING'
+             WHERE status = 'UPCOMING'
                AND questions @> {needle}::jsonb
             """);
     }

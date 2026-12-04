@@ -38,7 +38,7 @@ public sealed partial class LiveService
         }
 
         var tournament = await db.Tournaments.AsNoTracking()
-            .FirstAsync(t => t.Id == tournamentId && t.DeletedAt == null);
+            .FirstAsync(t => t.Id == tournamentId);
         var ordered = MatchRounds.OrderedMatchRounds(tournament.RoundsList, match.RoundConfigsMap);
         var now = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
 

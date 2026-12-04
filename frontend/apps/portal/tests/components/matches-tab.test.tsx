@@ -153,14 +153,17 @@ describe("taking a seat back", () => {
         await waitFor(() => expect(callOf(fetchMock!, EJECT_URL("m1", "u1"))).toBeTruthy())
     })
 
-    it("offers no eject once the match is under way — the seats are the record", async () => {
-        draw({
+    it("still offers an eject once the match is under way — a seat is not the record", async () => {
+        const { fetchMock } = draw({
             [MATCHES_URL]: { body: { items: [match({ status: "LIVE" })], total: 1, limit: 100, offset: 0 } },
             [CODES_URL]: { body: { items: [{ matchId: "m1", code: "ABC234", expiresAt: "2026-11-05T09:00:00.000Z" }] } },
+            [EJECT_URL("m1", "u1")]: { status: 204, body: undefined },
         })
 
-        expect(await screen.findByText("An")).toBeInTheDocument()
-        expect(screen.queryByRole("button", { name: /Gỡ/ })).toBeNull()
+        const eject = await screen.findByRole("button", { name: "Gỡ An khỏi trận" })
+        await userEvent.click(eject)
+
+        await waitFor(() => expect(callOf(fetchMock!, EJECT_URL("m1", "u1"))).toBeTruthy())
     })
 })
 

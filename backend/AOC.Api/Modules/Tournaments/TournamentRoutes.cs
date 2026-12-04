@@ -100,7 +100,7 @@ public static class TournamentRoutes
 
             var audit = http.RequestServices.GetRequiredService<AuditService>();
             await audit.AuditAsync(http, AuditTarget.None, "tournament_deleted",
-                new TournamentDeletedAudit(deleted.Id, deleted.Name, deleted.Slug, deleted.DeletedAt));
+                new TournamentDeletedAudit(deleted.Id, deleted.Name, deleted.Slug));
 
             http.Response.StatusCode = 204;
             return Results.Empty;
@@ -113,5 +113,5 @@ public static class TournamentRoutes
         Guid TournamentId, string Name, string Slug, DateTime? ClosedAt);
 
     private sealed record TournamentDeletedAudit(
-        Guid TournamentId, string Name, string Slug, DateTime? DeletedAt);
+        Guid TournamentId, string Name, string Slug);
 }

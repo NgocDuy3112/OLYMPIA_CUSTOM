@@ -73,7 +73,7 @@ public sealed class MatchCodesService(AOCDbContext db, ClaimAttemptLimiter attem
 
         var match = await db.Matches
             .FirstOrDefaultAsync(m => m.Id == mid && m.TournamentId == tid);
-        if (match is null || match.DeletedAt is not null)
+        if (match is null)
             throw new CodeError(CodeErrorCode.NOT_FOUND, "trận này không tồn tại");
         if (match.Status == MatchStatus.FINISHED)
             throw new CodeError(CodeErrorCode.CONFLICT, "trận đã kết thúc — không còn mã vào");
@@ -97,7 +97,7 @@ public sealed class MatchCodesService(AOCDbContext db, ClaimAttemptLimiter attem
         return await (
             from c in db.MatchCodes.AsNoTracking()
             join m in db.Matches.AsNoTracking() on c.MatchId equals m.Id
-            where m.TournamentId == tid && m.DeletedAt == null
+            where m.TournamentId == tid
                   && m.Status != MatchStatus.FINISHED && c.ExpiresAt > now
             select new RoomCode(m.Id, c.Code, c.ExpiresAt)
         ).ToListAsync();
@@ -127,7 +127,7 @@ public sealed class MatchCodesService(AOCDbContext db, ClaimAttemptLimiter attem
 
         var lockedId = await db.Database
             .SqlQueryRaw<Guid>(
-                "SELECT id AS \"Value\" FROM matches WHERE id = {0} AND deleted_at IS NULL FOR UPDATE",
+                "SELECT id AS \"Value\" FROM matches WHERE id = {0} FOR UPDATE",
                 matchId)
             .FirstOrDefaultAsync();
         if (lockedId == Guid.Empty)

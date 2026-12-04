@@ -41,7 +41,7 @@ public sealed class MatchTransitionService(
         var existing = await db.Matches
             .FromSqlInterpolated($"SELECT * FROM matches WHERE id = {mid} FOR UPDATE")
             .FirstOrDefaultAsync();
-        if (existing is null || existing.TournamentId != tid || existing.DeletedAt is not null)
+        if (existing is null || existing.TournamentId != tid)
             throw new MatchError(MatchErrorCode.NOT_FOUND, $"match {matchId} not found");
         if (existing.Status == next)
         {

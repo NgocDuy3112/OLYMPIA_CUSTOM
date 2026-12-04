@@ -59,7 +59,7 @@ public sealed partial class McpTools(
     private async Task<TournamentEntity> RequireVisibleTournamentAsync(Guid tournamentId, McpActor actor)
     {
         var tournament = await db.Tournaments.AsNoTracking()
-                             .FirstOrDefaultAsync(t => t.Id == tournamentId && t.DeletedAt == null)
+                             .FirstOrDefaultAsync(t => t.Id == tournamentId)
                          ?? throw new ToolError("NOT_FOUND", $"tournament {tournamentId} not found");
         AssertTournamentVisible(tournament, await ActorUserAsync(actor));
         return tournament;

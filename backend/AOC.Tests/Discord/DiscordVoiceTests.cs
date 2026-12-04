@@ -395,9 +395,41 @@ public class DiscordVoiceTests : IDisposable
         return JsonSerializer.SerializeToElement(state, JsonApi.Options);
     }
 
-    [DbFact]
-    public async Task A_normal_oral_clock_mutes_the_room_around_the_answerer()
+    /// <summary>Phase 1 (Chung): the console ticks each seat, so there is no speaker to keep
+    /// audible and nobody may be muted for it.</summary>
+    private static JsonElement ChungClock()
     {
+        var now = DateTime.UtcNow;
+        var question = new VeDichQuestion { Id = Guid.NewGuid().ToString(), Value = 20 };
+        var state = new VeDichState
+        {
+            Phase = 1,
+            Open = new OpenQuestion
+            {
+                Question = question,
+                Answerer = "",
+                Revealed = true,
+                Window = AnswerWindow.TypedEveryone(30)
+                    .OpenFor(now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"), 30)
+            }
+        };
+        return JsonSerializer.SerializeToElement(state, JsonApi.Options);
+    }
+
+    [DbFact]
+    public async Task Phase_one_chung_never_mutes_the_room()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, ChungClock()),
+            new LiveAction.VeDichStartClock());
+
+        await Task.Delay(200);
+        Assert.Empty(calls);
+    }
+
+    [DbFact]
+    public async Task A_normal_oral_clock_mutes_the_room_around_the_answerer()    {
         var seeded = await SeedAsync();
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),

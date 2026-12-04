@@ -104,6 +104,9 @@ export function useRemoveFromTournament() {
             void queryClient.invalidateQueries({ queryKey: ["players"] })
             void queryClient.invalidateQueries({ queryKey: ["enrolled", input.tournamentId] })
             void queryClient.invalidateQueries({ queryKey: ["groups", input.tournamentId] })
+            // The seats of matches that have not started move with the roster row.
+            void queryClient.invalidateQueries({ queryKey: ["matches", input.tournamentId] })
+            void queryClient.invalidateQueries({ queryKey: ["standings", input.tournamentId] })
         },
     })
 }

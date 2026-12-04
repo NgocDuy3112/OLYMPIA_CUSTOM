@@ -158,7 +158,6 @@ public sealed class MatchScoringService(AOCDbContext db)
     private async Task<MatchEntity> MatchAsync(string tournamentId, string matchId)
         => await db.Matches.AsNoTracking().FirstOrDefaultAsync(m =>
                m.Id == Guid.Parse(matchId)
-               && m.TournamentId == Guid.Parse(tournamentId)
-               && m.DeletedAt == null)
+               && m.TournamentId == Guid.Parse(tournamentId))
            ?? throw new MatchError(MatchErrorCode.NOT_FOUND, $"match {matchId} not found");
 }

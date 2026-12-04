@@ -1,8 +1,12 @@
+import { useState } from "react"
+import { Trash2 } from "lucide-react"
 import { Button } from "@shared/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@shared/ui/table"
 import { errorMessage } from "@shared/lib/error-text"
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog"
 import { ErrorPanel, ListSkeleton } from "@/components/page"
+import { useRemoveFromTournament } from "@/lib/players"
 import { useAssignGroup, useGroups, type GroupRow } from "@/lib/tournament"
 
 
@@ -16,6 +20,8 @@ const other = (group: "A" | "B"): "A" | "B" => {
 export function GroupsTab({ tournamentId }: { tournamentId: string }) {
     const groups = useGroups(tournamentId)
     const assign = useAssignGroup(tournamentId)
+    const remove = useRemoveFromTournament()
+    const [removing, setRemoving] = useState<{ userId: string; displayName: string } | null>(null)
 
 
     if (groups.isPending) return <ListSkeleton />
@@ -23,7 +29,8 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
 
     const { groups: blocks, unassigned } = groups.data
     const drawn = blocks.reduce((total, block) => total + block.rows.length, 0)
-    const busy = assign.isPending
+    const busy = assign.isPending || remove.isPending
+    const removeError = remove.isError ? errorMessage(remove.error) : null
     const place = (userId: string, group: "A" | "B" | null) => assign.mutate({ userId, group })
     const enrolled = drawn + unassigned.length
     let notDrawnHint = `${unassigned.length} thí sinh đã ghi danh đang chờ bốc thăm.`
@@ -35,6 +42,9 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
 
             {assign.isError && (
                 <p role="alert" className="text-sm text-destructive">{assign.error.message}</p>
+            )}
+            {removeError !== null && removing === null && (
+                <p role="alert" className="text-sm text-destructive">{removeError}</p>
             )}
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -59,7 +69,7 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
                                         <TableHead className="w-32 whitespace-normal text-right">
                                             Thành tích TB
                                         </TableHead>
-                                        <TableHead className="w-20" />
+                                        <TableHead className="w-28" />
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -71,6 +81,10 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
                                             group={block.id}
                                             disabled={busy}
                                             onMove={() => place(row.userId, other(block.id))}
+                                            onRemove={() => {
+                                                remove.reset()
+                                                setRemoving(row)
+                                            }}
                                         />
                                     ))}
                                     {Array.from({ length: Math.max(0, FRAME_SEATS - block.rows.length) }, (_, i) => (
@@ -112,6 +126,20 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
                                         <Button size="sm" variant="outline" disabled={busy} onClick={() => place(row.userId, "B")}>
                                             Nhóm B
                                         </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            className="text-destructive"
+                                            aria-label={`Gỡ ${row.displayName} khỏi giải`}
+                                            title="Gỡ khỏi giải"
+                                            disabled={busy}
+                                            onClick={() => {
+                                                remove.reset()
+                                                setRemoving(row)
+                                            }}
+                                        >
+                                            <Trash2 className="size-3.5" aria-hidden />
+                                        </Button>
                                     </span>
                                 </li>
                             ))}
@@ -119,16 +147,37 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
                     )}
                 </CardContent>
             </Card>
+
+            {removing !== null && (
+                <ConfirmDeleteDialog
+                    title="Gỡ thí sinh khỏi giải?"
+                    subject={removing.displayName}
+                    description="Thí sinh rời danh sách của giải và mất suất ở các trận chưa đấu. Kết quả đã thi đấu vẫn được giữ."
+                    error={removeError}
+                    pending={remove.isPending}
+                    onCancel={() => {
+                        setRemoving(null)
+                        remove.reset()
+                    }}
+                    onConfirm={() =>
+                        remove.mutate(
+                            { tournamentId, userId: removing.userId },
+                            { onSuccess: () => setRemoving(null) }
+                        )
+                    }
+                />
+            )}
         </div>
     )
 }
 
-function GroupMemberRow({ row, seat, group, disabled, onMove }: {
+function GroupMemberRow({ row, seat, group, disabled, onMove, onRemove }: {
     row: GroupRow
     seat: number
     group: "A" | "B"
     disabled: boolean
     onMove: () => void
+    onRemove: () => void
 }) {
     let averageText = "—"
     if (row.averages.all !== null) averageText = row.averages.all.toFixed(1)
@@ -149,9 +198,22 @@ function GroupMemberRow({ row, seat, group, disabled, onMove }: {
                 {averageText}
             </TableCell>
             <TableCell className="text-right">
-                <Button size="sm" variant="ghost" disabled={disabled} onClick={onMove} title={`Chuyển sang Nhóm ${other(group)}`}>
-                    → {other(group)}
-                </Button>
+                <div className="flex items-center justify-end gap-1">
+                    <Button size="sm" variant="ghost" disabled={disabled} onClick={onMove} title={`Chuyển sang Nhóm ${other(group)}`}>
+                        → {other(group)}
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        aria-label={`Gỡ ${row.displayName} khỏi giải`}
+                        title="Gỡ khỏi giải"
+                        disabled={disabled}
+                        onClick={onRemove}
+                    >
+                        <Trash2 className="size-3.5" aria-hidden />
+                    </Button>
+                </div>
             </TableCell>
         </TableRow>
     )
