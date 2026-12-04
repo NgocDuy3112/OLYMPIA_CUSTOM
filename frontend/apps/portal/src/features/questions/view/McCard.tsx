@@ -38,8 +38,10 @@ export function McCard({
     const correct = new Set(payload.correctSet ?? [])
     const unanswerable = correct.size === 0
 
+    const picked = selected.has(row.id)
+
     return (
-        <Card>
+        <Card className={picked ? "bg-primary/5 ring-primary/40" : undefined}>
             <CardContent className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-1 items-start gap-2">

@@ -146,7 +146,6 @@ export function useQuestionsPage() {
         bulkBusy: bulk.isPending,
         bulkStatus: (to: Status) => runBulk({ action: "status", ids: [...selection.selected.keys()], status: to }),
         bulkDuplicate: () => runBulk({ action: "duplicate", ids: [...selection.selected.keys()] }),
-        bulkBucket: (bucket: string) => runBulk({ action: "group", ids: [...selection.selected.keys()], bucket }),
     }
 }
 

@@ -61,7 +61,10 @@ export function QuestionTable({
                                 if (answer.includes("⚠")) answerCls = "text-destructive"
                             }
                             return (
-                                <TableRow key={row.id}>
+                                <TableRow
+                                    key={row.id}
+                                    data-state={selected.has(row.id) ? "selected" : undefined}
+                                >
                                     <TableCell>
                                         <SelectBox
                                             row={row}

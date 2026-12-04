@@ -150,11 +150,13 @@ public sealed class QuestionReadStore(AOCDbContext db) : IQuestionReads
                 """
                 SELECT m.id AS match_id,
                        m.tournament_id AS tournament_id,
+                       t.name AS tournament_name,
                        m.label AS label,
                        m.stage_id AS stage_id,
                        m.status::text AS status,
                        q ->> 'sourceId' AS source_id
                   FROM matches m
+                  JOIN tournaments t ON t.id = m.tournament_id
                   CROSS JOIN LATERAL jsonb_array_elements(m.questions) AS q
                  WHERE q ->> 'sourceId' = ANY(string_to_array({0}, ','))
                  ORDER BY m.updated_at DESC
@@ -171,14 +173,16 @@ public sealed class QuestionReadStore(AOCDbContext db) : IQuestionReads
                 result[sourceId] = list;
             }
             if (list.Any(item => item.Id == row.MatchId)) continue;
-            list.Add(new QuestionUsage(row.MatchId, row.TournamentId, row.Label, row.StageId, row.Status));
+            list.Add(new QuestionUsage(row.MatchId, row.TournamentId, row.TournamentName,
+                row.Label, row.StageId, row.Status));
         }
 
         return result;
     }
 
     private sealed record QuestionUsageMatch(
-        Guid MatchId, Guid TournamentId, string Label, string StageId, string Status, string SourceId);
+        Guid MatchId, Guid TournamentId, string TournamentName, string Label, string StageId,
+        string Status, string SourceId);
 
     public async Task<PageResult<QuestionBankEntity>> ListForAssemblyAsync(
         List<QuestionKind>? kinds, string? bucket, string? search, Page page)

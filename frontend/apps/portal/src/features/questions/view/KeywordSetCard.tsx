@@ -57,7 +57,7 @@ export function KeywordSetCard({
     const published = hintRows.filter((hint) => hint.status === "PUBLISHED").length
 
     return (
-        <Card>
+        <Card className={selected.has(row.id) ? "bg-primary/5 ring-primary/40" : undefined}>
             {
 }
             <div className="flex items-center gap-3 px-5 py-4">

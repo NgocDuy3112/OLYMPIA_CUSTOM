@@ -5,7 +5,8 @@ using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Questions.Reads;
 
-public sealed record QuestionUsage(Guid Id, Guid TournamentId, string Label, string StageId, string Status);
+public sealed record QuestionUsage(
+    Guid Id, Guid TournamentId, string TournamentName, string Label, string StageId, string Status);
 
 public sealed record QuestionRow(
     Guid Id,

@@ -34,6 +34,9 @@ export function QuestionsPage() {
                 state={model.state}
                 searchInput={model.searchInput}
                 counts={model.counts.data}
+                rows={model.rows}
+                selected={model.selected}
+                onToggleAll={() => model.toggleAll(model.rows)}
                 update={model.update}
                 setSearchInput={model.setSearchInput}
                 searchNow={model.searchNow}

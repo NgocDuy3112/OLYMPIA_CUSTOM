@@ -12,12 +12,10 @@ export interface BulkReport {
 export type BulkInput =
     | { action: "status"; ids: string[]; status: Status }
     | { action: "duplicate"; ids: string[] }
-    | { action: "group"; ids: string[]; bucket: string }
 
 export const bulkLabelOf = (input: BulkInput): string => {
     if (input.action === "status") return `Đổi trạng thái → ${STATUS_LABEL[input.status]}`
-    if (input.action === "duplicate") return "Nhân bản"
-    return `Gắn nhóm ${input.bucket}`
+    return "Nhân bản"
 }
 
 export const isBulkReport = (value: unknown): value is BulkReport =>

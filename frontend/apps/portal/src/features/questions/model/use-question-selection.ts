@@ -4,6 +4,8 @@ import type { BankQuestion } from "./types"
 export interface QuestionSelection {
     selected: Map<string, BankQuestion>
     toggleSelect: (row: BankQuestion) => void
+    /** Tick every row the page is showing, or clear them if they are all ticked. */
+    toggleAll: (rows: BankQuestion[]) => void
     clearSelection: () => void
 }
 
@@ -19,9 +21,21 @@ export function useQuestionSelection(): QuestionSelection {
             return next
         })
 
+    const toggleAll = (rows: BankQuestion[]) =>
+        setSelected((current) => {
+            const every = rows.length > 0 && rows.every((row) => current.has(row.id))
+            const next = new Map(current)
+            for (const row of rows) {
+                if (every) next.delete(row.id)
+                else next.set(row.id, row)
+            }
+            return next
+        })
+
     return {
         selected,
         toggleSelect,
+        toggleAll,
         clearSelection: () => setSelected(new Map()),
     }
 }

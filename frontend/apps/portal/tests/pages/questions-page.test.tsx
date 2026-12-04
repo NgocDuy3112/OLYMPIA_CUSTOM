@@ -182,6 +182,21 @@ describe("QuestionsPage", () => {
         ).toBe(false)
     })
 
+    it("ticks every row on the page from the toolbar, and offers no group action", async () => {
+        const user = userEvent.setup()
+        stubBank()
+        renderWithProviders(<QuestionsPage />)
+
+        await user.click(await screen.findByRole("checkbox", { name: "Chọn tất cả câu đang hiện" }))
+
+        expect(await screen.findByText("1 câu đã chọn")).toBeInTheDocument()
+        expect(screen.queryByLabelText("Gắn nhóm cho các câu đã chọn")).toBeNull()
+        expect(screen.queryByText("Gắn nhóm…")).toBeNull()
+
+        await user.click(screen.getByRole("button", { name: "Bỏ chọn" }))
+        expect(screen.queryByText("1 câu đã chọn")).toBeNull()
+    })
+
     it("sends selected questions to the bulk endpoint once and reports the server's rows", async () => {
         const user = userEvent.setup()
         const fetchMock = stubBank({
@@ -226,6 +241,7 @@ describe("QuestionsPage", () => {
                 {
                     id: "m1",
                     tournamentId: "t1",
+                    tournamentName: "AOC 2026",
                     label: "Vòng loại 1",
                     stageId: "Khoi-dong",
                     status: "UPCOMING",
@@ -241,9 +257,9 @@ describe("QuestionsPage", () => {
         })
         renderWithProviders(<QuestionsPage />)
 
-        expect(await screen.findByText("Vòng loại 1")).toBeInTheDocument()
+        expect(await screen.findByText("AOC 2026 - Vòng loại 1")).toBeInTheDocument()
         const row = screen.getByText(draftRow.questionText).closest("tr")!
-        expect(within(row).getByText("Vòng loại 1")).toBeInTheDocument()
+        expect(within(row).getByText("AOC 2026 - Vòng loại 1")).toBeInTheDocument()
         expect(screen.queryByText("—")).toBeNull()
     })
 

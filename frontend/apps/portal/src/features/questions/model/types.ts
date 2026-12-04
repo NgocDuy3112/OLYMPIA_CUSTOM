@@ -4,6 +4,7 @@ export type Status = "DRAFT" | "PUBLISHED"
 export interface QuestionUsageItem {
     id: string
     tournamentId: string
+    tournamentName: string
     label: string
     stageId: string
     status: string
