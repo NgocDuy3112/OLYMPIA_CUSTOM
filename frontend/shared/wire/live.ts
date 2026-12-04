@@ -135,6 +135,7 @@ export interface PlayerView {
     keyword?: { questionId: string; question: SanitizedQuestion | null } | null
     keywordCode?: string | null
     hintAnswers: Record<string, string>
+    /** The countdown the console armed — a prompt for the room, it never locks the box. */
     keywordDeadlineAt: string | null
     keywordCountdownClosed?: boolean
     keywordLength: number

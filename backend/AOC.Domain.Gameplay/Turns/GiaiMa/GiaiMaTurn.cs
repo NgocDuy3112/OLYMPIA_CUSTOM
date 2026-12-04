@@ -79,12 +79,6 @@ public static class GiaiMaTurn
         return DateTimeOffset.Parse(nowIso) <= DateTimeOffset.Parse(state.KeywordClosesAt);
     }
 
-    public static bool KeywordWindowOpen(GiaiMaState state, string nowIso)
-    {
-        if (state.KeywordClosesAt is null) return true;
-        return KeywordWindowRunning(state, nowIso);
-    }
-
     public static GiaiMaState StartKeywordCountdown(GiaiMaState state, string nowIso)
     {
         if (state.Step != "hints") throw Err("WRONG_STAGE", "hints are over");

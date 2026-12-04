@@ -207,15 +207,17 @@ describe("player screens render from a plain fixture", () => {
         expect(withoutWindow.getByLabelText("Từ khóa của bạn")).toBeTruthy()
     })
 
-    it("giải mã — a closed keyword countdown locks the keyword box", () => {
+    it("giải mã — a spent keyword countdown leaves the box open", () => {
+        // §7.2: the countdown prompts the room; it never takes the keyword away.
         const v = view({
             roundId: "giai-ma",
             keyword: { questionId: "k1", question: question("k1", "KEYWORD") },
             keywordCountdownClosed: true,
         })
-        const { getByText, queryByLabelText } = render(<GiaiMaAOCPlayer ctx={ctx({ v })} />)
-        expect(getByText("Từ khóa đã hết giờ — không nộp được nữa")).toBeTruthy()
-        expect(queryByLabelText("Từ khóa của bạn")).toBeNull()
+        const { getByLabelText, queryByText } = render(<GiaiMaAOCPlayer ctx={ctx({ v })} />)
+        const input = getByLabelText("Từ khóa của bạn") as HTMLInputElement
+        expect(input.disabled).toBe(false)
+        expect(queryByText(/hết giờ/)).toBeNull()
     })
 
     it("giải mã — a submitted keyword takes both boxes off the stage", () => {
