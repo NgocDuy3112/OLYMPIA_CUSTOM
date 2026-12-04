@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render } from "@testing-library/react"
 
 import { QuestionBlock, QuestionCard } from "@shared/deck/stage"
@@ -41,9 +41,64 @@ describe("QuestionBlock — degradation", () => {
         expect(container.textContent).toContain("hình ảnh câu hỏi")
     })
 
-    it("audio/video keeps a labeled well (the deck never plays inline)", () => {
+    it("audio keeps a labeled well (the deck never plays inline)", () => {
         const { container } = renderCard({ media: { url: "https://x/a.mp3", type: "audio" } })
         expect(container.textContent).toContain("media: audio")
+    })
+})
+
+describe("QuestionBlock — video", () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    it("starts playing the moment the well mounts — the reveal is the trigger", () => {
+        const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined)
+        // Before the reveal the controller passes no media: nothing is on the card.
+        const { container, rerender } = render(<QuestionBlock question="?" media={null} />)
+        expect(container.querySelector("video")).toBeNull()
+
+        // The reveal flips media from null to the question's video — same mount an image gets.
+        rerender(<QuestionBlock question="?" media={{ url: "https://x/clip.mp4", type: "video" }} />)
+        const video = container.querySelector("video")!
+        expect(video).not.toBeNull()
+        expect(video.getAttribute("controls")).not.toBeNull()
+        expect(video.hasAttribute("playsinline")).toBe(true)
+        expect(video.parentElement!.className).toContain("self-end")
+        expect(play).toHaveBeenCalled()
+    })
+
+    it("falls back to muted when the browser refuses sound, so the clip still starts", async () => {
+        const play = vi
+            .spyOn(HTMLMediaElement.prototype, "play")
+            .mockRejectedValueOnce(new Error("NotAllowedError"))
+            .mockResolvedValueOnce(undefined)
+        const { container } = render(
+            <QuestionBlock question="?" media={{ url: "https://x/clip.mp4", type: "video" }} />
+        )
+
+        await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(2))
+        expect(container.querySelector("video")!.muted).toBe(true)
+    })
+
+    it("a new url remounts the element — the next clip replays from the top", () => {
+        vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined)
+        const { container, rerender } = render(
+            <QuestionBlock question="?" media={{ url: "https://x/a.mp4", type: "video" }} />
+        )
+        const first = container.querySelector("video")!
+
+        rerender(<QuestionBlock question="?" media={{ url: "https://x/b.mp4", type: "video" }} />)
+        const second = container.querySelector("video")!
+        expect(second).not.toBe(first)
+        expect(second.getAttribute("src")).toBe("https://x/b.mp4")
+    })
+
+    it("a broken video falls back to the labeled well, like a broken image", () => {
+        const { container } = render(
+            <QuestionBlock question="?" media={{ url: "https://x/gone.mp4", type: "video" }} />
+        )
+        fireEvent.error(container.querySelector("video")!)
+        expect(container.querySelector("video")).toBeNull()
+        expect(container.textContent).toContain("hình ảnh câu hỏi")
     })
 })
 
