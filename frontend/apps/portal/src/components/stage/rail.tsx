@@ -20,6 +20,8 @@ export interface CardData {
      *  plays their mark the moment they land. */
     heldVerdicts?: SeatVerdicts
     badge?: { text: string; tone: "primary" | "amber" | "emerald" }
+    /** The seat sent its keyword — the badge carries the text, this is the fact. */
+    keywordSubmitted?: boolean
     icon?: "star"
     ring?: "selected" | "active"
     dimmed?: boolean
@@ -34,7 +36,7 @@ export interface CardData {
 }
 
 function toCard(c: CardData): RailCardData {
-    const keywordSubmitted = c.badge?.text === "TỪ KHOÁ"
+    const keywordSubmitted = c.keywordSubmitted === true
     return {
         id: c.id,
         name: c.name,

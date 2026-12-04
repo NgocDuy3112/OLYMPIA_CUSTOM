@@ -148,9 +148,18 @@ public static class GiaiMaTurn
     public static GiaiMaState LockKeyword(GiaiMaState state, string playerId)
     {
         if (state.Step != "hints") throw Err("WRONG_STAGE", "giai-ma is over");
-        var player = state.Players.FirstOrDefault(p => p.Id == playerId)
-            ?? throw Err("UNKNOWN_PLAYER", $"player {playerId} is not in giai-ma");
-        if (player.KeywordLocked) throw Err("ALREADY_SUBMITTED", "this player already submitted a keyword");
+        var player = state.Players.FirstOrDefault(p => p.Id == playerId);
+        if (player is { KeywordLocked: true })
+            throw Err("ALREADY_SUBMITTED", "this player already submitted a keyword");
+
+        // §7.2 owes every contestant the keyword, including one who never answered a
+        // hint: the round registers them on submit instead of refusing the answer. The
+        // submit route already proved they are seated in this match.
+        if (player is null)
+            return state with
+            {
+                Players = [.. state.Players, new GiaiMaPlayer { Id = playerId, KeywordLocked = true }]
+            };
 
         var players = state.Players.Select(p =>
             p.Id == playerId ? p with { KeywordLocked = true } : p).ToList();

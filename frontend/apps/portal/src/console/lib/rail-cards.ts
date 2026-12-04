@@ -125,7 +125,6 @@ function applyKeyword(card: CardData, row: QuestionAnswerRow | undefined): void 
     if (typeof text !== "string" || text === "") return
     card.answer = text
     card.answeredMs = row.answeredMs ?? null
-    card.badge = { text: "TỪ KHOÁ", tone: "primary" }
 }
 
 export function railCardsOf(input: RailCardsInput): CardData[] {
@@ -138,7 +137,9 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
     }
     const keywordRowFor = (userId: string): QuestionAnswerRow | undefined => {
         if (!input.keywordQuestionId) return undefined
-        const mine = input.rows.filter(
+        // The keyword is a question of its own: it is never one of the hint rows on
+        // stage, so it has to come from the whole answer set the console reads.
+        const mine = input.answerRows.filter(
             (row) => row.questionId === input.keywordQuestionId && row.userId === userId,
         )
         return mine.length > 0 ? mine[mine.length - 1] : undefined
@@ -174,10 +175,11 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
             applyKeyword(card, kRow)
             const player = input.giaiMa?.players.find((p) => p.id === seat.id)
             if (player?.keywordLocked) {
-                const text = typeof kRow?.value?.text === "string" && kRow.value.text !== ""
-                    ? kRow.value.text
-                    : "TỪ KHOÁ"
-                card.badge = { text, tone: "primary" }
+                card.keywordSubmitted = true
+                // The badge is the contestant's keyword — the console reads it out to
+                // grade. A submitted answer always has text; never invent one.
+                const text = typeof card.answer === "string" ? card.answer : ""
+                card.badge = { text: text === "" ? "Đã nộp" : text, tone: "primary" }
             }
         }
         return card
