@@ -143,6 +143,12 @@ small sleep loop (`scripts/backup/scheduler.sh`) waits for 02:00 ICT. That keeps
 to registry pulls only — an apt step needed a Debian mirror on port 80, which some boxes
 do not have.
 
+The backup image is built **from the postgres service's own image**: compose passes its
+`image:` (or `POSTGRES_IMAGE` from `configs/.env`) as a build arg, so `pg_dump` is always
+the server's version and the build pulls nothing extra for it. `podman compose up -d`
+does not build a missing image on older podman-compose (1.0.x) — a fresh checkout needs
+`--build`, or the container fails with `docker.io/library/aoc-app_backup: access denied`.
+
 ```bash
 podman compose --env-file configs/.env up -d --build backup   # build + start
 podman logs -f aoc-backup                                     # boot dump, then daily

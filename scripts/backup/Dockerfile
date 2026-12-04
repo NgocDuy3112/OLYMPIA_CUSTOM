@@ -4,9 +4,18 @@
 # does not have, and the image then failed to build at all. Everything below either comes
 # from the base image (pg_dump, bash) or from a registry pull (mc, a static S3 client), so
 # building only needs the registry the other services already pull from.
-FROM postgres:18-trixie
+#
+# The base is the postgres service's own image (POSTGRES_IMAGE, set by compose): pg_dump has
+# to be the server's version, and that image is already on the box, so this build pulls
+# nothing for it. mc needs a stage of its own because an ARG cannot be used inside
+# `COPY --from` on every builder.
+ARG MC_IMAGE=docker.io/minio/mc:latest
+FROM ${MC_IMAGE} AS mc
 
-COPY --from=docker.io/minio/mc:latest /usr/bin/mc /usr/local/bin/mc
+ARG POSTGRES_IMAGE=docker.io/library/postgres:18-trixie
+FROM ${POSTGRES_IMAGE}
+
+COPY --from=mc /usr/bin/mc /usr/local/bin/mc
 
 # The image runs as the postgres user; mc keeps its alias file under $HOME.
 ENV HOME=/tmp
