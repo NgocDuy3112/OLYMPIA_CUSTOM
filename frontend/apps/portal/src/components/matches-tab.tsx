@@ -35,7 +35,7 @@ export function MatchesTab({
     tournament: TournamentDetail
     seats: number
 }) {
-    const matches = useMatches(tournamentId)
+    const matches = useMatches(tournamentId, { watchController: true })
     const enrolled = useEnrolled(tournamentId)
     const eject = useEjectSeat(tournamentId)
     const remove = useDeleteMatch(tournamentId)
@@ -132,7 +132,20 @@ export function MatchesTab({
                         </div>
                     )
                     if (match.status === "FINISHED") {
-                        statusSlot = <Badge variant="secondary">Đã kết thúc</Badge>
+                        statusSlot = (
+                            <div className="flex items-center justify-end gap-1">
+                                <Badge variant="secondary">Đã kết thúc</Badge>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    aria-label={`Theo dõi ${match.label}`}
+                                    title="Mở màn hình khán giả — xem lại như LED, không bấm được gì"
+                                    onClick={() => openAudience(match)}
+                                >
+                                    Theo dõi
+                                </Button>
+                            </div>
+                        )
                     }
                     let deleteTitle = "Chỉ xoá được trận chưa bắt đầu"
                     if (match.status === "UPCOMING") deleteTitle = "Xoá trận"

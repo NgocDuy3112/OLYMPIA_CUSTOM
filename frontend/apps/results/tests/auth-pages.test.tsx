@@ -75,7 +75,7 @@ describe("LoginPage", () => {
         await userEvent.click(screen.getByRole("button", { name: "Đăng ký" }))
         await userEvent.type(screen.getByLabelText("Email"), "an@example.com")
         await userEvent.type(screen.getByLabelText("Mật khẩu"), "mat-khau-2026")
-        await userEvent.click(screen.getByRole("button", { name: "Tạo tài khoản" }))
+        await userEvent.click(screen.getByRole("button", { name: "Tạo tài khoản bằng email" }))
 
         await waitFor(() => expect(screen.getByText("landed at /code")).toBeTruthy())
     })
@@ -90,7 +90,7 @@ describe("LoginPage", () => {
         await googleDoor()
         await userEvent.type(screen.getByLabelText("Email"), "an@example.com")
         await userEvent.type(screen.getByLabelText("Mật khẩu"), "mat-khau-2026")
-        await userEvent.click(screen.getByRole("button", { name: "Vào trận" }))
+        await userEvent.click(screen.getByRole("button", { name: "Đăng nhập bằng email" }))
 
         await waitFor(() => expect(screen.getByText("landed at /code")).toBeTruthy())
     })
@@ -105,7 +105,7 @@ describe("LoginPage", () => {
         await googleDoor()
         await userEvent.type(screen.getByLabelText("Email"), "an@example.com")
         await userEvent.type(screen.getByLabelText("Mật khẩu"), "sai-mat-khau")
-        await userEvent.click(screen.getByRole("button", { name: "Vào trận" }))
+        await userEvent.click(screen.getByRole("button", { name: "Đăng nhập bằng email" }))
 
         expect(await screen.findByRole("alert")).toHaveTextContent(/không đúng/)
     })
