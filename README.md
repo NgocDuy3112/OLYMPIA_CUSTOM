@@ -27,7 +27,7 @@ Five hostnames, one backend, every API call same-origin:
 | Host | Serves | Proxies to `aoc-backend:3000` |
 |---|---|---|
 | `portal.aoc.olympia-custom.io.vn` | console / admin | `/portal/*`, `/api/*`, `/spectate/*` |
-| `gameplay.aoc.olympia-custom.io.vn` | player deck | `/api/*` (the live socket is `/api/matches/{id}/live/stream`) |
+| `gameplay.aoc.olympia-custom.io.vn` | player deck, plus the LED view at `.../matches/{id}/audience` | `/api/*` (the live socket is `/api/matches/{id}/live/stream`), `/spectate/*` |
 | `results.aoc.olympia-custom.io.vn` | results + Google sign-in | `/api/*`, `/public/*`, `/auth/google*` |
 | `audience.aoc.olympia-custom.io.vn` | audience app ("Khán giả cùng leo núi") | `/spectate/*`, `/public/*`, `/api/*` |
 | `livekit.aoc.olympia-custom.io.vn` | LiveKit signal (`wss://`) | — (media: UDP 7882, TCP 7881) |
