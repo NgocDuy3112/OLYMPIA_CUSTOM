@@ -47,9 +47,8 @@ export function PlayersTable({
                     size="sm"
                     variant="ghost"
                     className="text-destructive"
-                    disabled={row.enrollments.length === 0}
                     onClick={() => onLeave(row)}
-                    title="Rời một giải — kết quả đã thi đấu vẫn được giữ"
+                    title="Bỏ — gỡ khỏi từng giải, hoặc xoá hẳn tài khoản khỏi cơ sở dữ liệu"
                 >
                     <Trash2 className="size-3.5" />
                     Bỏ

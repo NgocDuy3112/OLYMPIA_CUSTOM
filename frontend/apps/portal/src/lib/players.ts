@@ -91,6 +91,24 @@ export function useEnrollIntoTournament() {
     })
 }
 
+export function useDeletePlayer() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (userId: string) =>
+            api<{ deleted: string }>(`/portal/players/${userId}`, { method: "DELETE" }),
+        onSuccess: () => {
+            // The account is gone, so is every row that named it: whatever the desk reads
+            // about a tournament (roster, groups, seats, standings) has one fewer player.
+            void queryClient.invalidateQueries({ queryKey: ["players"] })
+            void queryClient.invalidateQueries({ queryKey: ["enrolled"] })
+            void queryClient.invalidateQueries({ queryKey: ["groups"] })
+            void queryClient.invalidateQueries({ queryKey: ["matches"] })
+            void queryClient.invalidateQueries({ queryKey: ["standings"] })
+        },
+    })
+}
+
 export function useRemoveFromTournament() {
     const queryClient = useQueryClient()
 

@@ -129,8 +129,8 @@ describe("assigning a tournament — the row's Ghi danh", () => {
     })
 })
 
-describe("leaving a tournament — the row's Bỏ", () => {
-    it("asks WHICH tournament when the player is in several", async () => {
+describe("the row's Bỏ — tournament chips and the erasure", () => {
+    it("lists every tournament the player is in as a chip with an ×", async () => {
         draw({}, [
             player("u1", "Dị Ngọc", {
                 enrollments: [enrollment("t1", "Spring Cup", true), enrollment("t2", "Autumn Cup")],
@@ -139,21 +139,24 @@ describe("leaving a tournament — the row's Bỏ", () => {
         await screen.findByText("Dị Ngọc")
 
         await userEvent.click(screen.getAllByRole("button", { name: /^Bỏ$/ })[0]!)
-        const select = screen.getByLabelText("Giải") as HTMLSelectElement
-        expect(Array.from(select.options).map((option) => option.value)).toEqual(["t1", "t2"])
+
+        const dialog = screen.getByRole("dialog")
+        expect(within(dialog).getByText("Đã ghi danh")).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Gỡ khỏi Spring Cup" })).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Gỡ khỏi Autumn Cup" })).toBeInTheDocument()
     })
 
-    it("deletes the membership it was asked for", async () => {
+    it("gỡ khỏi một giải on the chip's ×, and keeps the dialog open", async () => {
         const { fetchMock } = draw({
             "DELETE /portal/tournaments/t1/players/u1": { body: { removed: "u1" } },
         }, [player("u1", "Dị Ngọc", { enrollments: [enrollment("t1", "Spring Cup", true)] })])
 
         await screen.findByText("Dị Ngọc")
         await userEvent.click(screen.getAllByRole("button", { name: /^Bỏ$/ })[0]!)
-        await userEvent.click(screen.getByRole("button", { name: /^Bỏ$/ }))
+        await userEvent.click(screen.getByRole("button", { name: "Gỡ khỏi Spring Cup" }))
 
         await waitFor(() => expect(callOf(fetchMock!, "DELETE /portal/tournaments/t1/players/u1")).toBeTruthy())
-        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+        expect(screen.getByRole("dialog")).toBeInTheDocument()
     })
 
     it("keeps the server's refusal on the dialog", async () => {
@@ -166,16 +169,64 @@ describe("leaving a tournament — the row's Bỏ", () => {
 
         await screen.findByText("Dị Ngọc")
         await userEvent.click(screen.getAllByRole("button", { name: /^Bỏ$/ })[0]!)
-        await userEvent.click(screen.getByRole("button", { name: /^Bỏ$/ }))
+        await userEvent.click(screen.getByRole("button", { name: "Gỡ khỏi Spring Cup" }))
 
         expect(await screen.findByRole("alert")).toHaveTextContent(/results are on the record/)
         expect(screen.getByRole("dialog")).toBeInTheDocument()
     })
 
-    it("has nothing to remove for a player in no tournament", async () => {
+    it("says there is nothing to gỡ for a player in no tournament", async () => {
         draw()
         await screen.findByText("Minh Anh")
-        expect(screen.getAllByRole("button", { name: /^Bỏ$/ })[1]).toBeDisabled()
+        await userEvent.click(screen.getAllByRole("button", { name: /^Bỏ$/ })[1]!)
+
+        const dialog = screen.getByRole("dialog")
+        expect(within(dialog).getByText(/Chưa ghi danh giải nào/)).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: /^Bỏ$/ })).toBeEnabled()
+    })
+
+    it("Bỏ erases the account from the whole database", async () => {
+        const { fetchMock } = draw({
+            "DELETE /portal/players/u1": { body: { deleted: "u1" } },
+        }, [player("u1", "Dị Ngọc", { enrollments: [enrollment("t1", "Spring Cup", true)] })])
+
+        await screen.findByText("Dị Ngọc")
+        await userEvent.click(screen.getAllByRole("button", { name: /^Bỏ$/ })[0]!)
+
+        const dialog = screen.getByRole("dialog")
+        expect(within(dialog).getByText(/Không hoàn tác được/)).toBeInTheDocument()
+        await userEvent.click(within(dialog).getByRole("button", { name: /^Bỏ$/ }))
+
+        await waitFor(() => expect(callOf(fetchMock!, "DELETE /portal/players/u1")).toBeTruthy())
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+        // Nothing went to the roster endpoint — this is the erasure, not the unenrolment.
+        expect(callOf(fetchMock!, "DELETE /portal/tournaments/t1/players/u1")).toBeUndefined()
+    })
+
+    it("keeps the refusal of an erasure on the dialog", async () => {
+        draw({
+            "DELETE /portal/players/u1": {
+                body: { message: "this contestant still owns rows the delete cannot cascade — erase those first" },
+                status: 409,
+            },
+        }, [player("u1", "Dị Ngọc", { enrollments: [enrollment("t1", "Spring Cup", true)] })])
+
+        await screen.findByText("Dị Ngọc")
+        await userEvent.click(screen.getAllByRole("button", { name: /^Bỏ$/ })[0]!)
+        await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Bỏ$/ }))
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(/cannot cascade/)
+        expect(screen.getByRole("dialog")).toBeInTheDocument()
+    })
+
+    it("can erase a player who is in no tournament at all", async () => {
+        const { fetchMock } = draw({ "DELETE /portal/players/u2": { body: { deleted: "u2" } } })
+
+        await screen.findByText("Minh Anh")
+        await userEvent.click(screen.getAllByRole("button", { name: /^Bỏ$/ })[1]!)
+        await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Bỏ$/ }))
+
+        await waitFor(() => expect(callOf(fetchMock!, "DELETE /portal/players/u2")).toBeTruthy())
     })
 })
 

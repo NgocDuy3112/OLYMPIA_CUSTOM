@@ -231,7 +231,49 @@ public sealed class RosterService(AOCDbContext db)
         }
     }
 
-    private async Task ReleaseUpcomingSeatsAsync(Guid tournamentId, Guid userId)
+    /// <summary>
+    /// Erasing a contestant is not the same action as taking them off a roster: the account
+    /// row goes, and every row that names it goes with it (the foreign keys to <c>users</c>
+    /// cascade since migration 0043). Only a contestant account can be erased this way — an
+    /// operator is deactivated, never deleted, because questions, tournaments and audit rows
+    /// hang off them. Returns who was erased, for the audit trail that survives them.
+    /// </summary>
+    public async Task<(string UserId, string DisplayName)> DeletePlayerAsync(string userId)
+    {
+        var uid = Guid.Parse(userId);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == uid)
+            ?? throw new TournamentError(TournamentErrorCode.NOT_FOUND, "no such account");
+        if (user.Role != UserRole.PLAYER)
+            throw new TournamentError(TournamentErrorCode.VALIDATION,
+                "only a contestant account can be erased");
+
+        var erased = (user.Id.ToString(), user.DisplayName);
+
+        // The seat lists are jsonb snapshots, not rows, so nothing cascades into them: an
+        // upcoming match would keep offering a seat to somebody who no longer exists.
+        await ReleaseUpcomingSeatsAsync(null, uid);
+
+        db.Users.Remove(user);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: "23503" })
+        {
+            db.ChangeTracker.Clear();
+            throw new TournamentError(TournamentErrorCode.CONFLICT,
+                "this contestant still owns rows the delete cannot cascade — erase those first");
+        }
+
+        return erased;
+    }
+
+    /// <summary>
+    /// Drops a seat out of the jsonb seat list of every unplayed match — all of them, or the
+    /// matches of one tournament. A live or finished match keeps its snapshot: taking a seat
+    /// out of a match under way would rewrite what was played.
+    /// </summary>
+    private async Task ReleaseUpcomingSeatsAsync(Guid? tournamentId, Guid userId)
     {
         var needle = JsonSerializer.Serialize(new[] { new { userId = userId.ToString() } });
         var id = userId.ToString();
@@ -243,9 +285,9 @@ public sealed class RosterService(AOCDbContext db)
                         WHERE t.elem ->> 'userId' <> {id}
                    ), '[]'::jsonb),
                    updated_at = now()
-             WHERE tournament_id = {tournamentId}
-               AND status = 'UPCOMING'
+             WHERE status = 'UPCOMING'
                AND players @> {needle}::jsonb
+               AND ({tournamentId}::uuid IS NULL OR tournament_id = {tournamentId})
             """);
     }
 

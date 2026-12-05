@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react"
 import {
+    useDeletePlayer,
     useEnrollIntoTournament,
     usePlayers,
     useRemoveFromTournament,
@@ -9,10 +10,14 @@ import {
 import { useTournaments, type Tournament } from "@/lib/tournaments"
 import { DISCORD_SHAPE, discordValue } from "@/lib/discord"
 
+/**
+ * The open dialog names a player by id, never by value: a roster edit behind the dialog (a
+ * tournament chip removed, the account erased) has to reach what the dialog shows.
+ */
 export type DeskDialog =
-    | { kind: "edit"; player: PlayerRow; name: string; email: string; discord: string }
-    | { kind: "enroll"; player: PlayerRow; tournamentId: string }
-    | { kind: "leave"; player: PlayerRow; tournamentId: string }
+    | { kind: "edit"; userId: string; name: string; email: string; discord: string }
+    | { kind: "enroll"; userId: string; tournamentId: string }
+    | { kind: "leave"; userId: string }
 
 export function usePlayersDesk() {
     const players = usePlayers()
@@ -20,12 +25,19 @@ export function usePlayersDesk() {
     const update = useUpdatePlayer()
     const enroll = useEnrollIntoTournament()
     const leave = useRemoveFromTournament()
+    const erase = useDeletePlayer()
 
     // Three mutually exclusive dialogs with their own fields live in one slot, so
     // opening one cannot leave another one's fields behind.
     const [dialog, setDialog] = useState<DeskDialog | null>(null)
 
     const allTournaments: Tournament[] = tournaments.data?.items ?? []
+
+    const rows = players.data?.items ?? []
+    const enrolledSomewhere = rows.filter((row) => row.enrollments.length > 0).length
+    // The dialog reads the roster, not the row it was opened with: a chip that was just
+    // removed, or an account that was just erased, has to be gone from the dialog too.
+    const dialogPlayer = dialog === null ? null : rows.find((row) => row.userId === dialog.userId) ?? null
 
     const openFor = (row: PlayerRow) =>
         allTournaments.filter(
@@ -36,13 +48,14 @@ export function usePlayersDesk() {
         setDialog(null)
         enroll.reset()
         leave.reset()
+        erase.reset()
     }
 
     const startEdit = (row: PlayerRow) => {
         closeDialogs()
         setDialog({
             kind: "edit",
-            player: row,
+            userId: row.userId,
             name: row.displayName,
             email: row.email ?? "",
             discord: row.discordId ?? "",
@@ -52,19 +65,17 @@ export function usePlayersDesk() {
 
     const openEnroll = (row: PlayerRow) => {
         const options = openFor(row)
-        setDialog({ kind: "enroll", player: row, tournamentId: options[0]?.id ?? "" })
+        setDialog({ kind: "enroll", userId: row.userId, tournamentId: options[0]?.id ?? "" })
         leave.reset()
         enroll.reset()
+        erase.reset()
     }
 
     const openLeave = (row: PlayerRow) => {
-        setDialog({
-            kind: "leave",
-            player: row,
-            tournamentId: row.enrollments[0]?.tournamentId ?? "",
-        })
+        setDialog({ kind: "leave", userId: row.userId })
         enroll.reset()
         leave.reset()
+        erase.reset()
     }
 
     const setEditName = (value: string) =>
@@ -76,24 +87,22 @@ export function usePlayersDesk() {
 
     const setEnrollTournament = (value: string) =>
         setDialog((current) => (current?.kind === "enroll" ? { ...current, tournamentId: value } : current))
-    const setLeaveTournament = (value: string) =>
-        setDialog((current) => (current?.kind === "leave" ? { ...current, tournamentId: value } : current))
 
     const save = (event: FormEvent) => {
         event.preventDefault()
-        if (dialog?.kind !== "edit" || update.isPending) return
+        if (dialog?.kind !== "edit" || update.isPending || dialogPlayer === null) return
         const trimmed = dialog.name.trim()
         if (!trimmed) return
         const address = dialog.email.trim()
         const discord = discordValue(dialog.discord)
         if (discord !== "" && !DISCORD_SHAPE.test(discord)) return
-        const discordChanged = (dialog.player.discordId ?? "") !== discord
+        const discordChanged = (dialogPlayer.discordId ?? "") !== discord
         let email: string | null = address
         if (address === "") email = null
         let discordId: string | null = discord
         if (discord === "") discordId = null
         const input: { userId: string; displayName: string; email: string | null; discordId?: string | null } = {
-            userId: dialog.player.userId,
+            userId: dialog.userId,
             displayName: trimmed,
             email,
         }
@@ -105,22 +114,21 @@ export function usePlayersDesk() {
         event.preventDefault()
         if (dialog?.kind !== "enroll" || !dialog.tournamentId || enroll.isPending) return
         enroll.mutate(
-            { tournamentId: dialog.tournamentId, userIds: [dialog.player.userId] },
+            { tournamentId: dialog.tournamentId, userIds: [dialog.userId] },
             { onSuccess: closeDialogs }
         )
     }
 
-    const submitLeave = (event: FormEvent) => {
+    const removeFromTournament = (tournamentId: string) => {
+        if (dialog?.kind !== "leave" || leave.isPending) return
+        leave.mutate({ tournamentId, userId: dialog.userId })
+    }
+
+    const submitErase = (event: FormEvent) => {
         event.preventDefault()
-        if (dialog?.kind !== "leave" || !dialog.tournamentId || leave.isPending) return
-        leave.mutate(
-            { tournamentId: dialog.tournamentId, userId: dialog.player.userId },
-            { onSuccess: closeDialogs }
-        )
+        if (dialog?.kind !== "leave" || erase.isPending) return
+        erase.mutate(dialog.userId, { onSuccess: closeDialogs })
     }
-
-    const rows = players.data?.items ?? []
-    const enrolledSomewhere = rows.filter((row) => row.enrollments.length > 0).length
 
     let hint = `${rows.length} tài khoản · ${enrolledSomewhere} ghi danh ít nhất một giải — thí sinh tự xuất hiện ở đây khi đăng nhập Google.`
     if (rows.length === 0) hint = "Chưa có tài khoản nào."
@@ -132,8 +140,9 @@ export function usePlayersDesk() {
     if (update.isPending) saveLabel = "Đang lưu…"
     let enrollLabel = "Ghi danh"
     if (enroll.isPending) enrollLabel = "Đang ghi danh…"
-    let leaveLabel = "Bỏ"
-    if (leave.isPending) leaveLabel = "Đang bỏ…"
+    const leaveLabel = leave.isPending ? "Đang bỏ…" : ""
+    let eraseLabel = "Bỏ"
+    if (erase.isPending) eraseLabel = "Đang xoá…"
 
     return {
         players,
@@ -142,6 +151,7 @@ export function usePlayersDesk() {
         hint,
         deskError,
         dialog,
+        dialogPlayer,
         openFor,
         startEdit,
         openEnroll,
@@ -149,21 +159,24 @@ export function usePlayersDesk() {
         closeDialogs,
         save,
         submitEnroll,
-        submitLeave,
+        removeFromTournament,
+        submitErase,
         setEditName,
         setEditEmail,
         setEditDiscord,
         setEnrollTournament,
-        setLeaveTournament,
         saveLabel,
         enrollLabel,
         leaveLabel,
+        eraseLabel,
         updatePending: update.isPending,
         updateError: update.isError ? update.error.message : null,
         enrollPending: enroll.isPending,
         enrollError: enroll.isError ? enroll.error.message : null,
         leavePending: leave.isPending,
         leaveError: leave.isError ? leave.error.message : null,
+        erasePending: erase.isPending,
+        eraseError: erase.isError ? erase.error.message : null,
     }
 }
 
