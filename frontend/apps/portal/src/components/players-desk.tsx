@@ -3,7 +3,7 @@ import { errorMessage } from "@shared/lib/error-text"
 import { ErrorPanel, ListSkeleton } from "@/components/page"
 import { EditPlayerDialog } from "./players-desk/edit-player-dialog"
 import { EnrollDialog } from "./players-desk/enroll-dialog"
-import { LeaveDialog } from "./players-desk/leave-dialog"
+import { RemovePlayerDialog } from "./players-desk/remove-player-dialog"
 import { usePlayersDesk } from "./players-desk/model"
 import { PlayersTable } from "./players-desk/players-table"
 
@@ -65,10 +65,10 @@ export function PlayersDesk() {
                 />
             )}
 
-            {dialog?.kind === "enroll" && (
+            {dialog?.kind === "enroll" && desk.dialogPlayer !== null && (
                 <EnrollDialog
-                    player={dialog.player}
-                    options={desk.openFor(dialog.player)}
+                    player={desk.dialogPlayer}
+                    options={desk.openFor(desk.dialogPlayer)}
                     enrollTournament={dialog.tournamentId}
                     enrollLabel={desk.enrollLabel}
                     enrollPending={desk.enrollPending}
@@ -80,16 +80,18 @@ export function PlayersDesk() {
                 />
             )}
 
-            {dialog?.kind === "leave" && (
-                <LeaveDialog
-                    player={dialog.player}
-                    leaveTournament={dialog.tournamentId}
-                    leaveLabel={desk.leaveLabel}
-                    leavePending={desk.leavePending}
-                    leaveError={desk.leaveError}
-                    onTournamentChange={desk.setLeaveTournament}
+            {dialog?.kind === "leave" && desk.dialogPlayer !== null && (
+                <RemovePlayerDialog
+                    player={desk.dialogPlayer}
+                    removeLabel={desk.leaveLabel}
+                    removePending={desk.leavePending}
+                    removeError={desk.leaveError}
+                    eraseLabel={desk.eraseLabel}
+                    erasePending={desk.erasePending}
+                    eraseError={desk.eraseError}
+                    onTournamentRemove={desk.removeFromTournament}
                     onClose={desk.closeDialogs}
-                    onSubmit={desk.submitLeave}
+                    onSubmit={desk.submitErase}
                 />
             )}
         </Card>

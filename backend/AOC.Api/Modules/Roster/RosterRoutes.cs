@@ -55,6 +55,25 @@ public static class RosterRoutes
             return Results.Json(new { userId, displayName, email }, JsonApi.Options);
         });
 
+        app.MapDelete("/portal/players/{userId}", async (HttpContext http) =>
+        {
+            var userId = Validate.RouteUuid(http, "userId");
+            var actor = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
+            if (actor.Id.ToString() == userId)
+                throw ApiException.BadRequest("an account cannot erase itself");
+
+            var service = http.RequestServices.GetRequiredService<RosterService>();
+            var (erasedId, erasedName) = await service.DeletePlayerAsync(userId);
+
+            // The row this event would point at is gone, so the erased account lives on in
+            // the details rather than in target_id.
+            var audit = http.RequestServices.GetRequiredService<AuditService>();
+            await audit.AuditAsync(http, AuditTarget.None, "player_erased",
+                new PlayerErasedAudit(erasedId, erasedName));
+
+            return Results.Json(new { deleted = erasedId }, JsonApi.Options);
+        });
+
         app.MapPost("/portal/tournaments/{tournamentId}/players", async (HttpContext http) =>
         {
             var tournamentId = Validate.RouteUuid(http, "tournamentId");
@@ -157,6 +176,8 @@ public static class RosterRoutes
     private sealed record PlayerEnrolledAudit(string TournamentId, int Enrolled);
 
     private sealed record PlayerRemovedAudit(string TournamentId, string RemovedContestant);
+
+    private sealed record PlayerErasedAudit(string PlayerId, string DisplayName);
 
     private sealed record GroupAssignedAudit(string TournamentId, string UserId, string? Group);
 }

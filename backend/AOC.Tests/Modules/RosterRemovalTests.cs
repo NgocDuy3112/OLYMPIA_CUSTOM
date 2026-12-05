@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Modules.Matches;
 using AOC.Api.Modules.Roster;
+using AOC.Api.Modules.Tournaments;
 using AOC.Domain.Contracts;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
@@ -12,6 +13,7 @@ namespace AOC.Tests.Modules;
 /// <summary>
 /// Taking a contestant out of the roster or out of a match is always allowed: the record
 /// (answers, stats, results) keeps the user id, so nothing is lost by releasing the seat.
+/// Erasing the account is the other action, and it takes that record with it.
 /// </summary>
 public class RosterRemovalTests
 {
@@ -132,6 +134,56 @@ public class RosterRemovalTests
         Assert.Single(live.PlayersList);
         Assert.True(await db.MatchStats.AsNoTracking()
             .AnyAsync(s => s.TournamentId == seeded.TournamentId && s.UserId == seeded.UserId));
+    }
+
+    [DbFact]
+    public async Task Erasing_a_contestant_deletes_the_account_and_every_row_that_named_it()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        using var db = AuthTestDb.OpenDb();
+        var seeded = await SeedAsync(db);
+
+        var erased = await new RosterService(db).DeletePlayerAsync(seeded.UserId.ToString());
+
+        db.ChangeTracker.Clear();
+        Assert.Equal(seeded.UserId.ToString(), erased.UserId);
+        Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Id == seeded.UserId));
+        Assert.False(await db.TournamentPlayers.AsNoTracking()
+            .AnyAsync(p => p.UserId == seeded.UserId));
+        Assert.False(await db.MatchStats.AsNoTracking()
+            .AnyAsync(s => s.UserId == seeded.UserId));
+
+        // The seat in a match that has not started goes with the account; the match that
+        // already played keeps the snapshot of what was played.
+        var upcoming = await db.Matches.AsNoTracking().FirstAsync(m => m.Id == seeded.UpcomingMatchId);
+        Assert.Empty(upcoming.PlayersList);
+        var live = await db.Matches.AsNoTracking().FirstAsync(m => m.Id == seeded.LiveMatchId);
+        Assert.Single(live.PlayersList);
+    }
+
+    [DbFact]
+    public async Task Only_a_contestant_account_can_be_erased()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        using var db = AuthTestDb.OpenDb();
+
+        var now = DateTime.UtcNow;
+        var operatorId = Guid.NewGuid();
+        db.Users.Add(new UserEntity
+        {
+            Id = operatorId,
+            Role = UserRole.OPERATOR,
+            Username = $"erase-op-{Guid.NewGuid():N}"[..20],
+            DisplayName = "Operator",
+            CreatedAt = now,
+            UpdatedAt = now
+        });
+        await db.SaveChangesAsync();
+
+        var refused = await Assert.ThrowsAsync<TournamentError>(
+            () => new RosterService(db).DeletePlayerAsync(operatorId.ToString()));
+        Assert.Equal(TournamentErrorCode.VALIDATION, refused.Code);
+        Assert.True(await db.Users.AsNoTracking().AnyAsync(u => u.Id == operatorId));
     }
 
     [DbFact]
