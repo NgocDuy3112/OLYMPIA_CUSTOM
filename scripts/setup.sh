@@ -57,7 +57,12 @@ if [ -z "$healthy" ]; then
     podman ps -a --filter name=aoc-backend \
         --format '{{.Names}}  {{.Status}}  {{.Image}}' >&2 || true
     echo "--- last 100 log lines (the migration error, if any, is here)" >&2
-    "${COMPOSE[@]}" logs --tail 100 --no-color backend >&2 || true
+    # podman-compose 1.0.x has no `logs --no-color`; the container's own log is the same
+    # stream and cannot fail on an option the wrapper does not know.
+    podman logs --tail 100 aoc-backend >&2 || true
+    echo "--- migration ledger (43 rows when the schema is current)" >&2
+    podman exec aoc-postgresql psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
+        'select id, left(hash,16) from drizzle.__drizzle_migrations order by id desc limit 3;' >&2 || true
     exit 1
 fi
 

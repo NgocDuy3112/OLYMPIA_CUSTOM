@@ -72,6 +72,12 @@ public `https://` hosts before building; the build fails loudly if one is empty)
 is published for them: the edge proxy reaches `aoc-portal:8080` and friends over the
 compose network, so attach that network to the proxy (or `docker network connect` it).
 
+An operator watches a match on `gameplay.<domain>/tournaments/:id/matches/:id/audience`.
+The LED feed is public for a public tournament; for a **private** one it answers only when
+the request carries a portal staff session, which means `PORTAL_COOKIE_DOMAIN` must be the
+same parent domain as `GAMEPLAY_COOKIE_DOMAIN` (`.<domain>`) and the operator signs in again
+to pick the wider cookie up.
+
 Local development is unchanged (Vite servers with prefix proxies, below).
 
 ## Run with Podman

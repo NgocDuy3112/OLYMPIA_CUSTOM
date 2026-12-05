@@ -112,3 +112,33 @@ describe("AddToMatchDialog — the revision it assembles against", () => {
         expect(within(screen.getByRole("dialog")).getByLabelText("Trận UPCOMING")).toHaveValue("m1")
     })
 })
+
+describe("AddToMatchDialog — a long selection", () => {
+    it("keeps every question and the pickers in one dialog, with a count on the button", async () => {
+        const rows: BankQuestion[] = Array.from({ length: 30 }, (_, index) => ({
+            ...row,
+            id: `q${index + 1}`,
+            questionText: `Câu số ${index + 1}`,
+        }))
+        const routes: Record<string, { body: unknown }> = {
+            "GET /portal/tournaments?limit=50&offset=0": { body: { items: [tournament], total: 1 } },
+            "GET /portal/tournaments/t1/matches?limit=100": { body: { items: [match], total: 1 } },
+        }
+        for (const item of rows) {
+            routes[`GET /portal/questions/${item.id}/usage`] = { body: { items: [] } }
+        }
+        renderWithProviders(
+            <AddToMatchDialog rows={rows} onClose={() => {}} />,
+            { routes }
+        )
+
+        const dialog = screen.getByRole("dialog")
+        const list = within(dialog).getByLabelText("Các câu sẽ thêm")
+        expect(within(list).getAllByRole("listitem")).toHaveLength(30)
+        expect(within(dialog).getByLabelText("Giải đấu")).toBeInTheDocument()
+        expect(within(dialog).getByLabelText("Trận UPCOMING")).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Thêm vào trận" })).toHaveTextContent(
+            "Thêm 30 câu"
+        )
+    })
+})

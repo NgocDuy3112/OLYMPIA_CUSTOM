@@ -36,7 +36,7 @@ export function AudienceRoute() {
             <Notice
                 role="alert"
                 title="Chưa có màn hình"
-                body="Trận chưa diễn ra, hoặc giải đấu không mở cho khán giả."
+                body="Trận chưa diễn ra; hoặc đây là giải private và trình duyệt chưa đăng nhập portal."
             />
         )
     }

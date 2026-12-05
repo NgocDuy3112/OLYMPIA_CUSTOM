@@ -1,6 +1,8 @@
 using AOC.Api.Http;
 using AOC.Api.Modules.Matches;
 using AOC.Api.Shared;
+using AOC.Infrastructure.Configuration;
+using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Live;
@@ -31,9 +33,31 @@ public static class LiveMatchGuard
     {
         var match = await RequirePairAsync(http, tournamentId, matchId);
         var live = http.RequestServices.GetRequiredService<LiveService>();
-        if (!await live.IsTournamentPublicAsync(match.TournamentId))
+        if (!await live.IsTournamentPublicAsync(match.TournamentId)
+            && !await IsPortalStaffAsync(http))
             throw ApiException.NotFound($"tournament {tournamentId} not found");
         return match;
+    }
+
+    /// <summary>
+    /// The LED feed is public for a public tournament; a private one stays watchable to the
+    /// staff desk that runs it. The check is a cookie read, not a role gate: no session at
+    /// all is the normal case here (the audience screen is anonymous), and anything that
+    /// fails to authenticate simply stays a stranger.
+    /// </summary>
+    private static async Task<bool> IsPortalStaffAsync(HttpContext http)
+    {
+        if (!http.Request.Cookies.ContainsKey(CookieNames.For(Surface.PORTAL)))
+            return false;
+        try
+        {
+            var user = await Guards.AuthenticateAsync(http, Surface.PORTAL);
+            return user.Role is UserRole.ADMIN or UserRole.OPERATOR;
+        }
+        catch (ApiException)
+        {
+            return false;
+        }
     }
 
     public static async Task<MatchEntity> RequirePortalAsync(

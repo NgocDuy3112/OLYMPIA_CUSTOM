@@ -13,6 +13,8 @@ using AOC.Api.Modules.Standings;
 using AOC.Api.Realtime;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
+using AOC.Infrastructure.Auth;
+using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;
 using AOC.Infrastructure.Data.Entities;
 using AOC.Tests.Auth;
@@ -81,7 +83,7 @@ public class LiveMatchGuardTests
         await db.SaveChangesAsync();
     }
 
-    private static HttpContext ContextFor(AOCDbContext db)
+    private static HttpContext ContextFor(AOCDbContext db, UserEntity? portalUser = null)
     {
         var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
         var matches = new MatchesService(db, new MatchAssemblyService(db));
@@ -89,8 +91,10 @@ public class LiveMatchGuardTests
         var tieBreak = new TieBreakService(
             db, new QuestionReadStore(db), reader, hub);
 
+        var tokens = new SessionTokens();
         var services = new ServiceCollection();
         services.AddSingleton(db);
+        services.AddSingleton(tokens);
         services.AddSingleton(matches);
         services.AddSingleton(tieBreak);
         services.AddSingleton(hub);
@@ -98,7 +102,14 @@ public class LiveMatchGuardTests
             db, reader, hub, matches,
             sp.GetRequiredService<TieBreakService>(), NullLogger<LiveService>.Instance));
 
-        return new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
+        var http = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
+        if (portalUser is not null)
+        {
+            var token = tokens.SignSession(Surface.PORTAL, new SessionTokenPayload(
+                portalUser.Id.ToString(), portalUser.Role.ToString(), portalUser.TokenVersion));
+            http.Request.Headers.Cookie = $"{CookieNames.For(Surface.PORTAL)}={token}";
+        }
+        return http;
     }
 
     private static UserEntity User(Guid id, UserRole role) => new()
@@ -250,6 +261,31 @@ public class LiveMatchGuardTests
                 http, seeded.TournamentId.ToString(), seeded.MatchId.ToString()));
 
             Assert.Equal(404, error.Status);
+        }
+        finally
+        {
+            await RemoveAsync(db, seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task Spectate_live_shows_a_private_tournament_to_the_staff_desk()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        var db = AuthTestDb.OpenDb();
+        var owner = Guid.NewGuid();
+        var seeded = await SeedAsync(db, Visibility.PRIVATE, owner);
+        var staff = await db.Users.AsNoTracking().FirstAsync(u => u.Id == owner);
+
+        try
+        {
+            // The owner's portal cookie rides along on the shared cookie domain, so the
+            // operator who runs the tournament — or any operator — watches its LED view.
+            var http = ContextFor(db, staff);
+            var match = await LiveMatchGuard.RequireSpectatableAsync(
+                http, seeded.TournamentId.ToString(), seeded.MatchId.ToString());
+
+            Assert.Equal(seeded.MatchId, match.Id);
         }
         finally
         {
