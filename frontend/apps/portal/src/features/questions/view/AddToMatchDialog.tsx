@@ -6,6 +6,7 @@ import { Button } from "@shared/ui/button"
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -34,14 +35,31 @@ function RowUsage({ id }: { id: string }) {
         queryFn: () => api<{ items: UsageItem[] }>(`/portal/questions/${id}/usage`),
         staleTime: 15_000,
     })
-    if (usage.isPending) return <p className="text-xs text-muted-foreground">Đang tải…</p>
-    if (usage.isError) return <p className="text-xs text-destructive">{errorMessage(usage.error)}</p>
+    if (usage.isPending) {
+        return <span className="text-[11px] text-muted-foreground">Đang kiểm tra…</span>
+    }
+    if (usage.isError) {
+        return <span className="text-[11px] text-destructive">{errorMessage(usage.error)}</span>
+    }
     const items = usage.data?.items ?? []
-    if (items.length === 0) return <p className="text-xs text-muted-foreground">Chưa gán trận nào</p>
+    if (items.length === 0) {
+        return <span className="text-[11px] text-muted-foreground">Chưa gán trận</span>
+    }
+    const shown = items.slice(0, 2)
     return (
-        <p className="text-xs text-muted-foreground">
-            Đã gán: {items.map((item) => item.label).join(", ")}
-        </p>
+        <span className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+            Đã gán:
+            {shown.map((item) => (
+                <span
+                    key={item.id}
+                    className="max-w-40 truncate rounded border px-1.5 py-px"
+                    title={`${item.label} · ${item.status}`}
+                >
+                    {item.label}
+                </span>
+            ))}
+            {items.length > shown.length && <span>+{items.length - shown.length}</span>}
+        </span>
     )
 }
 
@@ -71,6 +89,7 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
         if (!bucket) return true
         return !ALL_GROUPS.some((group) => group.bucket === bucket)
     })
+    const addable = (rows ?? []).filter((row) => bucketOf(row))
 
     const save = useMutation({
         mutationFn: () => {
@@ -131,7 +150,7 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
 
     if (!rows || rows.length === 0) return null
 
-    const ready = Boolean(tournamentId && matchId && detail.data && rows.some((row) => bucketOf(row)))
+    const ready = Boolean(tournamentId && matchId && detail.data && addable.length > 0)
     let matchPlaceholder = "— chọn trận —"
     if (matches.isPending) matchPlaceholder = "Đang tải…"
     const submit = () => {
@@ -149,55 +168,77 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
                 onClose()
             }}
         >
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Thêm vào trận</DialogTitle>
+                    <DialogTitle>Thêm {rows.length} câu vào trận</DialogTitle>
+                    <DialogDescription>
+                        Chọn giải rồi chọn trận sắp diễn ra. Câu đã nằm trong trận khác vẫn
+                        thêm được — trận đó giữ bản sao riêng.
+                    </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-3">
-                    <ul className="grid gap-3">
-                        {rows.map((row) => (
-                            <li key={row.id} className="grid gap-1 text-sm">
-                                <span>{row.questionText}</span>
-                                <RowUsage id={row.id} />
-                            </li>
-                        ))}
+                <div className="flex min-h-0 flex-col gap-3">
+                    <ul
+                        aria-label="Các câu sẽ thêm"
+                        className="max-h-[38vh] divide-y overflow-y-auto rounded-lg border"
+                    >
+                        {rows.map((row) => {
+                            const mapped = Boolean(bucketOf(row))
+                            let lineCls = "text-sm leading-snug"
+                            if (!mapped) lineCls += " text-muted-foreground line-through"
+                            return (
+                                <li key={row.id} className="grid gap-1 px-3 py-2">
+                                    <span className={lineCls} title={row.questionText}>
+                                        {row.questionText}
+                                    </span>
+                                    {mapped ? (
+                                        <RowUsage id={row.id} />
+                                    ) : (
+                                        <span className="text-[11px] text-amber-600 dark:text-amber-500">
+                                            Không thuộc nhóm câu nào — sẽ bị bỏ qua
+                                        </span>
+                                    )}
+                                </li>
+                            )
+                        })}
                     </ul>
-                    <label className="grid gap-1 text-sm">
-                        Giải đấu
-                        <select
-                            value={tournamentId}
-                            onChange={(event) => {
-                                setTournamentId(event.target.value)
-                                setMatchId("")
-                            }}
-                            className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-                        >
-                            <option value="">— chọn giải —</option>
-                            {(tournaments.data?.items ?? []).map((tournament) => (
-                                <option key={tournament.id} value={tournament.id}>
-                                    {tournament.name}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="grid gap-1 text-sm">
+                            Giải đấu
+                            <select
+                                value={tournamentId}
+                                onChange={(event) => {
+                                    setTournamentId(event.target.value)
+                                    setMatchId("")
+                                }}
+                                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+                            >
+                                <option value="">— chọn giải —</option>
+                                {(tournaments.data?.items ?? []).map((tournament) => (
+                                    <option key={tournament.id} value={tournament.id}>
+                                        {tournament.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="grid gap-1 text-sm">
+                            Trận UPCOMING
+                            <select
+                                value={matchId}
+                                onChange={(event) => setMatchId(event.target.value)}
+                                disabled={!tournamentId || matches.isPending}
+                                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+                            >
+                                <option value="">
+                                    {matchPlaceholder}
                                 </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Trận UPCOMING
-                        <select
-                            value={matchId}
-                            onChange={(event) => setMatchId(event.target.value)}
-                            disabled={!tournamentId || matches.isPending}
-                            className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-                        >
-                            <option value="">
-                                {matchPlaceholder}
-                            </option>
-                            {upcoming.map((candidate) => (
-                                <option key={candidate.id} value={candidate.id}>
-                                    {candidate.label} · {candidate.stageId} · slot {candidate.slot ?? "—"}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                                {upcoming.map((candidate) => (
+                                    <option key={candidate.id} value={candidate.id}>
+                                        {candidate.label} · {candidate.stageId} · slot {candidate.slot ?? "—"}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
                     {tournamentId && !matches.isPending && upcoming.length === 0 && (
                         <p className="text-xs text-amber-600 dark:text-amber-500">
                             Giải này chưa có trận UPCOMING nào.
@@ -205,7 +246,7 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
                     )}
                     {unmapped.length > 0 && (
                         <p className="text-xs text-amber-600 dark:text-amber-500">
-                            Bỏ qua {unmapped.length} câu không map được bucket: {unmapped.map((row) => row.questionText || row.id).join(", ")}
+                            {unmapped.length} câu chưa thuộc nhóm nào của app sẽ bị bỏ qua.
                         </p>
                     )}
                     {submitError && (
@@ -220,6 +261,7 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
                         onClick={onClose}
                     >
                         <X className="size-4" aria-hidden />
+                        Hủy
                     </Button>
                     <Button
                         aria-label="Thêm vào trận"
@@ -227,7 +269,7 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
                         onClick={submit}
                         disabled={!ready || save.isPending}
                     >
-                        {save.isPending ? "Đang thêm…" : "Thêm vào trận"}
+                        {save.isPending ? "Đang thêm…" : `Thêm ${addable.length} câu`}
                     </Button>
                 </DialogFooter>
             </DialogContent>
