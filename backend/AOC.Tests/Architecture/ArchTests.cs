@@ -32,7 +32,6 @@ public class ArchTests
         ["Modules/Live/GiaiMa/LiveView.GiaiMa.cs"] = 6,
         ["Modules/Live/KhoiDong/LiveView.KhoiDong.cs"] = 3,
         ["Modules/Live/VeDich/LiveView.VeDich.cs"] = 4,
-        ["Modules/MatchCodes/MatchCodesService.cs"] = 2,
         ["Modules/Matches/MatchRoutes.cs"] = 1,
         ["Modules/Matches/MatchScoringRoutes.cs"] = 2,
         ["Modules/Mcp/McpTools.cs"] = 6,

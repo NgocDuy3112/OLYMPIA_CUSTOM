@@ -168,7 +168,30 @@ public class LiveMatchGuardTests
     }
 
     [DbFact]
-    public async Task Portal_live_hides_a_private_tournament_from_a_stranger()
+    public async Task Portal_live_hides_a_private_tournament_from_a_player()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        var db = AuthTestDb.OpenDb();
+        var owner = Guid.NewGuid();
+        var seeded = await SeedAsync(db, Visibility.PRIVATE, owner);
+        var stranger = User(Guid.NewGuid(), UserRole.PLAYER);
+
+        try
+        {
+            var http = ContextFor(db);
+            var error = await CaptureAsync(() => LiveMatchGuard.RequirePortalAsync(
+                http, seeded.TournamentId.ToString(), seeded.MatchId.ToString(), stranger));
+
+            Assert.Equal(404, error.Status);
+        }
+        finally
+        {
+            await RemoveAsync(db, seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task Portal_live_shows_a_private_tournament_to_any_operator()
     {
         await AuthTestDb.EnsureSchemaAsync();
         var db = AuthTestDb.OpenDb();
@@ -179,10 +202,10 @@ public class LiveMatchGuardTests
         try
         {
             var http = ContextFor(db);
-            var error = await CaptureAsync(() => LiveMatchGuard.RequirePortalAsync(
-                http, seeded.TournamentId.ToString(), seeded.MatchId.ToString(), stranger));
+            var match = await LiveMatchGuard.RequirePortalAsync(
+                http, seeded.TournamentId.ToString(), seeded.MatchId.ToString(), stranger);
 
-            Assert.Equal(404, error.Status);
+            Assert.Equal(seeded.MatchId, match.Id);
         }
         finally
         {

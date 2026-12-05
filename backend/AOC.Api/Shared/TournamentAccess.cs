@@ -12,15 +12,18 @@ public static class TournamentAccess
     public static bool CanView(TournamentEntity row, UserEntity user)
     {
         if (row.Visibility == Visibility.PUBLIC) return true;
-        if (row.OwnerId == user.Id) return true;
-        return user.Role == UserRole.ADMIN;
-    }
-
-    public static bool CanWrite(TournamentEntity row, UserEntity user)
-    {
-        if (user.Role == UserRole.ADMIN) return true;
+        // Staff run the show: an operator who did not create a tournament still opens it.
+        if (user.Role != UserRole.PLAYER) return true;
         return row.OwnerId == user.Id;
     }
+
+    /// <summary>
+    /// The desk owns the competition, not the account that created it: any portal operator
+    /// may drive any tournament. One match at a time is the controller lease's job, not
+    /// ownership's.
+    /// </summary>
+    public static bool CanWrite(TournamentEntity row, UserEntity user)
+        => user.Role is UserRole.ADMIN or UserRole.OPERATOR;
 
     public static async Task<TournamentEntity> RequireViewAsync(HttpContext http, string tournamentId)
     {

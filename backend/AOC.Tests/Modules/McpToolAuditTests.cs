@@ -66,18 +66,17 @@ public class McpToolAuditTests
     }
 
     [DbFact]
-    public async Task A_refused_ownership_check_leaves_a_failed_row()
+    public async Task A_refused_read_leaves_a_failed_row()
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var harness = McpToolHarness.Open();
         var ownerId = await harness.SeedUserAsync(UserRole.OPERATOR);
-        var strangerId = await harness.SeedUserAsync(UserRole.OPERATOR);
         var tournamentId = await harness.SeedTournamentAsync(ownerId, Visibility.PRIVATE);
-        var questionId = await harness.SeedQuestionAsync(ownerId);
         var keyId = Guid.NewGuid();
+        var missingQuestionId = Guid.NewGuid();
 
-        var result = await harness.As(strangerId, keyId, "READ")
-            .GetQuestion(questionId.ToString(), tournamentId.ToString());
+        var result = await harness.As(ownerId, keyId, "READ")
+            .GetQuestion(missingQuestionId.ToString(), tournamentId.ToString());
 
         Assert.Equal("NOT_FOUND", McpToolHarness.ErrorCode(result));
         var row = Assert.Single(await TrailAsync(harness, keyId));

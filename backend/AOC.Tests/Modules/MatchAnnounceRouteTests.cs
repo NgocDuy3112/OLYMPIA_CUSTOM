@@ -177,7 +177,7 @@ public class MatchAnnounceRouteTests : IDisposable
     }
 
     [DbFact]
-    public async Task An_operator_who_does_not_own_the_tournament_is_refused()
+    public async Task An_operator_who_does_not_own_the_tournament_may_announce()
     {
         var seeded = await SeedAsync(UserRole.OPERATOR);
         var outsider = await SeedUserAsync(UserRole.OPERATOR);
@@ -186,10 +186,9 @@ public class MatchAnnounceRouteTests : IDisposable
             var http = ContextFor(seeded, outsider, UserRole.OPERATOR);
             await InvokeAsync(seeded, http, "POST");
 
-            Assert.Equal(403, http.Response.StatusCode);
-            Assert.Equal("FORBIDDEN", BodyOf(http).GetProperty("error").GetString());
-            Assert.Empty(seeded.Voice.Messages);
-            Assert.False(await db.AuditEvents.AsNoTracking()
+            Assert.Equal(200, http.Response.StatusCode);
+            Assert.NotEmpty(seeded.Voice.Messages);
+            Assert.True(await db.AuditEvents.AsNoTracking()
                 .AnyAsync(e => e.Action == "match_announced" && e.MatchId == seeded.MatchId));
         }
         finally

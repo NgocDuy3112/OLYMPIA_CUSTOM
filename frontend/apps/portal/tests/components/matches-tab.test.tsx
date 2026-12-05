@@ -164,6 +164,7 @@ describe("deleting a match", () => {
 describe("the two doors: drive it, or watch it", () => {
     afterEach(() => {
         vi.restoreAllMocks()
+        vi.unstubAllEnvs()
     })
 
     const listOf = (row: ReturnType<typeof match>) => ({
@@ -171,6 +172,9 @@ describe("the two doors: drive it, or watch it", () => {
     })
 
     it("opens the audience screen on the gameplay host, in a new tab", async () => {
+        // The base URL comes from configs/.env, which CI does not have — the test names
+        // its own host instead of depending on a file that is not in the repo.
+        vi.stubEnv("VITE_GAMEPLAY_BASE_URL", "https://gameplay.test")
         const open = vi.spyOn(window, "open").mockImplementation(() => null)
         draw({})
 
@@ -178,8 +182,7 @@ describe("the two doors: drive it, or watch it", () => {
 
         expect(open).toHaveBeenCalledTimes(1)
         const [url, target] = open.mock.calls[0]
-        expect(String(url)).toMatch(/\/tournaments\/t1\/matches\/m1\/audience$/)
-        expect(String(url)).toMatch(/^https?:\/\//)
+        expect(String(url)).toBe("https://gameplay.test/tournaments/t1/matches/m1/audience")
         expect(target).toBe("_blank")
     })
 

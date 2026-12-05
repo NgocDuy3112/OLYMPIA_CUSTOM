@@ -210,9 +210,10 @@ export function LoginPage() {
                             type="submit"
                             disabled={busy}
                             aria-busy={busy}
+                            aria-label={mode === "login" ? "Đăng nhập bằng email" : "Tạo tài khoản bằng email"}
                             className={cn(buttonVariants({ size: "lg" }), "h-10 w-full disabled:opacity-60")}
                         >
-                            {busy ? "Đang gửi…" : mode === "login" ? "Vào trận" : "Tạo tài khoản"}
+                            {busy ? "Đang gửi…" : mode === "login" ? "Đăng nhập" : "Tạo tài khoản"}
                         </button>
                     </form>
                 </CardContent>

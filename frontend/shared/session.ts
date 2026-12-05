@@ -136,6 +136,7 @@ export function useMyMatches(options: { enabled: boolean } = { enabled: true }) 
         queryFn: () => api<{ items: MyMatch[] }>("/api/me/match"),
         enabled: options.enabled,
         retry: false,
-        staleTime: 30_000,
+        // A seat assigned a second ago has to show on the next open, not 30 s later.
+        staleTime: 0,
     })
 }

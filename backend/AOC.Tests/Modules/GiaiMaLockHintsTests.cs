@@ -58,4 +58,19 @@ public class GiaiMaLockHintsTests
         Assert.Single(facts.OfType<DraftFact>());
         Assert.True(next.Players.Single(p => p.Id == "a").KeywordLocked);
     }
+
+    [Fact]
+    public void SubmitKeyword_registers_a_contestant_the_round_never_opened()
+    {
+        // A seat that joined after the round started, or one that never answered a hint:
+        // §7.2 still owes them the keyword, so the submit opens them rather than refusing.
+        var (next, facts) = GiaiMaApplier.Apply(
+            OpenHint(), new LiveAction.GiaiMaSubmitKeyword("late", "q1", "MƯA"), Ctx());
+
+        Assert.Single(facts.OfType<DraftFact>());
+        var late = next.Players.Single(p => p.Id == "late");
+        Assert.True(late.KeywordLocked);
+        Assert.False(late.Eliminated);
+        Assert.Equal(0, late.HintsRevealed);
+    }
 }

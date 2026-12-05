@@ -172,14 +172,11 @@ export function AnswerBandIdle() {
     )
 }
 
-export function KeywordBox({ busy, disabled, onSubmit }: { busy: boolean; disabled?: boolean; onSubmit: (text: string) => void }) {
+export function KeywordBox({ busy, onSubmit }: { busy: boolean; onSubmit: (text: string) => void }) {
     const [draft, setDraft] = useState({ locked: false, text: "" })
     const [confirming, setConfirming] = useState(false)
     if (draft.locked) {
         return <span role="status" className="inline-flex items-center gap-[0.5cqw] font-sans font-semibold text-(--success)" style={{ fontSize: pt(TYPE.bodySm) }}>Đã nộp từ khóa — chờ điều hành chốt</span>
-    }
-    if (disabled) {
-        return <span role="status" className="inline-flex items-center gap-[0.5cqw] font-sans font-semibold text-muted-foreground" style={{ fontSize: pt(TYPE.bodySm) }}>Từ khóa đã hết giờ — không nộp được nữa</span>
     }
     const commit = () => {
         if (!draft.text.trim() || busy) return
@@ -200,7 +197,7 @@ export function KeywordBox({ busy, disabled, onSubmit }: { busy: boolean; disabl
             <input
                 type="text"
                 value={draft.text}
-                disabled={busy || disabled}
+                disabled={busy}
                 onChange={(event) => {
                     setDraft({ locked: false, text: event.target.value })
                     setConfirming(false)
@@ -215,10 +212,10 @@ export function KeywordBox({ busy, disabled, onSubmit }: { busy: boolean; disabl
             />
             <button
                 type="button"
-                disabled={busy || disabled || !draft.text.trim()}
+                disabled={busy || !draft.text.trim()}
                 onClick={commit}
                 title={submitTitle}
-                className={submitClass(!busy && !disabled && Boolean(draft.text.trim()))}
+                className={submitClass(!busy && Boolean(draft.text.trim()))}
                 style={{ fontSize: pt(TYPE.label), borderRadius: STRIP_R }}
             >
                 {submitLabel}

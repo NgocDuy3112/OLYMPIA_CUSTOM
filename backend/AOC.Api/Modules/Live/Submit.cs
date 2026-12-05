@@ -260,9 +260,9 @@ public sealed class SubmitService(
             var state = LiveState.ParseGiaiMa(current.State);
             if (state.Players.FirstOrDefault(p => p.Id == ctx.UserId.ToString())?.KeywordLocked == true)
                 throw new RuleError("ALREADY_SUBMITTED", "you already submitted a keyword");
-            if (!GiaiMaTurn.KeywordWindowOpen(state, loaded.Now))
-                throw new RuleError("NO_WINDOW",
-                    "the keyword window has closed — the countdown ran out");
+            // The countdown is a prompt, not a gate: §7.2 lets every seated contestant send
+            // their keyword at any point while the round is still taking hints. Only the
+            // round ending (or a second submit) closes it — LockKeyword holds both rules.
 
             var (nextState, facts) = GiaiMaApplier.Apply(state,
                 new LiveAction.GiaiMaSubmitKeyword(

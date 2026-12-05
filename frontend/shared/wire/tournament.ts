@@ -97,8 +97,3 @@ export interface ContestantRow {
     enrolledAt: string
 }
 
-export interface RoomCode {
-    matchId: string
-    code: string
-    expiresAt: string
-}

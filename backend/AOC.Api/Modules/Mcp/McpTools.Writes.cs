@@ -34,7 +34,7 @@ public sealed partial class McpTools
     {
         var tournament = await RequireVisibleTournamentAsync(tournamentId, actor);
         if (!TournamentAccess.CanWrite(tournament, await ActorUserAsync(actor)))
-            throw new ToolError("FORBIDDEN", "Only the owner or an admin may write to this tournament");
+            throw new ToolError("FORBIDDEN", "Only staff accounts may write to this tournament");
         return tournament;
     }
 
@@ -46,7 +46,7 @@ public sealed partial class McpTools
         if (!TournamentAccess.CanView(scope.Tournament, user))
             throw new ToolError("NOT_FOUND", $"tournament {tournamentId} not found");
         if (!TournamentAccess.CanWrite(scope.Tournament, user))
-            throw new ToolError("FORBIDDEN", "Only the owner or an admin may write to this tournament");
+            throw new ToolError("FORBIDDEN", "Only staff accounts may write to this tournament");
         return scope;
     }
 

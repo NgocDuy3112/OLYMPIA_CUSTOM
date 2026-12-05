@@ -234,6 +234,41 @@ describe("railCardsOf — the live answerer wears the purple card", () => {
     })
 })
 
+describe("railCardsOf — the voice map", () => {
+    it("marks a seat from the server map even with no RTC handle", () => {
+        // A device the console's room does not carry (a phone on another network) still
+        // reports its own mic and ear; the card must draw that.
+        const cards = railCardsOf(input({
+            voice: { u2: { micOn: false, deafen: true } },
+        }))
+
+        expect(cards.find((c) => c.id === "u2")?.micOn).toBe(false)
+        expect(cards.find((c) => c.id === "u2")?.audioMuted).toBe(true)
+        expect(cards.find((c) => c.id === "u1")?.micOn).toBeUndefined()
+    })
+
+    it("prefers the report over a stale peer control", () => {
+        const controls = new Map([
+            ["u1", {
+                isMicOn: true,
+                isAudioMuted: false,
+                isVideoHidden: false,
+                togglePlayerAudio: () => {},
+                togglePlayerVideo: () => {},
+                togglePlayerMic: () => {},
+                togglePlayerCam: () => {},
+            }],
+        ])
+        const cards = railCardsOf(input({
+            peerControls: controls,
+            voice: { u1: { micOn: false, deafen: true } },
+        }))
+
+        expect(cards.find((c) => c.id === "u1")?.micOn).toBe(false)
+        expect(cards.find((c) => c.id === "u1")?.audioMuted).toBe(true)
+    })
+})
+
 describe("railCardsOf — badges belong to the round", () => {
     it("shows the player's keyword answer on the badge once locked (giai-ma)", () => {
         const giaiMa = {
@@ -246,13 +281,29 @@ describe("railCardsOf — badges belong to the round", () => {
             roundId: "giai-ma",
             giaiMa,
             keywordQuestionId: "k1",
-            rows: [row({ questionId: "k1", userId: "u1", value: { text: "MƯA" } })],
+            // The keyword is not the hint on stage: its row lives in the round's whole
+            // answer set, which is where the badge has to read it from.
+            rows: [row({ questionId: "h2", userId: "u1", value: { text: "một gợi ý" } })],
+            answerRows: [row({ questionId: "k1", userId: "u1", value: { text: "MƯA" } })],
         }))
         expect(badgeOf(cards, "u1")).toBe("MƯA")
         expect(cards.find((c) => c.id === "u1")?.answer).toBe("MƯA")
+        expect(cards.find((c) => c.id === "u1")?.keywordSubmitted).toBe(true)
         expect(cards.find((c) => c.id === "u1")?.dimmed).toBeUndefined()
         expect(badgeOf(cards, "u2")).toBeUndefined()
         expect(cards.find((c) => c.id === "u2")?.dimmed).toBe(true)
+    })
+
+    it("never writes the word 'Từ khoá' over a contestant's answer", () => {
+        // Locked but the row has not arrived yet: the card says it was submitted, not
+        // the round's name for the question.
+        const giaiMa = {
+            players: [{ id: "u1", keywordLocked: true, eliminated: false }],
+        } as unknown as GiaiMaConsole
+        const cards = railCardsOf(input({ roundId: "giai-ma", giaiMa, keywordQuestionId: "k1" }))
+
+        expect(badgeOf(cards, "u1")).toBe("Đã nộp")
+        expect(badgeOf(cards, "u1")).not.toBe("TỪ KHOÁ")
     })
 
     it("puts the star on the answerer (ve-dich)", () => {

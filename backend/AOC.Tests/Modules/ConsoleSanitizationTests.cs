@@ -243,7 +243,7 @@ public class ConsoleSanitizationTests
         var stranger = new UserEntity
         {
             Id = Guid.NewGuid(),
-            Role = UserRole.OPERATOR,
+            Role = UserRole.PLAYER,
             Username = "stranger-" + Guid.NewGuid().ToString("N")[..10],
             DisplayName = "Stranger"
         };

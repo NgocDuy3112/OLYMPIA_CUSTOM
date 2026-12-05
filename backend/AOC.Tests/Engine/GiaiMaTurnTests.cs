@@ -159,7 +159,7 @@ public class GiaiMaTurnTests
         // the eight hints are the ONLY thing that runs out: the final keyword
         // chance survives, both to arm (staff) and to send (player).
         var armed = GiaiMaTurn.StartKeywordCountdown(s, At(200));
-        Assert.True(GiaiMaTurn.KeywordWindowOpen(armed, At(210)));
+        Assert.True(GiaiMaTurn.KeywordWindowRunning(armed, At(210)));
         var sent = GiaiMaTurn.LockKeyword(armed, "a");
         Assert.True(sent.Players.First(p => p.Id == "a").KeywordLocked);
 
@@ -383,25 +383,18 @@ public class GiaiMaTurnTests
     }
 
     [Fact]
-    public void KeywordWindow_OpenByDefaultBeforeTheCountdown()
-    {
-        var s = GiaiMaTurn.StartGiaiMa(["a"], H);
-        Assert.True(GiaiMaTurn.KeywordWindowOpen(s, Now));
-        Assert.False(GiaiMaTurn.KeywordWindowRunning(s, Now));
-    }
-
-    [Fact]
-    public void KeywordWindow_CountdownClosesHintsWhileItRunsAndEverythingAfterIt()
+    public void Keyword_countdown_closes_the_hint_window_but_never_the_keyword()
     {
         var s = GiaiMaTurn.StartKeywordCountdown(
             GiaiMaTurn.PickHint(GiaiMaTurn.StartGiaiMa(["a"], H), "h1"), At(10));
 
         Assert.True(GiaiMaTurn.KeywordWindowRunning(s, At(12)));
-        Assert.True(GiaiMaTurn.KeywordWindowOpen(s, At(12)));
+        Assert.False(GiaiMaTurn.KeywordWindowRunning(s, At(26)));
 
-        Assert.False(GiaiMaTurn.KeywordWindowOpen(s, At(26)));
+        // §7.2: the countdown prompts the room, it does not take the keyword away.
         Assert.False(GiaiMaTurn.IsWindowOpen(s, At(26)));
         Assert.False(GiaiMaTurn.CanPlayerAnswer(s, "a", At(26)));
+        Assert.True(GiaiMaTurn.LockKeyword(s, "a").Players.Single(p => p.Id == "a").KeywordLocked);
     }
 
     [Fact]
@@ -424,8 +417,8 @@ public class GiaiMaTurnTests
 
         Assert.Equal(At(15), s.KeywordClosesAt);
         Assert.True(GiaiMaTurn.KeywordWindowRunning(s, Now));
-        Assert.True(GiaiMaTurn.KeywordWindowOpen(s, At(14)));
-        Assert.False(GiaiMaTurn.KeywordWindowOpen(s, At(16)));
+        Assert.True(GiaiMaTurn.KeywordWindowRunning(s, At(14)));
+        Assert.False(GiaiMaTurn.KeywordWindowRunning(s, At(16)));
     }
 
     [Fact]
@@ -465,8 +458,8 @@ public class GiaiMaTurnTests
         Assert.True(GiaiMaTurn.IsWindowOpen(next, At(20)));
         Assert.True(GiaiMaTurn.CanPlayerAnswer(next, "a", At(20)));
         Assert.Equal(At(35), next.KeywordClosesAt);
-        Assert.True(GiaiMaTurn.KeywordWindowOpen(next, At(34)));
-        Assert.False(GiaiMaTurn.KeywordWindowOpen(next, At(36)));
+        Assert.True(GiaiMaTurn.KeywordWindowRunning(next, At(34)));
+        Assert.False(GiaiMaTurn.KeywordWindowRunning(next, At(36)));
     }
 
     [Fact]

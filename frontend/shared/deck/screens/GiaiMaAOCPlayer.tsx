@@ -20,11 +20,7 @@ export function GiaiMaAOCPlayer({ ctx }: { ctx: GiaiMaPlayerCtx }) {
     const eliminated = v.me.eliminated === true
     const codeLength = v.keywordLength
     const keywordRemaining = useCountdown(v.keywordDeadlineAt, ctx.clock)
-    const keywordCountdownClosed = v.keywordCountdownClosed === true
     const keywordSubmitted = v.me.keywordLocked === true
-    let keywordOpen = true
-    if (v.keywordDeadlineAt !== null) keywordOpen = keywordRemaining > 0
-    if (keywordCountdownClosed) keywordOpen = false
 
     let keywordSlot: ReactNode = null
     if (eliminated) {
@@ -35,9 +31,10 @@ export function GiaiMaAOCPlayer({ ctx }: { ctx: GiaiMaPlayerCtx }) {
         )
     } else if (keyword && !keywordSubmitted) {
         keywordSlot = (
+            // §7.2: the countdown is a prompt, not a lock — the keyword goes in
+            // whenever the contestant is ready, for as long as the round runs.
             <KeywordBox
                 busy={keywordBusy}
-                disabled={!keywordOpen}
                 onSubmit={(text) => submitKeyword(keyword.questionId, text)}
             />
         )

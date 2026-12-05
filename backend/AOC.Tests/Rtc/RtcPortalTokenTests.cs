@@ -121,16 +121,17 @@ public class RtcPortalTokenTests : IDisposable
     }
 
     [DbFact]
-    public async Task An_operator_without_write_access_cannot_mint_a_portal_token()
+    public async Task Any_operator_may_mint_the_portal_token()
     {
         var seeded = await SeedAsync();
         try
         {
+            // Staff-wide writes (1a): the operator who did not create the tournament still
+            // watches and drives it, so the console's camera grant is theirs too.
             var http = ContextFor(seeded.App, seeded, seeded.StrangerId);
-            var error = await Assert.ThrowsAsync<ApiException>(
-                () => EndpointOf(seeded.App).RequestDelegate!(http));
+            await EndpointOf(seeded.App).RequestDelegate!(http);
 
-            Assert.Equal(403, error.Status);
+            Assert.Equal(200, http.Response.StatusCode);
         }
         finally
         {
