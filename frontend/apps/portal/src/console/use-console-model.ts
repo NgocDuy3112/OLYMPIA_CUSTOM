@@ -278,6 +278,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         videoOf: (id) => peers.get(id)?.video ?? null,
         peerControls,
         keywordQuestionId: judging.keywordQuestionId,
+        voice: v?.projection.voice ?? null,
         giaiMa: consoleGiaiMa,
         veDich: consoleVeDich,
         khoiDong: consoleKhoiDong,

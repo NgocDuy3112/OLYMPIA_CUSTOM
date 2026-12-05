@@ -8,6 +8,8 @@ using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
 using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;
+using AOC.Infrastructure.Data.Entities;
+using AOC.Api.Realtime;
 
 namespace AOC.Api.Modules.Live;
 
@@ -34,6 +36,40 @@ public static partial class LiveRoutes
             var service = http.RequestServices.GetRequiredService<LiveService>();
             return Results.Json(
                 await service.PlayerViewOfAsync(Guid.Parse(matchId), user.Id), JsonApi.Options);
+        });
+
+        app.MapPost("/api/matches/{matchId}/voice", async (HttpContext http) =>
+        {
+            var user = await http.RequireAuthAsync(Surface.GAMEPLAY);
+            var matchId = Validate.RouteUuid(http, "matchId");
+            var body = Validate.Object(await Validate.ReadJsonBodyAsync(http));
+            var micOn = Validate.RequiredBool(body, "micOn");
+            var deafen = Validate.RequiredBool(body, "deafen");
+
+            var matches = http.RequestServices.GetRequiredService<MatchesService>();
+            var match = await matches.GetMatchByIdAsync(matchId);
+            if (!MatchSeats.IsSeatedInMatch(match.PlayersList, user.Id))
+                throw ApiException.Forbidden("you are not a player in this match");
+
+            var db = http.RequestServices.GetRequiredService<AOCDbContext>();
+            var row = await db.MatchVoices.FirstOrDefaultAsync(v =>
+                v.MatchId == match.Id && v.UserId == user.Id);
+            if (row is null)
+            {
+                row = new MatchVoiceEntity { MatchId = match.Id, UserId = user.Id };
+                db.MatchVoices.Add(row);
+            }
+            row.MicOn = micOn;
+            row.Deafen = deafen;
+            row.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+
+            // Every live subscriber refreshes with the new map — no polling for a mute.
+            var hub = http.RequestServices.GetRequiredService<MatchHubRegistry>();
+            await hub.PublishAsync(match.Id.ToString());
+
+            http.Response.StatusCode = 204;
+            return Results.Empty;
         });
 
         app.MapGet("/api/matches/{matchId}/lobby", async (HttpContext http) =>

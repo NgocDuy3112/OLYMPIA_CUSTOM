@@ -234,6 +234,41 @@ describe("railCardsOf — the live answerer wears the purple card", () => {
     })
 })
 
+describe("railCardsOf — the voice map", () => {
+    it("marks a seat from the server map even with no RTC handle", () => {
+        // A device the console's room does not carry (a phone on another network) still
+        // reports its own mic and ear; the card must draw that.
+        const cards = railCardsOf(input({
+            voice: { u2: { micOn: false, deafen: true } },
+        }))
+
+        expect(cards.find((c) => c.id === "u2")?.micOn).toBe(false)
+        expect(cards.find((c) => c.id === "u2")?.audioMuted).toBe(true)
+        expect(cards.find((c) => c.id === "u1")?.micOn).toBeUndefined()
+    })
+
+    it("prefers the report over a stale peer control", () => {
+        const controls = new Map([
+            ["u1", {
+                isMicOn: true,
+                isAudioMuted: false,
+                isVideoHidden: false,
+                togglePlayerAudio: () => {},
+                togglePlayerVideo: () => {},
+                togglePlayerMic: () => {},
+                togglePlayerCam: () => {},
+            }],
+        ])
+        const cards = railCardsOf(input({
+            peerControls: controls,
+            voice: { u1: { micOn: false, deafen: true } },
+        }))
+
+        expect(cards.find((c) => c.id === "u1")?.micOn).toBe(false)
+        expect(cards.find((c) => c.id === "u1")?.audioMuted).toBe(true)
+    })
+})
+
 describe("railCardsOf — badges belong to the round", () => {
     it("shows the player's keyword answer on the badge once locked (giai-ma)", () => {
         const giaiMa = {

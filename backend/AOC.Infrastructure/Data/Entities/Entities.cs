@@ -272,6 +272,19 @@ public class TournamentStandingEntity
     public DateTime ComputedAt { get; set; }
 }
 
+/// <summary>
+/// What a contestant's own device says about its voice: the mic it has, and whether it
+/// deafened itself. Written by the device, read by every live view.
+/// </summary>
+public class MatchVoiceEntity
+{
+    public Guid MatchId { get; set; }
+    public Guid UserId { get; set; }
+    public bool MicOn { get; set; }
+    public bool Deafen { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
 public class MatchStatEntity
 {
     public Guid MatchId { get; set; }

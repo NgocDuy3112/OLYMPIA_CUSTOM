@@ -197,6 +197,10 @@ public sealed partial class LiveService
             };
         }
 
+        // One voice map on every projection: the console, the players and the LED all
+        // read the same mic/deafen facts instead of each screen's own RTC room.
+        projection["voice"] = await VoiceOfAsync(matchId);
+
         var tieBreakView = await tieBreak.ViewAsync(matchId, live, null);
         if (tieBreakView is not null) projection["tiebreak"] = tieBreakView;
 
@@ -368,8 +372,20 @@ public sealed partial class LiveService
     private async Task<Dictionary<string, object?>> WithTieBreakAsync(
         Guid matchId, Guid userId, LiveReader.LiveSnapshot live, Dictionary<string, object?> view)
     {
+        view["voice"] = await VoiceOfAsync(matchId);
         var tieBreakView = await tieBreak.ViewAsync(matchId, live, userId);
         if (tieBreakView is not null) view["tiebreak"] = tieBreakView;
         return view;
     }
+
+    /// <summary>Every seated device's own voice state, keyed by user id.</summary>
+    public async Task<Dictionary<string, MatchVoice>> VoiceOfAsync(Guid matchId)
+        => await db.MatchVoices.AsNoTracking()
+            .Where(v => v.MatchId == matchId)
+            .Select(v => new { v.UserId, v.MicOn, v.Deafen })
+            .ToDictionaryAsync(
+                v => v.UserId.ToString(),
+                v => new MatchVoice(v.MicOn, v.Deafen));
+
+    public sealed record MatchVoice(bool MicOn, bool Deafen);
 }

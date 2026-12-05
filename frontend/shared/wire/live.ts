@@ -149,6 +149,8 @@ export interface PlayerView {
     }>
     tiebreak?: TieBreakView | null
     capabilities?: VeDichCapabilities
+    /** Each seated device's own voice state — the one map every view draws from. */
+    voice?: Record<string, { micOn: boolean; deafen: boolean }>
     audioGate?: { allowed: string[] }
     mediaPolicy?: MediaPolicy
     revealed?: { contestants: RevealedContestant[] }

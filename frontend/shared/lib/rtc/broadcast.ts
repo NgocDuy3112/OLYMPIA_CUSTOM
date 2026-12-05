@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
+import { api } from "../api"
 import { RoomEvent, type LocalVideoTrack, type RemoteAudioTrack } from "livekit-client"
 import type { Room } from "livekit-client"
 import { fetchPlayerRtcToken, useRtcRoom, type RtcRoomError, type RtcStatus } from "./room"
@@ -161,6 +162,26 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
             for (const event of events) room.off(event, sync)
         }
     }, [room, deafen, audioGate])
+
+    // The room is not the only screen: the console, the other players and the LED all read
+    // the same server-side map, so every change is posted (and the server pushes a refresh).
+    const reported = useRef<string | null>(null)
+    useEffect(() => {
+        if (status !== "connected" || !matchId) return
+        const state = `${micOn ? 1 : 0}:${deafen ? 1 : 0}`
+        if (reported.current === state) return
+        const timer = setTimeout(() => {
+            reported.current = state
+            void api<void>(`/api/matches/${matchId}/voice`, {
+                method: "POST",
+                body: JSON.stringify({ micOn, deafen }),
+            }).catch(() => {
+                // A refused report is not worth a banner: the next toggle retries it.
+                reported.current = null
+            })
+        }, 120)
+        return () => clearTimeout(timer)
+    }, [matchId, status, micOn, deafen])
 
     const setSpeakGate = useCallback((allowed: boolean | null) => {
         if (speakGate.current === allowed) return

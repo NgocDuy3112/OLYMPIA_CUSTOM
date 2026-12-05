@@ -37,6 +37,8 @@ export interface RailCardsInput {
     khoiDong: KhoiDongConsole | null
     selectedPlayerId?: string | null
     keywordQuestionId?: string | null
+    /** The server's voice map: what the seat's own device reported. */
+    voice?: Record<string, { micOn: boolean; deafen: boolean }> | null
 }
 
 function applyBuzz(card: CardData, input: RailCardsInput): void {
@@ -165,6 +167,13 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
             // mix the room. An open mic draws nothing at all.
             card.micOn = controls.isMicOn
             card.audioMuted = controls.isAudioMuted
+        }
+        // The seat's own report is the truth every view shares: it also covers a device
+        // this console has no RTC handle on, and a deafen the player pressed themselves.
+        const voice = input.voice?.[seat.id]
+        if (voice) {
+            card.micOn = voice.micOn
+            card.audioMuted = voice.deafen
         }
         applyAnswer(card, rowsFor(seat.id), input)
         applyGiaiMa(card, input)

@@ -21,6 +21,7 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
     public DbSet<ScoreAdjustmentEntity> ScoreAdjustments => Set<ScoreAdjustmentEntity>();
     public DbSet<TournamentStandingEntity> TournamentStandings => Set<TournamentStandingEntity>();
     public DbSet<MatchStatEntity> MatchStats => Set<MatchStatEntity>();
+    public DbSet<MatchVoiceEntity> MatchVoices => Set<MatchVoiceEntity>();
     public DbSet<MatchEventEntity> MatchEvents => Set<MatchEventEntity>();
     public DbSet<MatchLiveEntity> MatchLive => Set<MatchLiveEntity>();
     public DbSet<MatchAssemblyEventEntity> MatchAssemblyEvents => Set<MatchAssemblyEventEntity>();
@@ -192,6 +193,13 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
             e.ToTable("tournament_standings");
             e.HasKey(x => new { x.TournamentId, x.UserId });
             e.Property(x => x.ComputedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<MatchVoiceEntity>(e =>
+        {
+            e.ToTable("match_voice");
+            e.HasKey(x => new { x.MatchId, x.UserId });
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
         });
 
         modelBuilder.Entity<MatchStatEntity>(e =>

@@ -68,6 +68,37 @@ describe("player deck — the voice mark matches the console's", () => {
         expect(container.querySelector(".lucide-mic-off")).toBeNull()
     })
 
+    it("draws the server voice map — the LED has no room to read peers from", () => {
+        peers.clear()
+
+        // No RTC peer for Bình at all, exactly like the audience screen: the only source
+        // is the map the backend pushes to every view.
+        const withVoice = view({
+            voice: {
+                u2: { micOn: false, deafen: true },
+            },
+        })
+        render(<Rail view={withVoice} myId={null} />)
+
+        const mark = screen.getByLabelText("Bình: tắt mic, tắt tiếng")
+        expect(mark.querySelector(".lucide-mic-off")).not.toBeNull()
+        expect(mark.querySelector(".lucide-volume-x")).not.toBeNull()
+    })
+
+    it("lets the server map win over a stale peer handle", () => {
+        peers.clear()
+        peers.set("u2", { isMicOn: true, isAudioMuted: false })
+
+        const withVoice = view({
+            voice: {
+                u2: { micOn: false, deafen: false },
+            },
+        })
+        render(<Rail view={withVoice} myId="u1" />)
+
+        expect(screen.getByLabelText("Bình: tắt mic")).toBeTruthy()
+    })
+
     it("marks the player's own card from their broadcast, not from the peer map", () => {
         peers.clear()
         peers.set("u1", { isMicOn: false, isAudioMuted: true })

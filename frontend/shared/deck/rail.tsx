@@ -71,6 +71,14 @@ export function Rail({ view, myId, currentQid }: {
         let selfVideo = null
         if (mine && selfCam?.camOn && selfCam.video) selfVideo = selfCam.video
 
+        const voice = view.voice?.[row.id]
+        let micOn = mine ? selfCam?.micOn : peerVoice.get(row.id)?.isMicOn
+        let audioMuted = mine ? selfCam?.deafen : peerVoice.get(row.id)?.isAudioMuted
+        if (voice) {
+            micOn = voice.micOn
+            audioMuted = voice.deafen
+        }
+
         return {
             id: row.id,
             name: row.displayName,
@@ -90,8 +98,8 @@ export function Rail({ view, myId, currentQid }: {
             buzzed,
             buzzMs,
             // Own state from the broadcast itself; a peer's from the room.
-            micOn: mine ? selfCam?.micOn : peerVoice.get(row.id)?.isMicOn,
-            audioMuted: mine ? selfCam?.deafen : peerVoice.get(row.id)?.isAudioMuted,
+            micOn,
+            audioMuted,
             icon: turnIconFor(view, row.id),
             selfVideo,
         }
