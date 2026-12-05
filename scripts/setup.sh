@@ -39,15 +39,25 @@ echo "==> Creating database ${POSTGRES_DB}"
 exists=$("${COMPOSE[@]}" exec -T postgres psql -U "${POSTGRES_USER}" -tAc "SELECT 1 FROM pg_database WHERE datname = '${POSTGRES_DB}'")
 [ -n "$exists" ] || "${COMPOSE[@]}" exec -T postgres psql -U postgres -c "CREATE DATABASE \"${POSTGRES_DB}\""
 
-echo "==> Waiting for backend (boot migrations run here)"
-for _ in $(seq 1 120); do
+# /health only answers after the boot migrations finish, so this wait covers a schema
+# migration too — a data-heavy one can take minutes. Override with BACKEND_WAIT_S.
+WAIT_S="${BACKEND_WAIT_S:-300}"
+echo "==> Waiting for backend (boot migrations run here, up to ${WAIT_S}s)"
+healthy=""
+for _ in $(seq 1 "$WAIT_S"); do
     if curl -sf http://localhost:3000/health >/dev/null 2>&1; then
+        healthy=1
         break
     fi
     sleep 1
 done
-if ! curl -sf http://localhost:3000/health >/dev/null 2>&1; then
-    echo "error: backend never became healthy — check: ${COMPOSE[*]} logs backend" >&2
+if [ -z "$healthy" ]; then
+    echo "error: backend never became healthy after ${WAIT_S}s" >&2
+    echo "--- container" >&2
+    podman ps -a --filter name=aoc-backend \
+        --format '{{.Names}}  {{.Status}}  {{.Image}}' >&2 || true
+    echo "--- last 100 log lines (the migration error, if any, is here)" >&2
+    "${COMPOSE[@]}" logs --tail 100 --no-color backend >&2 || true
     exit 1
 fi
 
