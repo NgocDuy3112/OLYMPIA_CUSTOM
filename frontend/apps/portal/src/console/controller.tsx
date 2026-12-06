@@ -5,7 +5,6 @@ import { Lobby } from "@shared/deck/lobby"
 import { ROUND_LABEL, pt } from "@shared/deck/geometry"
 import { useGlow, glowKeyOf, type GlowKey } from "@shared/lib/glow"
 import { Button } from "@shared/ui/button"
-import { AdjustScoreDialog } from "./AdjustScoreDialog"
 import { AssistantSheet } from "./AssistantSheet"
 import { RegradeDialog } from "./RegradeDialog"
 import { regradeRowsOf } from "./lib/regrade-rows"
@@ -77,21 +76,24 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         )
     }
 
-    // The lobby is still the desk's screen: a score that is wrong between rounds is fixed
-    // here, with a reason on the record, instead of waiting for a question to be open. A
-    // match that has not gone LIVE yet takes no writes, so its scores stay read-only.
+    // The lobby is still the desk's screen, and it corrects a score the same way a round
+    // screen does: the question list, so every mark is on the record. A match that has not
+    // gone LIVE yet takes no writes, so its scores stay read-only.
     const lobbyScoresEditable =
         "lobby" in model && !model.control.blocked && model.lobby.status === "LIVE"
-    const lobbyAdjust = model.adjustFor !== null && "lobby" in model ? (
-        <AdjustScoreDialog
+    const lobbyRegrade = model.regradeFor !== null && "lobby" in model ? (
+        <RegradeDialog
             playerName={
-                model.lobby.table.find((row) => row.id === model.adjustFor)?.displayName
-                ?? model.adjustFor
+                model.lobby.table.find((row) => row.id === model.regradeFor)?.displayName
+                ?? model.regradeFor
             }
-            pending={model.adjustPending}
-            error={model.adjustError}
-            onCancel={model.closeAdjust}
-            onSubmit={model.submitAdjust}
+            rows={regradeRowsOf(regradeQuestions.questions, model.questionMarks, model.regradeFor)}
+            loading={regradeQuestions.pending}
+            loadError={regradeQuestions.error}
+            pending={model.regradePending}
+            error={model.regradeError}
+            onCancel={model.closeRegrade}
+            onSubmit={model.submitRegrade}
         />
     ) : null
 
@@ -108,7 +110,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         busy: model.busy,
                         onStart: model.onStart,
                     }}
-                    onScoreClick={lobbyScoresEditable ? model.openAdjust : undefined}
+                    onScoreClick={lobbyScoresEditable ? model.openRegrade : undefined}
                     hint={
                         <span className="flex max-w-[60cqw] flex-col items-center gap-[0.8cqw]">
                             <span>Trận chưa LIVE — chọn vòng để bắt đầu (trận sẽ được mở cùng lúc).</span>
@@ -121,7 +123,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         </span>
                     }
                 />
-                {lobbyAdjust}
+                {lobbyRegrade}
             </StageShell>
         )
     }
@@ -149,10 +151,10 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                     }}
                     // Between rounds there is no open question to correct, so the score is
                     // the match-level one: cộng/trừ cả trận, with the reason on the record.
-                    onScoreClick={lobbyScoresEditable ? model.openAdjust : undefined}
+                    onScoreClick={lobbyScoresEditable ? model.openRegrade : undefined}
                     hint={startErrorHint}
                 />
-                {lobbyAdjust}
+                {lobbyRegrade}
             </StageShell>
         )
     }
@@ -172,7 +174,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
     // corrects a missing or wrong award on a question nobody touched too.
     const regradeRows = regradeRowsOf(
         regradeQuestions.questions,
-        facts.v.projection.questionMarks ?? [],
+        model.questionMarks,
         model.regradeFor ?? "",
     )
 
@@ -182,15 +184,6 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                 <ControlBanner control={model.control} />
                 {screen}
                 {!model.control.blocked && <AssistantSheet surface={model.assistant} />}
-                {model.adjustFor && (
-                    <AdjustScoreDialog
-                        playerName={facts.baseCards.find((c) => c.id === model.adjustFor)?.name ?? model.adjustFor}
-                        pending={model.adjustPending}
-                        error={model.adjustError}
-                        onCancel={model.closeAdjust}
-                        onSubmit={model.submitAdjust}
-                    />
-                )}
                 {model.regradeFor && (
                     <RegradeDialog
                         playerName={facts.baseCards.find((c) => c.id === model.regradeFor)?.name ?? model.regradeFor}

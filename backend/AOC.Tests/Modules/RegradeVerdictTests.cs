@@ -35,6 +35,7 @@ public class RegradeVerdictTests
         var tournamentId = await harness.SeedTournamentAsync(
             ownerId, Visibility.PRIVATE, "but-pha");
         var matchId = await harness.SeedMatchAsync(tournamentId, MatchStatus.LIVE);
+        await harness.SeedSeatAsync(matchId, playerId);
         await harness.SeedLiveAsync(matchId, version: 3, roundId: "but-pha");
 
         var questionId = Guid.NewGuid();
@@ -204,6 +205,109 @@ public class RegradeVerdictTests
             var answer = await AnswerOfAsync(seeded);
             Assert.Equal(-10, answer.PointsAwarded);
             Assert.Equal(Verdict.INCORRECT, answer.Verdict);
+        }
+        finally
+        {
+            await RemoveAsync(seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task A_seat_whose_account_is_gone_is_refused_instead_of_failing_the_batch()
+    {
+        var seeded = await SeedAsync(Verdict.CORRECT, points: 10);
+        try
+        {
+            // Erasing a contestant cascades their rows away but a played match keeps the
+            // seat, so the console can still name it. Writing that id used to hit the
+            // foreign key and take the whole SaveChanges down with it.
+            var ghost = Guid.NewGuid();
+            var match = await seeded.Harness.Db.Matches.FirstAsync(m => m.Id == seeded.MatchId);
+            var seats = match.PlayersList;
+            seats.Add(new Seat { Kind = "user", UserId = ghost.ToString(), Seed = 9 });
+            match.Players = JsonDefaults.Serialize(seats);
+            await seeded.Harness.Db.SaveChangesAsync();
+
+            var refused = await Assert.ThrowsAsync<RuleError>(() =>
+                seeded.Harness.Live.ApplyLiveActionAsync(
+                    seeded.TournamentId, seeded.MatchId, 3,
+                    new LiveAction.Regrade(
+                        seeded.QuestionId.ToString(), ghost.ToString(), 10, Verdict.CORRECT),
+                    seeded.OwnerId));
+
+            Assert.Equal("UNKNOWN_PLAYER", refused.Code);
+            // The real seat's row is untouched: the batch rolled back as a whole.
+            Assert.Equal(10, (await AnswerOfAsync(seeded)).PointsAwarded);
+        }
+        finally
+        {
+            await RemoveAsync(seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task A_seat_with_no_account_is_not_offered_in_the_score_table()
+    {
+        var seeded = await SeedAsync(Verdict.CORRECT, points: 10);
+        try
+        {
+            var ghost = Guid.NewGuid();
+            var match = await seeded.Harness.Db.Matches.FirstAsync(m => m.Id == seeded.MatchId);
+            var seats = match.PlayersList;
+            seats.Add(new Seat { Kind = "user", UserId = ghost.ToString(), Seed = 9 });
+            match.Players = JsonDefaults.Serialize(seats);
+            await seeded.Harness.Db.SaveChangesAsync();
+
+            // The lobby is where the ghost seat showed up in production: a paused read.
+            await seeded.Harness.Db.MatchLive
+                .Where(l => l.MatchId == seeded.MatchId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(l => l.State,
+                        JsonSerializer.SerializeToElement(new { waiting = true }, JsonApi.Options)));
+
+            var console = await seeded.Harness.Live.ConsoleViewOfAsync(seeded.MatchId);
+            Assert.NotNull(console);
+
+            var ids = JsonSerializer
+                .SerializeToElement(console.Projection["table"], JsonApi.Options)
+                .EnumerateArray()
+                .Select(row => row.GetProperty("id").GetString())
+                .ToList();
+
+            Assert.Contains(seeded.PlayerId.ToString(), ids);
+            Assert.DoesNotContain(ghost.ToString(), ids);
+        }
+        finally
+        {
+            await RemoveAsync(seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task Correcting_a_score_on_a_paused_round_leaves_the_pause_alone()
+    {
+        var seeded = await SeedAsync(Verdict.CORRECT, points: 10);
+        try
+        {
+            // Between rounds the live row holds the waiting marker, and the round keeps its
+            // id. Expanding that marker into a default round state would make the deck read
+            // a started round with no questions in it.
+            await seeded.Harness.Db.MatchLive
+                .Where(l => l.MatchId == seeded.MatchId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(l => l.RoundId, "khoi-dong")
+                    .SetProperty(l => l.State,
+                        JsonSerializer.SerializeToElement(new { waiting = true }, JsonApi.Options)));
+
+            await seeded.Harness.Live.ApplyLiveActionAsync(
+                seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, 5, null), seeded.OwnerId);
+
+            Assert.Equal(15, (await AnswerOfAsync(seeded)).PointsAwarded);
+
+            seeded.Harness.Db.ChangeTracker.Clear();
+            var live = await seeded.Harness.Db.MatchLive.AsNoTracking()
+                .FirstAsync(l => l.MatchId == seeded.MatchId);
+            Assert.True(LiveState.IsWaitingMarker(live.State));
         }
         finally
         {

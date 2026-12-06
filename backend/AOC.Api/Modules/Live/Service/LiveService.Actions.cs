@@ -59,6 +59,13 @@ public sealed partial class LiveService
                 if (regrade.Delta % 5 != 0)
                     throw new RuleError("DELTA_STEP", "a regrade moves the score in steps of 5");
 
+                // A correction names a seat of this match. An id that is not on the roster —
+                // a stranger, or a seat left behind by an erased account — has no score here.
+                var seated = match.PlayersList.Any(s =>
+                    s.Kind == "user" && s.UserId == regrade.PlayerId);
+                if (!seated)
+                    throw new RuleError("UNKNOWN_PLAYER", "no such contestant on this match");
+
                 // A question the contestant never answered has no record yet, and that is
                 // exactly when a desk needs to award or take points: an oral answer nobody
                 // typed in, a seat that was handed the wrong question. The record starts at
@@ -74,7 +81,10 @@ public sealed partial class LiveService
                     new RegradeFact(regrade.QuestionId, regrade.PlayerId, newPoints, regrade.Verdict)
                 };
 
-                if (current.RoundId == "khoi-dong")
+                // A paused round keeps its waiting marker: correcting a score must not
+                // expand the marker into an empty round state, which would make the deck
+                // read the round as started with no questions in it. The row is the score.
+                if (current.RoundId == "khoi-dong" && !LiveState.IsWaitingMarker(current.State))
                 {
                     var kd = LiveState.ParseKhoiDong(current.State);
                     if (kd.Flow == Flow.rieng)

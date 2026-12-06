@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Modules.Matches;
 using AOC.Api.Modules.Tournaments;
@@ -146,6 +147,57 @@ public class TournamentLifecycleTests
         db.ChangeTracker.Clear();
         Assert.True(await db.Tournaments.AsNoTracking()
             .AnyAsync(t => t.Id == seeded.TournamentId));
+    }
+
+    [DbFact]
+    public async Task A_match_that_is_on_air_can_be_erased_with_everything_it_carried()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        using var db = AuthTestDb.OpenDb();
+        var seeded = await SeedAsync(db);
+        var matchId = await AddMatchAsync(db, seeded.TournamentId, MatchStatus.LIVE);
+        var playerId = Guid.NewGuid();
+        var questionId = Guid.NewGuid();
+
+        db.MatchLive.Add(new MatchLiveEntity
+        {
+            MatchId = matchId,
+            Version = 3,
+            RoundId = "but-pha",
+            State = JsonSerializer.SerializeToElement(new { waiting = true }, JsonDefaults.Options),
+            Archive = JsonSerializer.SerializeToElement(new { }, JsonDefaults.Options),
+            UpdatedAt = DateTime.UtcNow
+        });
+        db.Users.Add(new UserEntity
+        {
+            Id = playerId,
+            Role = UserRole.PLAYER,
+            Username = $"onair-{playerId.ToString("N")[..10]}",
+            DisplayName = "On air"
+        });
+        await db.SaveChangesAsync();
+        db.Answers.Add(new AnswerEntity
+        {
+            MatchId = matchId,
+            QuestionId = questionId,
+            UserId = playerId,
+            Value = JsonSerializer.SerializeToElement(new { text = "x" }, JsonDefaults.Options),
+            PointsAwarded = 10
+        });
+        await db.SaveChangesAsync();
+
+        var erased = await new MatchesService(db, new MatchAssemblyService(db))
+            .DeleteMatchAsync(seeded.TournamentId.ToString(), matchId.ToString());
+
+        Assert.Equal(MatchStatus.LIVE, erased.Status);
+
+        db.ChangeTracker.Clear();
+        Assert.False(await db.Matches.AsNoTracking().AnyAsync(m => m.Id == matchId));
+        Assert.False(await db.MatchLive.AsNoTracking().AnyAsync(l => l.MatchId == matchId));
+        Assert.False(await db.Answers.AsNoTracking().AnyAsync(a => a.MatchId == matchId));
+
+        db.Users.RemoveRange(db.Users.Where(u => u.Id == playerId));
+        await db.SaveChangesAsync();
     }
 
     [DbFact]

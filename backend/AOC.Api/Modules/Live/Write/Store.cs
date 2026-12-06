@@ -64,6 +64,22 @@ internal sealed class PgLiveTx(
 
     public async Task RecordFacts(List<LiveFact> facts)
     {
+        // A seat can outlive its account: erasing a contestant cascades their rows away
+        // (migration 0043) while the match still lists the seat, so the console can still
+        // name it. One lookup refuses the whole batch before anything is written, instead
+        // of letting an insert hit the foreign key and fail mid-transaction.
+        var named = FactUsers.Of(facts);
+        if (named.Count > 0)
+        {
+            var known = await db.Users.AsNoTracking()
+                .Where(u => named.Contains(u.Id))
+                .Select(u => u.Id)
+                .ToListAsync();
+            if (known.Count != named.Count)
+                throw new RuleError("UNKNOWN_PLAYER",
+                    "a contestant named in this write is no longer on the roster");
+        }
+
         var drafts = facts.OfType<DraftFact>().ToList();
         if (drafts.Count > 0)
         {
@@ -426,5 +442,28 @@ public sealed class DraftWriter(AOCDbContext db)
         if (!revise)
             throw new RuleError("ALREADY_ANSWERED", "this question already has an answer");
         return false;
+    }
+}
+
+/// <summary>The seats a batch of facts writes against, whoever produced the facts.</summary>
+internal static class FactUsers
+{
+    public static HashSet<Guid> Of(List<LiveFact> facts)
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var fact in facts)
+        {
+            var raw = fact switch
+            {
+                DraftFact draft => draft.UserId,
+                AnswerFact answer => answer.UserId,
+                JudgeFact judge => judge.UserId,
+                RegradeFact regrade => regrade.UserId,
+                AdjustFact adjust => adjust.UserId,
+                _ => ""
+            };
+            if (Guid.TryParse(raw, out var id)) ids.Add(id);
+        }
+        return ids;
     }
 }

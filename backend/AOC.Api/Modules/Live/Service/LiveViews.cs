@@ -30,10 +30,16 @@ public sealed partial class LiveService
             .Select(u => new { u.Id, u.DisplayName })
             .ToDictionaryAsync(u => u.Id.ToString(), u => u.DisplayName);
 
-        var rows = userIds.Select(id => new ScoreRow(
-            id,
-            names.GetValueOrDefault(id, id),
-            sums.GetValueOrDefault(id) + adjustments.GetValueOrDefault(id))).ToList();
+        // A seat whose account is gone has nothing to score and nothing to correct: erasing
+        // a contestant cascades their rows away but a played match keeps the seat, so it is
+        // a ghost the desk could still click.
+        var rows = userIds
+            .Where(id => names.ContainsKey(id))
+            .Select(id => new ScoreRow(
+                id,
+                names[id],
+                sums.GetValueOrDefault(id) + adjustments.GetValueOrDefault(id)))
+            .ToList();
         return new ScoreBoard(rows, live?.TieBreak?.Correct);
     }
 

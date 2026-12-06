@@ -214,8 +214,10 @@ function routeAuditActionNames(): string[] {
     const names: string[] = []
     for (const relative of ROUTE_AUDIT_SOURCES) {
         // AuditAsync(http, target, "action", details) — the action is the first literal
-        // after the call opens.
+        // after the call opens. Only a row that carries a match id lands in this panel: a
+        // delete writes its audit against no match, because the row it described is gone.
         for (const call of sourceOf(relative).split("AuditAsync(").slice(1)) {
+            if (!call.slice(0, 240).includes("AuditTarget.Match(")) continue
             const found = call.match(/"([a-z][a-z0-9_]*)"/)
             if (found) names.push(found[1])
         }

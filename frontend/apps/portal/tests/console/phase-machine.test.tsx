@@ -165,6 +165,40 @@ describe("the console's phase machine — which screen a phase draws", () => {
     })
 })
 
+describe("the lobby's scores — the same form as a round screen", () => {
+    const MATCH_DETAIL_PATH = `/portal/tournaments/${T}/matches/${M}`
+    const MATCH_DETAIL = `GET ${MATCH_DETAIL_PATH}`
+
+    it("opens the question form, not a bare points box", async () => {
+        const { fetchMock } = draw({ [MATCH_DETAIL]: { body: { id: M, questions: [] } } })
+        const user = userEvent.setup()
+
+        await user.click(await screen.findByRole("button", { name: "Về sảnh" }))
+        await user.click(await screen.findByRole("button", { name: "Sửa điểm của An" }))
+
+        expect(await screen.findByText("Sửa điểm câu trả lời")).toBeInTheDocument()
+        expect(screen.queryByText("Điều chỉnh điểm")).toBeNull()
+        // The form lists every question of the match, so it asks the match for them.
+        await waitFor(() => {
+            const asked = fetchMock.mock.calls.some(
+                ([url, init]) =>
+                    (init?.method ?? "GET") === "GET" && String(url) === MATCH_DETAIL_PATH
+            )
+            expect(asked).toBe(true)
+        })
+    })
+
+    it("leaves the scores of an UPCOMING match read-only", async () => {
+        draw({ [LOBBY]: { body: { ...lobbyData(), status: "UPCOMING" } } })
+        const user = userEvent.setup()
+
+        await user.click(await screen.findByRole("button", { name: "Về sảnh" }))
+        await screen.findByRole("button", { name: /Khởi động · Riêng/ })
+
+        expect(screen.queryByRole("button", { name: "Sửa điểm của An" })).toBeNull()
+    })
+})
+
 describe("the console's phase machine — Về sảnh", () => {
     const liveReads = (fetchMock: ReturnType<typeof stubFetch>) =>
         fetchMock.mock.calls.filter(([url]) => String(url) === LIVE_PATH).length
