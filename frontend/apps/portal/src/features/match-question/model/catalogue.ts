@@ -1,5 +1,6 @@
 import type { RoundConfig } from "@/lib/tournament"
 import type { MatchQuestion } from "@shared/wire/questions"
+import { answerTextOf } from "@/lib/question-code"
 import type { BankRow, Entry, GroupDef, TabDef } from "./types"
 
 export const TABS: TabDef[] = [
@@ -110,6 +111,8 @@ export function entryFromFrozen(question: MatchQuestion, group?: GroupDef): Entr
         points: question.points,
         position: question.position,
         badge: badgeOfFrozen(question),
+        answer: answerTextOf(question.payload),
+        media: question.media ?? null,
     }
     if (group?.points !== undefined && entry.points === undefined) entry.points = group.points
     return entry

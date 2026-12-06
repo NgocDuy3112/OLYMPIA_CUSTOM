@@ -53,6 +53,68 @@ afterEach(() => {
     window.history.pushState({}, "", "/")
 })
 
+describe("a question row shows what the desk needs to recognise it", () => {
+    const frozen = (over: Record<string, unknown>) => ({
+        _id: "f1",
+        roundId: "khoi-dong",
+        turnId: "phase1",
+        position: 0,
+        mode: "text",
+        kind: "TEXT",
+        questionText: "Câu hỏi",
+        media: null,
+        points: 10,
+        payload: { acceptedAnswers: ["đáp án"] },
+        sourceId: "src1",
+        ...over,
+    })
+
+    it("prints the code, the answer, and the image when there is one", async () => {
+        draw({}, {
+            ...match,
+            questions: [
+                frozen({ _id: "f1", position: 4, questionText: "Sắp xếp các tỉnh…", payload: { acceptedAnswers: ["Hà Nội", "Huế"] } }),
+                frozen({
+                    _id: "f2",
+                    position: 5,
+                    questionText: "Đây là ai?",
+                    payload: { acceptedAnswers: ["Nguyễn Du"] },
+                    media: { url: "https://cdn.test/anh.png", type: "image" },
+                }),
+                frozen({
+                    _id: "f3",
+                    position: 6,
+                    questionText: "Nghe và đoán",
+                    payload: { acceptedAnswers: ["Beethoven"] },
+                    media: { url: "https://cdn.test/am-thanh.mp3", type: "audio" },
+                }),
+            ],
+        } as MatchSummary)
+
+        expect(await screen.findByText("KD_5")).toBeInTheDocument()
+        expect(screen.getByText(/Hà Nội · Huế/)).toBeInTheDocument()
+        expect(screen.getByText("KD_6")).toBeInTheDocument()
+        expect(screen.getByText(/Nguyễn Du/)).toBeInTheDocument()
+
+        const image = screen.getByTitle("Mở ảnh của câu hỏi")
+        expect(image.querySelector("img")).toHaveAttribute("src", "https://cdn.test/anh.png")
+        expect(screen.getByTitle("Mở tệp âm thanh của câu hỏi")).toBeInTheDocument()
+    })
+
+    it("leaves no empty frame on a question without media or answer", async () => {
+        draw({}, {
+            ...match,
+            questions: [
+                frozen({ _id: "f1", questionText: "Câu không media", payload: {} }),
+            ],
+        } as MatchSummary)
+
+        expect(await screen.findByText("KD_1")).toBeInTheDocument()
+        expect(screen.queryByTitle("Mở ảnh của câu hỏi")).toBeNull()
+        expect(screen.queryByText(/Đáp án:/)).toBeNull()
+    })
+})
+
 describe("the match's Câu hỏi tab", () => {
     it("offers the bank's upload and the compose door — and no manual Save button", async () => {
         draw()
