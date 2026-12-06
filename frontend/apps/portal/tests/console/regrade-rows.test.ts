@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import type { ConsoleQuestion, QuestionAnswerRow } from "@/lib/live"
+import type { ConsoleQuestion } from "@/lib/live"
+import type { QuestionMark } from "@shared/wire/live"
 import {
     answerTextOf,
     questionCodeOf,
@@ -75,12 +76,12 @@ describe("the answer line of the regrade form", () => {
 })
 
 describe("the rows the regrade form lists", () => {
-    const answers: QuestionAnswerRow[] = [
-        { questionId: "q1", userId: "u1", value: { text: "A" }, verdict: "CORRECT", pointsAwarded: 20 },
-        { questionId: "q1", userId: "u2", value: { text: "B" }, verdict: "INCORRECT", pointsAwarded: 0 },
+    const answers: QuestionMark[] = [
+        { questionId: "q1", userId: "u1", verdict: "CORRECT", pointsAwarded: 20 },
+        { questionId: "q1", userId: "u2", verdict: "INCORRECT", pointsAwarded: 0 },
     ]
 
-    it("lists every question of the match, answered or not", () => {
+    it("lists every question of the match, marked or not", () => {
         const rows = regradeRowsOf(
             [
                 question({ _id: "q1", position: 0, questionText: "Một" }),
@@ -107,6 +108,7 @@ describe("the order the regrade form groups rounds in", () => {
         code: questionId,
         text: questionId,
         answer: "",
+        answered: false,
         points: null,
         roundId,
         verdict: null,

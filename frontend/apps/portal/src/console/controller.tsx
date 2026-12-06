@@ -147,7 +147,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
     // corrects a missing or wrong award on a question nobody touched too.
     const regradeRows = regradeRowsOf(
         regradeQuestions.questions,
-        facts.v.projection.answers ?? [],
+        facts.v.projection.questionMarks ?? [],
         model.regradeFor ?? "",
     )
 

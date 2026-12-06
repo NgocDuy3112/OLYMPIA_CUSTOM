@@ -293,6 +293,66 @@ public class LiveAnswerRowBatchTests
     }
 
     [DbFact]
+    public async Task Console_marks_reach_questions_of_other_rounds_without_their_answer_text()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        using var db = AuthTestDb.OpenDb();
+        var seeded = await SeedAsync(db);
+
+        try
+        {
+            // A question of a round the match is not playing right now, already answered and
+            // scored: the regrade form has to show the mark it holds.
+            var earlierQuestionId = Guid.NewGuid();
+            var match = await db.Matches.FirstAsync(m => m.Id == seeded.MatchId);
+            var questions = match.QuestionsList;
+            questions.Add(new MatchQuestion
+            {
+                Id = earlierQuestionId.ToString(),
+                RoundId = "khoi-dong",
+                TurnId = "phase1",
+                Position = 0,
+                Mode = QuestionMode.text,
+                Kind = QuestionKind.TEXT,
+                QuestionText = "Câu của vòng trước",
+                Points = 10,
+                Payload = new QuestionPayload.Text(["ba"]),
+                SourceId = Guid.NewGuid().ToString()
+            });
+            match.Questions = JsonDefaults.Serialize(questions);
+            db.Answers.Add(Answer(seeded.MatchId, earlierQuestionId, seeded.UserIds[0], "ba",
+                Verdict.CORRECT, 10, DateTime.UtcNow.AddMinutes(-10)));
+            await db.SaveChangesAsync();
+
+            var console = await ServiceFor(db).ConsoleViewOfAsync(seeded.MatchId);
+            Assert.NotNull(console);
+
+            var marks = JsonSerializer
+                .SerializeToElement(console.Projection["questionMarks"], JsonApi.Options)
+                .EnumerateArray()
+                .Where(row => row.GetProperty("questionId").GetString() == earlierQuestionId.ToString())
+                .ToList();
+
+            var mark = Assert.Single(marks);
+            Assert.Equal(seeded.UserIds[0].ToString(), mark.GetProperty("userId").GetString());
+            Assert.Equal(10, mark.GetProperty("pointsAwarded").GetInt32());
+            Assert.Equal("CORRECT", mark.GetProperty("verdict").GetString());
+            Assert.False(mark.TryGetProperty("value", out _));
+
+            // The console's answer rows stay limited to the questions on screen.
+            var answerRows = JsonSerializer
+                .SerializeToElement(console.Projection["answers"], JsonApi.Options)
+                .EnumerateArray()
+                .Select(row => row.GetProperty("questionId").GetString());
+            Assert.DoesNotContain(earlierQuestionId.ToString(), answerRows);
+        }
+        finally
+        {
+            await RemoveAsync(db, seeded);
+        }
+    }
+
+    [DbFact]
     public async Task Audience_and_console_agree_on_the_answer_rows()
     {
         await AuthTestDb.EnsureSchemaAsync();
@@ -322,7 +382,7 @@ public class LiveAnswerRowBatchTests
     }
 
     [DbFact]
-    public async Task Console_view_reads_the_answer_rows_of_the_round_in_one_query()
+    public async Task Console_view_reads_its_answer_rows_without_a_query_per_question()
     {
         await AuthTestDb.EnsureSchemaAsync();
         var seededDb = AuthTestDb.OpenDb();
@@ -340,8 +400,10 @@ public class LiveAnswerRowBatchTests
             var console = await ServiceFor(counted).ConsoleViewOfAsync(seeded.MatchId);
             Assert.NotNull(console);
 
-            var query = Assert.Single(counter.Commands);
-            Assert.Contains("ANY", query);
+            // Two reads: the answer rows of the questions on screen, and the verdict/points
+            // marks of the whole match the regrade form needs. Neither loops per question.
+            Assert.Equal(2, counter.Commands.Count);
+            Assert.All(counter.Commands, query => Assert.Contains("ANY", query));
         }
         finally
         {

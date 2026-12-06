@@ -389,6 +389,7 @@ public class LiveMatchGuardTests
 
             // ...and the console's own material stays with the console.
             Assert.False(audience.ContainsKey("projection"));
+            Assert.False(audience.ContainsKey("questionMarks"));
             Assert.False(audience.ContainsKey("state"));
             Assert.False(audience.ContainsKey("questions"));
             Assert.False(audience.ContainsKey("console"));

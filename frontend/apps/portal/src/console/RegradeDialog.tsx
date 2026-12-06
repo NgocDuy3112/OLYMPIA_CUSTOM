@@ -40,9 +40,12 @@ function QuestionRow({
 }) {
     let pointsText = `${row.points ?? 0}đ`
     let pointsTitle = "Điểm thí sinh đang giữ ở câu này"
-    if (row.points === null) {
+    if (!row.answered) {
         pointsText = "chưa trả lời"
         pointsTitle = "Chưa có câu trả lời — vẫn cộng/trừ điểm được"
+    } else if (row.points === null) {
+        pointsText = "chưa chấm"
+        pointsTitle = "Đã trả lời nhưng chưa chấm — cộng/trừ điểm để chốt"
     }
     return (
         <label
