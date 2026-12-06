@@ -1,4 +1,5 @@
 import {
+    Bell,
     KeyRound,
     Send,
     Star,
@@ -23,6 +24,9 @@ interface ActionCue {
  */
 const CUES: Record<ActionFlashKind, ActionCue> = {
     "power-star": { tone: "good", icon: Star, label: "Ngôi sao hy vọng" },
+    // The bell is a press, not a ruling: it rings in the same blue as a hand-in, so
+    // "somebody acted" reads the same whoever it was and whatever it turns out to be.
+    buzz: { tone: "info", icon: Bell, label: "Bấm chuông" },
     // A submission is neither right nor wrong yet: the seat card says it landed,
     // the reading lands later as "Từ khoá đúng/sai".
     "keyword-submitted": { tone: "info", icon: Send, label: "Nộp từ khoá" },

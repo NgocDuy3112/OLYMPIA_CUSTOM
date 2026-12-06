@@ -10,6 +10,7 @@ import { createContext, useEffect, useRef, useState } from "react"
  */
 export type ActionFlashKind =
     | "power-star"
+    | "buzz"
     | "keyword-submitted"
     | "keyword-correct"
     | "keyword-wrong"

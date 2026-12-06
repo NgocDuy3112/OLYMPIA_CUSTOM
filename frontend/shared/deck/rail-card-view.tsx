@@ -5,7 +5,7 @@ import { PlayerVoiceStatus } from "./player-voice-status"
 import { RailAnswerLine } from "./rail-answer"
 import { railCardClass, railScoreClass, railSelfRingClass, type RailCardState } from "./rail-card"
 import { TurnIcon, type TurnIconKind } from "./turn-icon"
-import { ActionFlashContext } from "./action-flash"
+import { ActionFlashContext, type ActionFlash } from "./action-flash"
 import { CardActionCue } from "./action-flash-view"
 import { useVerdictFlash, type SeatVerdicts } from "./score-flash"
 import { VerdictFlashLayer } from "./verdict-flash"
@@ -87,6 +87,15 @@ function ScoreVerdict({ points, verdicts, heldVerdicts, scoreSize, onFlash }: {
     return <VerdictFlashLayer flash={flash} points={points} size={scoreSize} />
 }
 
+/**
+ * The card holds one mark at a time. A verdict mark and an action mark are the same
+ * gesture drawn by the same ring, so they share the slot: the name and the score step
+ * aside for the beat either one plays, exactly as they do for a verdict.
+ */
+function cardMarkPlaying(verdictFlashing: boolean, cue: ActionFlash | null): boolean {
+    return verdictFlashing || cue !== null
+}
+
 function Badge({ card }: { card: RailCardData }) {
     if (!card.badge) return null
     return <span className={badgePill(card.badge.tone)} style={{ fontSize: pt(TYPE.micro) }}>{card.badge.text}</span>
@@ -160,8 +169,9 @@ export function PlayerCard({ card, onSelect, onScoreClick, title }: PlayerCardPr
     // The console plays one cue per action; a card renders only its own seat's cue.
     const flash = useContext(ActionFlashContext)
     const myFlash = flash !== null && flash.seatId === card.id ? flash : null
-    const [flashing, setFlashing] = useState(false)
-    const onFlash = useCallback((next: boolean) => setFlashing(next), [])
+    const [verdictFlashing, setVerdictFlashing] = useState(false)
+    const onFlash = useCallback((next: boolean) => setVerdictFlashing(next), [])
+    const flashing = cardMarkPlaying(verdictFlashing, myFlash)
     let Tag: "button" | "div" = "div"
     let interactiveProps: Record<string, unknown> | undefined = undefined
     let hoverCls = ""

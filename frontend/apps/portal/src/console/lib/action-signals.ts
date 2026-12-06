@@ -49,6 +49,17 @@ function veDichSignals(v: LiveResponse): ActionSignal[] {
             signals.push({ kind: "power-star", key: turnPlayerId, detail, seatId: turnPlayerId })
         }
     }
+    // The bell rings on the seat that pressed it, keyed on the question so the next one
+    // rings again. It is a press, not a ruling — the same ring a hand-in gets.
+    if (mc.buzzerId) {
+        const questionId = v.projection.open[0]?.questionId ?? mc.pendingQuestionId ?? ""
+        signals.push({
+            kind: "buzz",
+            key: `${questionId}:${mc.buzzerId}`,
+            detail: nameOf(v.projection, mc.buzzerId),
+            seatId: mc.buzzerId,
+        })
+    }
     return signals
 }
 

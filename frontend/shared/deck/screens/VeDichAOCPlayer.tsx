@@ -18,6 +18,7 @@ import { VeDichPickBoard } from "../ve-dich-pick-board"
 import { timerRemainingOf } from "@shared/lib/clock"
 import { COPY } from "../copy"
 import type { AnswerValue, VeDichCommand } from "../types"
+import { SelfCueProvider } from "../self-cues"
 
 type VeDichPlayerVariant = "rieng" | "chung"
 
@@ -165,6 +166,7 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
         }
     }
     return (
+        <SelfCueProvider view={v} myId={myId}>
         <PlayerStage
             rail={<Rail view={v} myId={myId} currentQid={qid || null} />}
         >
@@ -184,6 +186,7 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
             {actionSlot}
             <SubmissionLog entries={submissions} />
         </PlayerStage>
+        </SelfCueProvider>
     )
 }
 
@@ -197,6 +200,7 @@ function VeDichPlayChung({ ctx }: { ctx: VeDichChungPlayerCtx }) {
     const qid = openQ?.questionId ?? null
     const timerRemaining = timerRemainingOf(openQ, remaining)
     return (
+        <SelfCueProvider view={v} myId={myId}>
         <PlayerStage
             rail={<Rail view={v} myId={myId} currentQid={qid || null} />}
         >
@@ -228,5 +232,6 @@ function VeDichPlayChung({ ctx }: { ctx: VeDichChungPlayerCtx }) {
             )}
             <SubmissionLog entries={submissions} />
         </PlayerStage>
+        </SelfCueProvider>
     )
 }
