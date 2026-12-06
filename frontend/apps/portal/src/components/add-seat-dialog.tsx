@@ -9,7 +9,7 @@ import {
     DialogTitle,
 } from "@shared/ui/dialog"
 import type { ContestantRow, MatchSeat, MatchSummary } from "@/lib/tournament"
-import { useSetMatchSeats } from "@/lib/tournament"
+import { useUpdateMatch } from "@/lib/tournament"
 
 /**
  * Seats the desk could not name when the match was made: a match may be created empty and
@@ -28,7 +28,7 @@ export function AddSeatDialog({
     maxSeats: number
     onClose: () => void
 }) {
-    const save = useSetMatchSeats(tournamentId)
+    const save = useUpdateMatch(tournamentId)
     const [userId, setUserId] = useState("")
 
     const seated = new Set(match.players.map((seat) => seat.userId))

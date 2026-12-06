@@ -151,17 +151,23 @@ export function useCreateMatch(tournamentId: string) {
     })
 }
 
-export function useSetMatchSeats(tournamentId: string) {
+/** Renaming a match and reseating it are the same PATCH, and freeze at the same moment: LIVE. */
+export function useUpdateMatch(tournamentId: string) {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: (input: { matchId: string; seats: MatchSeat[] }) =>
-            api<MatchSummary>(`/portal/tournaments/${tournamentId}/matches/${input.matchId}`, {
+        mutationFn: (input: { matchId: string; label?: string; seats?: MatchSeat[] }) => {
+            const body: { label?: string; players?: MatchSeat[] } = {}
+            if (input.label !== undefined) body.label = input.label
+            if (input.seats !== undefined) body.players = input.seats
+            return api<MatchSummary>(`/portal/tournaments/${tournamentId}/matches/${input.matchId}`, {
                 method: "PATCH",
-                body: JSON.stringify({ players: input.seats }),
-            }),
+                body: JSON.stringify(body),
+            })
+        },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
+            void queryClient.invalidateQueries({ queryKey: ["match-detail", tournamentId] })
         },
     })
 }
