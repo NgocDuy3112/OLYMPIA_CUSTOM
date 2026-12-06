@@ -175,20 +175,50 @@ describe("MatchLogPanel", () => {
             expect(ACTION_LABELS[name], `thiếu nhãn cho action "${name}"`).toBeDefined()
         }
     })
+
+    it("has a label for the match audits the routes write, which no LiveAction switch lists", () => {
+        // The control handover, a saved result, an announcement, an ejected seat: routes
+        // write these straight to the audit trail with a match id, so they land in this
+        // panel without ever passing through Describe.
+        const names = routeAuditActionNames()
+        expect(names).toContain("match_control_taken")
+        for (const name of names) {
+            expect(ACTION_LABELS[name], `thiếu nhãn cho action "${name}"`).toBeDefined()
+        }
+    })
 })
 
-function backendActionNames(): string[] {
-    const relative = "backend/AOC.Api/Modules/Live/Actions/LiveAction.cs"
+/** The files that write a match-scoped audit row outside the LiveAction switch. */
+const ROUTE_AUDIT_SOURCES = [
+    "backend/AOC.Api/Modules/Live/LiveRoutes.cs",
+    "backend/AOC.Api/Modules/Matches/MatchRoutes.cs",
+    "backend/AOC.Api/Modules/Matches/MatchScoringRoutes.cs",
+]
+
+function sourceOf(relative: string): string {
     let dir = process.cwd()
-    let source: string | null = null
     for (let up = 0; up < 6; up++) {
         const candidate = path.resolve(dir, relative)
-        if (existsSync(candidate)) {
-            source = readFileSync(candidate, "utf8")
-            break
-        }
+        if (existsSync(candidate)) return readFileSync(candidate, "utf8")
         dir = path.dirname(dir)
     }
-    if (source === null) throw new Error(`${relative} not found above ${process.cwd()}`)
+    throw new Error(`${relative} not found above ${process.cwd()}`)
+}
+
+function backendActionNames(): string[] {
+    const source = sourceOf("backend/AOC.Api/Modules/Live/Actions/LiveAction.cs")
     return [...source.matchAll(/\("([a-z][a-z0-9_]*)",/g)].map((match) => match[1])
+}
+
+function routeAuditActionNames(): string[] {
+    const names: string[] = []
+    for (const relative of ROUTE_AUDIT_SOURCES) {
+        // AuditAsync(http, target, "action", details) — the action is the first literal
+        // after the call opens.
+        for (const call of sourceOf(relative).split("AuditAsync(").slice(1)) {
+            const found = call.match(/"([a-z][a-z0-9_]*)"/)
+            if (found) names.push(found[1])
+        }
+    }
+    return names
 }

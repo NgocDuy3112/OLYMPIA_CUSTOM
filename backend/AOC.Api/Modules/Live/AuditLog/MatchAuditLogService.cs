@@ -50,9 +50,7 @@ public sealed class MatchAuditLogService(AOCDbContext db)
 
         // Read-only claim: the same predicate as ClaimControlAsync, but a GET must never
         // write — no stealing and no renewing the controller lease here (reviewer amendment).
-        if (!MatchControl.CanHold(
-                match.ControllerId, match.ControllerHeartbeatAt, actorId,
-                takeover: false, DateTime.UtcNow))
+        if (!MatchControl.CanHold(match.ControllerId, actorId, takeover: false))
         {
             var holderName = await db.Users.AsNoTracking()
                 .Where(u => u.Id == match.ControllerId)

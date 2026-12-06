@@ -288,14 +288,34 @@ describe("useConsoleModel — single controller", () => {
         expect(result.current.control.holding).toBe(true)
     })
 
-    it("treats a stale lease as free so the console can steal it back", async () => {
-        const { result } = renderModel({
+    it("stays a viewer when the other desk stopped answering — a timeout is not a handover", async () => {
+        const { result, fetchMock } = renderModel({
             [LIVE]: { body: liveView({ controller: { id: "other1", name: "Minh", active: false } }) },
         })
         await waitFor(() => expect(phaseOf(result.current)).toBe("deck"))
 
-        expect(result.current.control.blocked).toBe(false)
-        expect(result.current.control.holding).toBe(true)
+        expect(result.current.control.blocked).toBe(true)
+        expect(result.current.control.holding).toBe(false)
+        expect(result.current.control.controllerName).toBe("Minh")
+        expect(result.current.control.controllerAnswering).toBe(false)
+
+        // And it never claims in the background: only the banner's button may.
+        const claims = () =>
+            fetchMock.mock.calls.filter(
+                ([url, init]) => init?.method === "POST" && String(url) === CONTROL_PATH
+            ).length
+        const quiet = claims()
+        await new Promise((resolve) => setTimeout(resolve, 60))
+        expect(claims()).toBe(quiet)
+    })
+
+    it("marks a holder that still beats as answering", async () => {
+        const { result } = renderModel({
+            [LIVE]: { body: liveView({ controller: { id: "other1", name: "Minh", active: true } }) },
+        })
+        await waitFor(() => expect(phaseOf(result.current)).toBe("deck"))
+
+        expect(result.current.control.controllerAnswering).toBe(true)
     })
 
     it("takeover posts takeover: true to the control endpoint", async () => {

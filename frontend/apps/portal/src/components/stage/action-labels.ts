@@ -18,6 +18,7 @@ export const ACTION_LABELS: Record<string, string> = {
     match_ended: "Kết thúc trận",
     match_results_saved: "Lưu kết quả trận",
     match_config_updated: "Sửa cấu hình trận",
+    match_control_taken: "Chuyển quyền điều khiển",
     match_announced: "Thông báo trận",
     seat_claimed: "Nhận ghế",
     seat_ejected: "Văng khỏi ghế",

@@ -330,7 +330,7 @@ public class MatchAuditLogTests : IDisposable
     }
 
     [DbFact]
-    public async Task A_stale_holder_does_not_block_another_operator()
+    public async Task A_quiet_holder_still_owns_the_log_until_somebody_takes_the_match()
     {
         var seeded = await SeedAsync();
         db.Matches.Where(m => m.Id == seeded.MatchId)
@@ -341,12 +341,21 @@ public class MatchAuditLogTests : IDisposable
         var app = AppFor(db);
         try
         {
-            var http = await SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR");
-            Assert.Equal(200, http.Response.StatusCode);
+            // A lease that ran out says the desk is not answering, not that the match is
+            // up for grabs — the log follows the match.
+            var refused = await Assert.ThrowsAsync<ApiException>(
+                () => SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR"));
+            Assert.Equal(409, refused.Status);
 
-            // Reading must not renew the stale lease either.
+            // Reading must not renew the quiet lease either.
             var reloaded = db.Matches.AsNoTracking().Single(m => m.Id == seeded.MatchId);
             Assert.Equal(held.ControllerHeartbeatAt, reloaded.ControllerHeartbeatAt);
+
+            // The way in is the takeover, and then the log is theirs to read.
+            db.Matches.Where(m => m.Id == seeded.MatchId)
+                .ExecuteUpdate(setters => setters.SetProperty(m => m.ControllerId, seeded.OperatorId));
+            var http = await SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR");
+            Assert.Equal(200, http.Response.StatusCode);
         }
         finally
         {

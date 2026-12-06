@@ -13,15 +13,31 @@ import { ConsoleControlContext } from "./control-context"
 
 function ControlBanner({ control }: { control: ConsoleControl }) {
     if (!control.blocked) return null
+
+    // A desk that stopped beating is still the desk in charge — say that out loud, so the
+    // way into the match is one press with a name on it rather than a timeout nobody saw.
+    let sentence: ReactNode = (
+        <span>
+            Chế độ xem — <b>{control.controllerName}</b> đang điều khiển trận này. Mỗi trận
+            chỉ có một người điều hành; bạn xem được toàn bộ màn hình nhưng không bấm được.
+        </span>
+    )
+    if (!control.controllerAnswering) {
+        sentence = (
+            <span>
+                Chế độ xem — <b>{control.controllerName}</b> vẫn giữ quyền điều khiển nhưng
+                console không phản hồi. Trận không tự chuyển sang người khác: nếu người đó
+                không quay lại, bấm nhận quyền để tiếp tục.
+            </span>
+        )
+    }
+
     return (
         <div
             role="status"
             className="absolute inset-x-0 top-0 z-40 flex flex-wrap items-center justify-center gap-3 border-b border-amber-500/40 bg-amber-500/10 px-3 py-2 text-center font-sans text-xs font-medium text-amber-800 backdrop-blur dark:text-amber-300"
         >
-            <span>
-                Chế độ xem — <b>{control.controllerName}</b> đang điều khiển trận này. Mỗi trận
-                chỉ có một người điều hành; bạn xem được toàn bộ màn hình nhưng không bấm được.
-            </span>
+            {sentence}
             <Button size="sm" variant="outline" onClick={control.takeover}>
                 Nhận quyền điều khiển
             </Button>

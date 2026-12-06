@@ -229,7 +229,7 @@ public class McpToolWriteTests
     }
 
     [DbFact]
-    public async Task Live_action_acquires_an_empty_or_stale_lease_and_keeps_its_own()
+    public async Task Live_action_acquires_an_empty_lease_and_keeps_its_own()
     {
         await AuthTestDb.EnsureSchemaAsync();
         using var harness = McpToolHarness.Open();
@@ -245,13 +245,17 @@ public class McpToolWriteTests
         Assert.True(empty.IsError is not true);
         Assert.Equal(ownerId, harness.ControllerOf(matchId));
 
+        // A quiet desk keeps the match: a tool that walked in would be the silent steal a
+        // human sitting at that console never agreed to.
         await harness.SeedControllerAsync(matchId, humanId, TimeSpan.FromSeconds(91));
         var stale = await tools.LiveAction(tournamentId.ToString(), matchId.ToString(), 4,
             Json("""{"kind":"round.waiting"}"""));
-        Assert.True(stale.IsError is not true);
-        Assert.Equal(ownerId, harness.ControllerOf(matchId));
+        Assert.Equal("CONFLICT", McpToolHarness.ErrorCode(stale));
+        Assert.Equal(humanId, harness.ControllerOf(matchId));
 
-        var own = await tools.LiveAction(tournamentId.ToString(), matchId.ToString(), 5,
+        // Its own quiet lease, though, is renewed on the next action.
+        await harness.SeedControllerAsync(matchId, ownerId, TimeSpan.FromSeconds(91));
+        var own = await tools.LiveAction(tournamentId.ToString(), matchId.ToString(), 4,
             Json("""{"kind":"round.waiting"}"""));
         Assert.True(own.IsError is not true);
         Assert.Equal(ownerId, harness.ControllerOf(matchId));

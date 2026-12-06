@@ -28,34 +28,25 @@ public class MatchControlTests
     [Fact]
     public void CanHold_ClaimsWhenNoOneHolds()
     {
-        Assert.True(MatchControl.CanHold(null, null, Guid.NewGuid(), false, Now));
+        Assert.True(MatchControl.CanHold(null, Guid.NewGuid(), false));
     }
 
     [Fact]
     public void CanHold_RenewsOwnLease()
     {
         var me = Guid.NewGuid();
-        Assert.True(MatchControl.CanHold(me, Now.AddSeconds(-5), me, false, Now));
+        Assert.True(MatchControl.CanHold(me, me, false));
     }
 
     [Fact]
     public void CanHold_RejectsWhenAnotherOperatorHoldsFresh()
     {
-        Assert.False(MatchControl.CanHold(
-            Guid.NewGuid(), Now.AddSeconds(-5), Guid.NewGuid(), false, Now));
-    }
-
-    [Fact]
-    public void CanHold_StealsWhenHolderWentStale()
-    {
-        Assert.True(MatchControl.CanHold(
-            Guid.NewGuid(), Now - MatchControl.StaleAfter, Guid.NewGuid(), false, Now));
+        Assert.False(MatchControl.CanHold(Guid.NewGuid(), Guid.NewGuid(), false));
     }
 
     [Fact]
     public void CanHold_TakeoverSeizesEvenAFreshHolder()
     {
-        Assert.True(MatchControl.CanHold(
-            Guid.NewGuid(), Now.AddSeconds(-1), Guid.NewGuid(), true, Now));
+        Assert.True(MatchControl.CanHold(Guid.NewGuid(), Guid.NewGuid(), true));
     }
 }
