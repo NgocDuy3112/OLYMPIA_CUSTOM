@@ -39,7 +39,11 @@ function QuestionRow({
     onPick: () => void
 }) {
     let pointsText = `${row.points ?? 0}đ`
-    if (row.points === null) pointsText = "chưa trả lời"
+    let pointsTitle = "Điểm thí sinh đang giữ ở câu này"
+    if (row.points === null) {
+        pointsText = "chưa trả lời"
+        pointsTitle = "Chưa có câu trả lời — vẫn cộng/trừ điểm được"
+    }
     return (
         <label
             className={cn(
@@ -71,6 +75,7 @@ function QuestionRow({
                 )}
             </span>
             <span
+                title={pointsTitle}
                 className={cn(
                     "shrink-0 whitespace-nowrap pt-px text-xs font-semibold tabular-nums",
                     row.points === null ? "font-normal text-muted-foreground" : "text-foreground",
