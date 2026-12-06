@@ -45,6 +45,9 @@ export function MatchesTab({
 
     const [creating, setCreating] = useState(false)
     const [deleting, setDeleting] = useState<MatchSummary | null>(null)
+    // A cross-app link is a build-time address: when it was never configured the click used
+    // to throw into the void. Say it out loud instead of a button that does nothing.
+    const [linkError, setLinkError] = useState<string | null>(null)
     const transition = useTransitionMatch(tournamentId)
 
     const openStage = (match: { id: string; status: string }) => {
@@ -57,7 +60,12 @@ export function MatchesTab({
     }
 
     const openAudience = (match: { id: string }) => {
-        window.open(gameplayAudienceUrl(tournamentId, match.id), "_blank")
+        try {
+            window.open(gameplayAudienceUrl(tournamentId, match.id), "_blank")
+            setLinkError(null)
+        } catch (cause) {
+            setLinkError(cause instanceof Error ? cause.message : errorMessage(cause))
+        }
     }
 
     if (matches.isPending) return <ListSkeleton />
@@ -242,6 +250,12 @@ export function MatchesTab({
                 <CardContent className="p-0">
                     {eject.isError && (
                         <p role="alert" className="px-6 pb-4 text-sm text-destructive">{eject.error.message}</p>
+                    )}
+
+                    {linkError !== null && (
+                        <p role="alert" className="px-6 pb-4 text-sm text-destructive">
+                            Không mở được màn hình khán giả: {linkError}
+                        </p>
                     )}
 
                     {matchesSlot}

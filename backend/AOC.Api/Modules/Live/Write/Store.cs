@@ -190,8 +190,26 @@ internal sealed class PgLiveTx(
                 && a.QuestionId == Guid.Parse(regrade.QuestionId)
                 && a.UserId == Guid.Parse(regrade.UserId));
             if (target is null)
-                throw new RuleError("NO_ANSWER",
-                    $"no submitted answer from {regrade.UserId} to regrade");
+            {
+                // Points for a question nobody answered: the deduction is real either way,
+                // so the record is created the way a judge on an oral answer creates it —
+                // there is no typed answer to store, only the operator's ruling. A row with
+                // no verdict would hold up "judge every submitted answer" at round end, so
+                // an absent verdict reads as the points say: awarded points are correct,
+                // anything else is not.
+                var ruling = regrade.Verdict
+                    ?? (regrade.PointsAwarded > 0 ? Verdict.CORRECT : Verdict.INCORRECT);
+                db.Answers.Add(new AnswerEntity
+                {
+                    MatchId = matchId,
+                    QuestionId = Guid.Parse(regrade.QuestionId),
+                    UserId = Guid.Parse(regrade.UserId),
+                    Value = JsonSerializer.SerializeToElement(new { oral = true }, JsonApi.Options),
+                    Verdict = ruling,
+                    PointsAwarded = regrade.PointsAwarded
+                });
+                continue;
+            }
             // A regrade corrects the record, so a wrong verdict can be fixed later.
             // Points never follow the verdict here: the caller sends both.
             if (regrade.Verdict is { } verdict)

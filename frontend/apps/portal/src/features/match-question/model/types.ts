@@ -1,3 +1,5 @@
+import type { QuestionMedia } from "@shared/wire/questions"
+
 export interface Entry {
     roundId: string
     turnId: string
@@ -8,6 +10,9 @@ export interface Entry {
     keywordId?: string | null
     badge?: string
     position?: number
+    /** The right answer, as the desk reads it — "Đáp án: …" under the question. */
+    answer?: string
+    media?: QuestionMedia | null
 }
 
 export interface BankRow {

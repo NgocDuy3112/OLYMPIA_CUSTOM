@@ -1,4 +1,6 @@
 import type { ComposeRow } from "@/components/compose-group"
+import { questionCodeOf } from "@/lib/question-code"
+import type { QuestionKind } from "@shared/wire/questions"
 import { ALL_GROUPS } from "./catalogue"
 import type { Entry } from "./types"
 
@@ -13,7 +15,18 @@ export function toComposeRows(entries: Entry[]): ComposeRow[] {
         const row: ComposeRow = {
             id: `${entry.sourceId}~${nth}`,
             primary: entry.questionText || entry.sourceId,
+            // The code reads off where the question sits in the match, so it survives a copy
+            // of the same source question landing twice.
+            code: questionCodeOf({
+                roundId: entry.roundId,
+                turnId: entry.turnId,
+                kind: (entry.kind ?? "TEXT") as QuestionKind,
+                position: entry.position ?? 0,
+                points: entry.points ?? 0,
+            }),
         }
+        if (entry.answer) row.answer = entry.answer
+        if (entry.media !== undefined) row.media = entry.media
         if (bits.length > 0) row.secondary = bits.join(" · ")
         if (entry.badge) row.badge = entry.badge
         return row

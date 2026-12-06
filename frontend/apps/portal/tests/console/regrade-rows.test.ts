@@ -23,29 +23,29 @@ const question = (over: Partial<ConsoleQuestion>): ConsoleQuestion =>
 
 describe("the question code the regrade form shows", () => {
     it("names a khởi động question by its position", () => {
-        expect(questionCodeOf(question({ roundId: "khoi-dong", turnId: "phase1", position: 5 })))
+        expect(questionCodeOf(question({ roundId: "khoi-dong", turnId: "phase1", position: 4 })))
             .toBe("KD_5")
     })
 
     it("keeps the shared half of khởi động apart from the individual half", () => {
-        expect(questionCodeOf(question({ roundId: "khoi-dong", turnId: "phase2", position: 3 })))
+        expect(questionCodeOf(question({ roundId: "khoi-dong", turnId: "phase2", position: 2 })))
             .toBe("KD_C_3")
     })
 
     it("gives the giải mã keyword its own handle", () => {
         expect(questionCodeOf(question({ roundId: "giai-ma", kind: "KEYWORD", position: 1 })))
             .toBe("GM_KEY")
-        expect(questionCodeOf(question({ roundId: "giai-ma", kind: "TEXT", position: 4 })))
+        expect(questionCodeOf(question({ roundId: "giai-ma", kind: "TEXT", position: 3 })))
             .toBe("GM_4")
     })
 
     it("carries the về đích value, because the same question number repeats per value", () => {
-        expect(questionCodeOf(question({ roundId: "ve-dich", position: 2, points: 30 })))
+        expect(questionCodeOf(question({ roundId: "ve-dich", position: 1, points: 30 })))
             .toBe("VD_30_2")
     })
 
     it("still answers for a round it does not know", () => {
-        expect(questionCodeOf(question({ roundId: "phu-ho", position: 7 }))).toBe("PHU-HO_7")
+        expect(questionCodeOf(question({ roundId: "phu-ho", position: 6 }))).toBe("PHU-HO_7")
     })
 })
 
@@ -83,8 +83,8 @@ describe("the rows the regrade form lists", () => {
     it("lists every question of the match, answered or not", () => {
         const rows = regradeRowsOf(
             [
-                question({ _id: "q1", position: 1, questionText: "Một" }),
-                question({ _id: "q2", position: 2, questionText: "Hai" }),
+                question({ _id: "q1", position: 0, questionText: "Một" }),
+                question({ _id: "q2", position: 1, questionText: "Hai" }),
             ],
             answers,
             "u1",

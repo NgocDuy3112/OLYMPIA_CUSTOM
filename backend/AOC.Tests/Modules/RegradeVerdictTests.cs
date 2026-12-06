@@ -24,7 +24,9 @@ public class RegradeVerdictTests
         Guid PlayerId,
         Guid OwnerId);
 
-    private static async Task<Seeded> SeedAsync(Verdict? verdict, int points)
+    /// <summary>An answer the contestant actually submitted, unless <paramref name="answered"/>
+    /// is false — then the question sits in the match with no answer row at all.</summary>
+    private static async Task<Seeded> SeedAsync(Verdict? verdict, int points, bool answered = true)
     {
         await AuthTestDb.EnsureSchemaAsync();
         var harness = McpToolHarness.Open();
@@ -36,16 +38,19 @@ public class RegradeVerdictTests
         await harness.SeedLiveAsync(matchId, version: 3, roundId: "but-pha");
 
         var questionId = Guid.NewGuid();
-        harness.Db.Answers.Add(new AnswerEntity
+        if (answered)
         {
-            MatchId = matchId,
-            QuestionId = questionId,
-            UserId = playerId,
-            Value = JsonDefaults.Serialize(new { text = "câu trả lời" }),
-            Verdict = verdict,
-            PointsAwarded = points
-        });
-        await harness.Db.SaveChangesAsync();
+            harness.Db.Answers.Add(new AnswerEntity
+            {
+                MatchId = matchId,
+                QuestionId = questionId,
+                UserId = playerId,
+                Value = JsonDefaults.Serialize(new { text = "câu trả lời" }),
+                Verdict = verdict,
+                PointsAwarded = points
+            });
+            await harness.Db.SaveChangesAsync();
+        }
 
         return new Seeded(harness, tournamentId, matchId, questionId, playerId, ownerId);
     }
@@ -157,6 +162,67 @@ public class RegradeVerdictTests
             var answer = await AnswerOfAsync(seeded);
             Assert.Equal(Verdict.CORRECT, answer.Verdict);
             Assert.Equal(0, answer.PointsAwarded);
+        }
+        finally
+        {
+            await RemoveAsync(seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task A_question_nobody_answered_takes_points_too()
+    {
+        var seeded = await SeedAsync(verdict: null, points: 0, answered: false);
+        try
+        {
+            var applied = await seeded.Harness.Live.ApplyLiveActionAsync(
+                seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, 10, Verdict.CORRECT),
+                seeded.OwnerId);
+
+            // The record starts at zero, so the delta is the whole award.
+            var answer = await AnswerOfAsync(seeded);
+            Assert.Equal(10, answer.PointsAwarded);
+            Assert.Equal(Verdict.CORRECT, answer.Verdict);
+            Assert.Empty(applied.VerdictChanges);
+        }
+        finally
+        {
+            await RemoveAsync(seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task A_deduction_on_a_question_nobody_answered_never_goes_below_zero()
+    {
+        var seeded = await SeedAsync(verdict: null, points: 0, answered: false);
+        try
+        {
+            await seeded.Harness.Live.ApplyLiveActionAsync(
+                seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, -5, Verdict.INCORRECT),
+                seeded.OwnerId);
+
+            var answer = await AnswerOfAsync(seeded);
+            Assert.Equal(0, answer.PointsAwarded);
+            Assert.Equal(Verdict.INCORRECT, answer.Verdict);
+        }
+        finally
+        {
+            await RemoveAsync(seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task A_record_created_without_a_verdict_still_carries_one()
+    {
+        // Ending a round refuses while any answer has no verdict, so the row this regrade
+        // creates must not be the thing that blocks the round.
+        var seeded = await SeedAsync(verdict: null, points: 0, answered: false);
+        try
+        {
+            await seeded.Harness.Live.ApplyLiveActionAsync(
+                seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, 10, null), seeded.OwnerId);
+
+            Assert.Equal(Verdict.CORRECT, (await AnswerOfAsync(seeded)).Verdict);
         }
         finally
         {

@@ -1,6 +1,7 @@
 import { ROUND_LABEL } from "@shared/deck/geometry"
 import type { QuestionAnswerRow } from "@/lib/live"
 import type { QuestionKind, QuestionPayload } from "@shared/wire/questions"
+import { answerTextOf, questionCodeOf } from "@/lib/question-code"
 
 export type RegradeVerdict = "CORRECT" | "INCORRECT"
 
@@ -34,43 +35,7 @@ export interface RegradeRow {
     verdict: RegradeVerdict | null
 }
 
-const ROUND_PREFIX: Record<string, string> = {
-    "khoi-dong": "KD",
-    "giai-ma": "GM",
-    "but-pha": "BP",
-    "ve-dich": "VD",
-}
-
-/** The identifier is a position, not a database id: every question has one, imported or not. */
-export function questionCodeOf(
-    question: Pick<RegradeQuestion, "roundId" | "turnId" | "kind" | "position" | "points">,
-): string {
-    const prefix = ROUND_PREFIX[question.roundId] ?? question.roundId.toUpperCase()
-    if (question.roundId === "khoi-dong" && question.turnId === "phase2") {
-        return `${prefix}_C_${question.position}`
-    }
-    if (question.roundId === "giai-ma" && question.kind === "KEYWORD") {
-        return `${prefix}_KEY`
-    }
-    if (question.roundId === "ve-dich") return `${prefix}_${question.points}_${question.position}`
-    return `${prefix}_${question.position}`
-}
-
-/** What counts as the right answer, as the desk reads it: the keyword, the accepted lines,
- *  or the correct choice letters followed by their text. */
-export function answerTextOf(payload: QuestionPayload | null | undefined): string {
-    if (!payload) return ""
-    if ("code" in payload) return payload.code
-    if ("acceptedAnswers" in payload) return payload.acceptedAnswers.join(" · ")
-
-    const { options, correctSet } = payload
-    const correct = correctSet.map((id) => {
-        const index = options.findIndex((option) => option.id === id)
-        if (index < 0) return id
-        return `${String.fromCharCode(65 + index)}. ${options[index].text}`
-    })
-    return correct.join(" · ")
-}
+export { answerTextOf, questionCodeOf }
 
 export function regradeRowsOf(
     questions: RegradeQuestion[],

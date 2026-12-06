@@ -54,14 +54,15 @@ public sealed partial class LiveService
 
             if (action is LiveAction.Regrade regrade)
             {
+                // A question the contestant never answered has no record yet, and that is
+                // exactly when a desk needs to award or take points: an oral answer nobody
+                // typed in, a seat that was handed the wrong question. The record starts at
+                // zero points, the same as an answer the operator marked wrong.
                 var answer = await db.Answers.AsNoTracking().FirstOrDefaultAsync(a =>
                     a.MatchId == matchId
                     && a.QuestionId == Guid.Parse(regrade.QuestionId)
                     && a.UserId == Guid.Parse(regrade.PlayerId));
-                if (answer is null)
-                    throw new RuleError("NO_ANSWER",
-                        $"no submitted answer from {regrade.PlayerId} to regrade");
-                var newPoints = Math.Max(0, (answer.PointsAwarded ?? 0) + regrade.Delta);
+                var newPoints = Math.Max(0, (answer?.PointsAwarded ?? 0) + regrade.Delta);
                 var regradeFacts = new List<LiveFact>
                 {
                     new RegradeFact(regrade.QuestionId, regrade.PlayerId, newPoints, regrade.Verdict)
