@@ -192,18 +192,38 @@ public class RegradeVerdictTests
     }
 
     [DbFact]
-    public async Task A_deduction_on_a_question_nobody_answered_never_goes_below_zero()
+    public async Task A_deduction_takes_the_question_below_zero_because_the_desk_said_so()
     {
         var seeded = await SeedAsync(verdict: null, points: 0, answered: false);
         try
         {
             await seeded.Harness.Live.ApplyLiveActionAsync(
-                seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, -5, Verdict.INCORRECT),
+                seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, -10, Verdict.INCORRECT),
                 seeded.OwnerId);
 
             var answer = await AnswerOfAsync(seeded);
-            Assert.Equal(0, answer.PointsAwarded);
+            Assert.Equal(-10, answer.PointsAwarded);
             Assert.Equal(Verdict.INCORRECT, answer.Verdict);
+        }
+        finally
+        {
+            await RemoveAsync(seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task A_regrade_off_the_five_point_grid_is_refused()
+    {
+        var seeded = await SeedAsync(Verdict.CORRECT, points: 10);
+        try
+        {
+            var error = await Assert.ThrowsAsync<RuleError>(() =>
+                seeded.Harness.Live.ApplyLiveActionAsync(
+                    seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, -3, null),
+                    seeded.OwnerId));
+
+            Assert.Equal("DELTA_STEP", error.Code);
+            Assert.Equal(10, (await AnswerOfAsync(seeded)).PointsAwarded);
         }
         finally
         {

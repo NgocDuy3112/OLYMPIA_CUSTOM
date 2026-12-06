@@ -102,6 +102,41 @@ describe("RegradeDialog — every question, grouped by round", () => {
         expect(within(dialog).getByText(/Đáp án: 6 cm²/)).toBeInTheDocument()
     })
 
+    it("takes corrections in fives only", async () => {
+        const onSubmit = draw()
+        const dialog = await screen.findByRole("dialog")
+
+        await userEvent.click(within(dialog).getAllByRole("radio")[0])
+        const delta = within(dialog).getByLabelText("Điểm (+/-)")
+
+        await userEvent.type(delta, "3")
+        expect(within(dialog).getByText(/bội số của 5/)).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeDisabled()
+
+        await userEvent.clear(delta)
+        await userEvent.type(delta, "25")
+        expect(within(dialog).queryByText(/bội số của 5/)).toBeNull()
+        expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeEnabled()
+
+        await userEvent.click(within(dialog).getByRole("button", { name: "Lưu" }))
+        expect(onSubmit).toHaveBeenCalledWith("q1", 25, undefined)
+    })
+
+    it("accepts a zero delta only when it carries a verdict", async () => {
+        const onSubmit = draw()
+        const dialog = await screen.findByRole("dialog")
+
+        await userEvent.click(within(dialog).getAllByRole("radio")[0])
+        await userEvent.type(within(dialog).getByLabelText("Điểm (+/-)"), "0")
+        expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeDisabled()
+
+        await userEvent.click(within(dialog).getByRole("button", { name: "Sai" }))
+        expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeEnabled()
+
+        await userEvent.click(within(dialog).getByRole("button", { name: "Lưu" }))
+        expect(onSubmit).toHaveBeenCalledWith("q1", 0, "INCORRECT")
+    })
+
     it("tells an answered-but-ungraded question from one nobody touched", async () => {
         renderWithProviders(
             <RegradeDialog

@@ -47,6 +47,7 @@ export const CONSOLE_REFUSAL_COPY: Record<string, string> = {
     INVALID_ANSWERER: "Người trả lời không hợp lệ cho câu này",
     UNKNOWN_PLAYER: "Không tìm thấy thí sinh đó trên bàn",
     NO_ANSWER: "Chưa có câu trả lời nào để chấm",
+    DELTA_STEP: "Điểm sửa phải là bội số của 5",
 
     // powers
     POWER_UNAVAILABLE: "Quyền năng này đã dùng hoặc không còn",
