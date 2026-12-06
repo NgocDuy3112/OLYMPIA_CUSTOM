@@ -45,7 +45,15 @@ describe("a dialog the operator opened from the keyboard", () => {
 
 describe("RegradeDialog — the search box owns its Enter", () => {
     const rows = [
-        { questionId: "q1", text: "Hà Nội là thủ đô", points: 10, roundId: "khoi-dong", verdict: null },
+        {
+            questionId: "q1",
+            code: "KD_1",
+            text: "Hà Nội là thủ đô",
+            answer: "Hà Nội",
+            points: 10,
+            roundId: "khoi-dong",
+            verdict: null,
+        },
     ]
 
     it("typing a search and pressing Enter does not submit the delta", async () => {
@@ -55,6 +63,8 @@ describe("RegradeDialog — the search box owns its Enter", () => {
             <RegradeDialog
                 playerName="An"
                 rows={rows}
+                loading={false}
+                loadError={null}
                 pending={false}
                 error={null}
                 onCancel={() => {}}

@@ -8,7 +8,9 @@ import { Button } from "@shared/ui/button"
 import { AdjustScoreDialog } from "./AdjustScoreDialog"
 import { AssistantSheet } from "./AssistantSheet"
 import { RegradeDialog } from "./RegradeDialog"
+import { regradeRowsOf } from "./lib/regrade-rows"
 import { useConsoleModel, type ConsoleControl } from "./use-console-model"
+import { useRegradeQuestions } from "./model/use-regrade-questions"
 import { ConsoleControlContext } from "./control-context"
 
 function ControlBanner({ control }: { control: ConsoleControl }) {
@@ -48,6 +50,9 @@ function ControlBanner({ control }: { control: ConsoleControl }) {
 
 export function Controller({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
     const model = useConsoleModel(tournamentId, matchId)
+    // Fetched only while the regrade form is open: it reads answers the live view keeps
+    // stripped until a question opens.
+    const regradeQuestions = useRegradeQuestions(tournamentId, matchId, model.regradeFor !== null)
     let glowKey: GlowKey = "lobby"
     if (model.phase === "deck") glowKey = glowKeyOf(model.facts.v.roundId, model.facts.stage)
     useGlow(glowKey)
@@ -137,6 +142,15 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         </StageLayout>
     )
     if (roundModule) screen = roundModule.render(facts)
+
+    // Every question of the match, not only the ones this contestant answered: the desk
+    // corrects a missing or wrong award on a question nobody touched too.
+    const regradeRows = regradeRowsOf(
+        regradeQuestions.questions,
+        facts.v.projection.answers ?? [],
+        model.regradeFor ?? "",
+    )
+
     return (
         <ConsoleControlContext.Provider value={model.control}>
             <StageShell fullHeight>
@@ -157,15 +171,9 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         playerName={facts.baseCards.find((c) => c.id === model.regradeFor)?.name ?? model.regradeFor}
                         pending={model.regradePending}
                         error={model.regradeError}
-                        rows={(facts.v.projection.answers ?? [])
-                            .filter((a) => a.userId === model.regradeFor)
-                            .map((a) => ({
-                                questionId: a.questionId,
-                                text: facts.byId(a.questionId)?.questionText ?? a.questionId,
-                                points: a.pointsAwarded ?? 0,
-                                roundId: facts.byId(a.questionId)?.roundId ?? "",
-                                verdict: a.verdict ?? null,
-                            }))}
+                        rows={regradeRows}
+                        loading={regradeQuestions.pending}
+                        loadError={regradeQuestions.error}
                         onCancel={model.closeRegrade}
                         onSubmit={model.submitRegrade}
                     />

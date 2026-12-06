@@ -6,8 +6,24 @@ import { RegradeDialog } from "@/console/RegradeDialog"
 import { renderWithProviders } from "../helpers/render"
 
 const rows = [
-    { questionId: "q1", text: "Hà Nội là thủ đô", points: 10, roundId: "khoi-dong", verdict: "CORRECT" as const },
-    { questionId: "q2", text: "Sông Hồng dài nhất", points: 0, roundId: "khoi-dong", verdict: null },
+    {
+        questionId: "q1",
+        code: "KD_1",
+        text: "Hà Nội là thủ đô",
+        answer: "Hà Nội",
+        points: 10,
+        roundId: "khoi-dong",
+        verdict: "CORRECT" as const,
+    },
+    {
+        questionId: "q2",
+        code: "KD_2",
+        text: "Sông Hồng dài nhất",
+        answer: "Hồng",
+        points: 0,
+        roundId: "khoi-dong",
+        verdict: null,
+    },
 ]
 
 function draw(onSubmit = vi.fn()) {
@@ -15,6 +31,8 @@ function draw(onSubmit = vi.fn()) {
         <RegradeDialog
             playerName="An"
             rows={rows}
+            loading={false}
+            loadError={null}
             pending={false}
             error={null}
             onCancel={() => {}}
@@ -29,6 +47,115 @@ async function pick(dialog: HTMLElement, questionId: string, delta: string) {
     await userEvent.click(row)
     await userEvent.type(within(dialog).getByLabelText("Điểm (+/-)"), delta)
 }
+
+describe("RegradeDialog — every question, grouped by round", () => {
+    const spread = [
+        {
+            questionId: "q1",
+            code: "KD_1",
+            text: "Hà Nội là thủ đô",
+            answer: "Hà Nội",
+            points: 10,
+            roundId: "khoi-dong",
+            verdict: null,
+        },
+        {
+            questionId: "q2",
+            code: "BP_3",
+            text: "Tính diện tích tam giác",
+            answer: "6 cm²",
+            points: null,
+            roundId: "but-pha",
+            verdict: null,
+        },
+    ]
+
+    function drawSpread(onSubmit = vi.fn()) {
+        renderWithProviders(
+            <RegradeDialog
+                playerName="An"
+                rows={spread}
+                loading={false}
+                loadError={null}
+                pending={false}
+                error={null}
+                onCancel={() => {}}
+                onSubmit={onSubmit}
+            />
+        )
+        return onSubmit
+    }
+
+    it("shows each question's code, text and answer under its round", async () => {
+        drawSpread()
+        const dialog = await screen.findByRole("dialog")
+
+        expect(within(dialog).getByRole("heading", { name: /Khởi động/ })).toBeInTheDocument()
+        expect(within(dialog).getByRole("heading", { name: /Bứt phá/ })).toBeInTheDocument()
+        expect(within(dialog).getByText("KD_1")).toBeInTheDocument()
+        expect(within(dialog).getByText("BP_3")).toBeInTheDocument()
+        expect(within(dialog).getByText("Hà Nội là thủ đô")).toBeInTheDocument()
+        expect(within(dialog).getByText(/Đáp án: 6 cm²/)).toBeInTheDocument()
+    })
+
+    it("says a question nobody answered is unanswered, and still corrects it", async () => {
+        const onSubmit = drawSpread()
+        const dialog = await screen.findByRole("dialog")
+
+        expect(within(dialog).getByText("chưa trả lời")).toBeInTheDocument()
+
+        await userEvent.click(within(dialog).getAllByRole("radio")[1])
+        await userEvent.type(within(dialog).getByLabelText("Điểm (+/-)"), "-5")
+        await userEvent.click(within(dialog).getByRole("button", { name: "Lưu" }))
+
+        expect(onSubmit).toHaveBeenCalledWith("q2", -5, undefined)
+    })
+
+    it("says it is still reading the questions before it lists any", async () => {
+        renderWithProviders(
+            <RegradeDialog
+                playerName="An"
+                rows={[]}
+                loading
+                loadError={null}
+                pending={false}
+                error={null}
+                onCancel={() => {}}
+                onSubmit={vi.fn()}
+            />
+        )
+
+        expect(await screen.findByRole("status")).toHaveTextContent(/Đang tải câu hỏi/)
+    })
+
+    it("shows why the questions could not be read instead of an empty list", async () => {
+        renderWithProviders(
+            <RegradeDialog
+                playerName="An"
+                rows={[]}
+                loading={false}
+                loadError="Không đọc được câu hỏi của trận"
+                pending={false}
+                error={null}
+                onCancel={() => {}}
+                onSubmit={vi.fn()}
+            />
+        )
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(/Không đọc được câu hỏi/)
+    })
+
+    it("finds a question by its answer, not only by its text", async () => {
+        drawSpread()
+        const dialog = await screen.findByRole("dialog")
+
+        await userEvent.type(within(dialog).getByLabelText("Tìm câu hỏi"), "cm²")
+
+        expect(within(dialog).getByText("Tính diện tích tam giác")).toBeInTheDocument()
+        expect(within(dialog).queryByText("Hà Nội là thủ đô")).toBeNull()
+        expect(within(dialog).queryByRole("heading", { name: /Khởi động/ })).toBeNull()
+    })
+})
 
 describe("RegradeDialog — the verdict rides the points", () => {
     it("shows the stored verdict before the operator touches it", async () => {

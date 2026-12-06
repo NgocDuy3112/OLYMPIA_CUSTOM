@@ -1,6 +1,5 @@
 import { useId, useMemo, useState } from "react"
 import { COPY } from "@shared/deck/copy"
-import { ROUND_LABEL } from "@shared/deck/geometry"
 import { Button } from "@shared/ui/button"
 import {
     Dialog,
@@ -12,8 +11,10 @@ import {
 } from "@shared/ui/dialog"
 import { Input } from "@shared/ui/input"
 import { Label } from "@shared/ui/label"
+import { cn } from "cn"
+import { regradeGroupsOf, type RegradeRow, type RegradeVerdict } from "./lib/regrade-rows"
 
-export type RegradeVerdict = "CORRECT" | "INCORRECT"
+export type { RegradeVerdict }
 
 const VERDICT_OPTION: Array<{ value: RegradeVerdict; label: string }> = [
     { value: "CORRECT", label: COPY.correct },
@@ -26,15 +27,67 @@ function storedVerdictText(verdict: RegradeVerdict | null): string {
     return "Đã lưu: " + COPY.wrong
 }
 
-export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSubmit }: {
+function QuestionRow({
+    row,
+    selected,
+    name,
+    onPick,
+}: {
+    row: RegradeRow
+    selected: boolean
+    name: string
+    onPick: () => void
+}) {
+    let pointsText = `${row.points ?? 0}đ`
+    if (row.points === null) pointsText = "chưa trả lời"
+    return (
+        <label
+            className={cn(
+                "flex cursor-pointer items-start gap-3 border-b border-border/60 px-3 py-2 transition last:border-b-0",
+                selected ? "bg-primary/5" : "hover:bg-muted",
+            )}
+        >
+            <input
+                type="radio"
+                name={name}
+                checked={selected}
+                onChange={onPick}
+                className="mt-1 shrink-0 accent-primary"
+            />
+            <span className="w-16 shrink-0 pt-px font-mono text-[11px] leading-5 text-muted-foreground">
+                {row.code}
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 block text-sm leading-snug" title={row.text}>
+                    {row.text}
+                </span>
+                {row.answer !== "" && (
+                    <span
+                        className="mt-0.5 block truncate text-xs text-muted-foreground"
+                        title={row.answer}
+                    >
+                        Đáp án: {row.answer}
+                    </span>
+                )}
+            </span>
+            <span
+                className={cn(
+                    "shrink-0 whitespace-nowrap pt-px text-xs font-semibold tabular-nums",
+                    row.points === null ? "font-normal text-muted-foreground" : "text-foreground",
+                )}
+            >
+                {pointsText}
+            </span>
+        </label>
+    )
+}
+
+export function RegradeDialog({ playerName, rows, loading, loadError, pending, error, onCancel, onSubmit }: {
     playerName: string
-    rows: Array<{
-        questionId: string
-        text: string
-        points: number | null
-        roundId: string
-        verdict: RegradeVerdict | null
-    }>
+    /** Every question of the match — the desk corrects points on questions nobody answered too. */
+    rows: RegradeRow[]
+    loading: boolean
+    loadError: string | null
     pending: boolean
     error: string | null
     onCancel: () => void
@@ -43,37 +96,26 @@ export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSu
     const formId = useId()
     const [questionId, setQuestionId] = useState<string | null>(null)
     const [delta, setDelta] = useState("")
-    const [activeRound, setActiveRound] = useState<string | null>(null)
     const [search, setSearch] = useState("")
     // One choice per question, so a question the operator visits twice keeps its pick.
     // No choice means the stored verdict rides the write unchanged.
     const [choices, setChoices] = useState<Record<string, RegradeVerdict>>({})
 
-    const roundIds = useMemo(() => {
-        const seen = new Set<string>()
-        const order: string[] = []
-        for (const roundId of Object.keys(ROUND_LABEL)) {
-            if (rows.some((r) => r.roundId === roundId)) {
-                seen.add(roundId)
-                order.push(roundId)
-            }
-        }
-        for (const row of rows) {
-            if (!seen.has(row.roundId)) {
-                seen.add(row.roundId)
-                order.push(row.roundId)
-            }
-        }
-        return order
-    }, [rows])
-
-    const currentRound = activeRound ?? roundIds[0] ?? null
     const needle = search.trim().toLowerCase()
-    const visible = rows.filter(
-        (row) =>
-            row.roundId === currentRound &&
-            (needle === "" || row.text.toLowerCase().includes(needle)),
+    const groups = useMemo(
+        () =>
+            regradeGroupsOf(
+                rows.filter(
+                    (row) =>
+                        needle === "" ||
+                        row.code.toLowerCase().includes(needle) ||
+                        row.text.toLowerCase().includes(needle) ||
+                        row.answer.toLowerCase().includes(needle),
+                ),
+            ),
+        [rows, needle],
     )
+    const shown = groups.reduce((total, group) => total + group.rows.length, 0)
 
     const parsed = Number.parseInt(delta, 10)
     const valid = questionId !== null && Number.isInteger(parsed) && parsed !== 0
@@ -89,7 +131,7 @@ export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSu
             <DialogContent
                 showCloseButton={false}
                 initialFocus={false}
-                className="flex max-h-[80vh] w-full flex-col sm:max-w-lg"
+                className="flex max-h-[85vh] w-full flex-col sm:max-w-2xl"
             >
                 <DialogHeader>
                     <DialogTitle>Sửa điểm câu trả lời</DialogTitle>
@@ -107,26 +149,6 @@ export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSu
                         onSubmit(questionId, parsed, choices[questionId])
                     }}
                 >
-                    {roundIds.length > 1 && (
-                        <div className="flex flex-wrap gap-1.5">
-                            {roundIds.map((roundId) => {
-                                const active = roundId === currentRound
-                                return (
-                                    <Button
-                                        key={roundId}
-                                        type="button"
-                                        size="xs"
-                                        variant={active ? "default" : "outline"}
-                                        aria-pressed={active}
-                                        onClick={() => setActiveRound(roundId)}
-                                    >
-                                        {ROUND_LABEL[roundId] ?? roundId}
-                                    </Button>
-                                )
-                            })}
-                        </div>
-                    )}
-
                     <Input
                         type="search"
                         value={search}
@@ -135,90 +157,103 @@ export function RegradeDialog({ playerName, rows, pending, error, onCancel, onSu
                         onKeyDown={(event) => {
                             if (event.key === "Enter") event.preventDefault()
                         }}
-                        placeholder="Tìm câu hỏi…"
+                        placeholder="Tìm theo mã, nội dung hoặc đáp án…"
                         aria-label="Tìm câu hỏi"
                     />
 
-                    <div className="min-h-0 flex-1 overflow-y-auto">
-                        {rows.length === 0 && (
-                            <p className="py-6 text-center text-sm text-muted-foreground">Thí sinh chưa trả lời câu nào.</p>
+                    <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border">
+                        {loading && (
+                            <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+                                Đang tải câu hỏi của trận…
+                            </p>
                         )}
-                        {rows.length > 0 && visible.length === 0 && (
-                            <p className="py-6 text-center text-sm text-muted-foreground">Không tìm thấy câu phù hợp.</p>
+                        {!loading && loadError !== null && (
+                            <p role="alert" className="py-6 text-center text-sm text-destructive">
+                                {loadError}
+                            </p>
                         )}
-                        <ul className="flex flex-col gap-1.5">
-                            {visible.map((row) => {
-                                const selected = row.questionId === questionId
-                                return (
-                                    <li key={row.questionId}>
-                                        <label
-                                            className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition ${selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}
-                                        >
-                                            <input
-                                                type="radio"
-                                                name={`${formId}-question`}
-                                                checked={selected}
-                                                onChange={() => setQuestionId(row.questionId)}
-                                                className="accent-primary"
-                                            />
-                                            <span className="min-w-0 flex-1 truncate">{row.text}</span>
-                                            <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">
-                                                {row.points ?? 0}đ
-                                            </span>
-                                        </label>
-                                    </li>
-                                )
-                            })}
-                        </ul>
+                        {!loading && loadError === null && rows.length === 0 && (
+                            <p className="py-6 text-center text-sm text-muted-foreground">
+                                Trận này chưa có câu hỏi nào.
+                            </p>
+                        )}
+                        {!loading && loadError === null && rows.length > 0 && shown === 0 && (
+                            <p className="py-6 text-center text-sm text-muted-foreground">
+                                Không tìm thấy câu phù hợp.
+                            </p>
+                        )}
+                        {groups.map((group) => (
+                            <section key={group.roundId}>
+                                <h3 className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border/60 bg-popover px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                    <span>{group.label}</span>
+                                    <span className="font-normal tabular-nums">{group.rows.length} câu</span>
+                                </h3>
+                                {group.rows.map((row) => (
+                                    <QuestionRow
+                                        key={row.questionId}
+                                        row={row}
+                                        selected={row.questionId === questionId}
+                                        name={`${formId}-question`}
+                                        onPick={() => setQuestionId(row.questionId)}
+                                    />
+                                ))}
+                            </section>
+                        ))}
                     </div>
 
-                    <div className="grid gap-1.5">
-                        <Label htmlFor={`${formId}-delta`}>Điểm (+/-)</Label>
-                        <Input
-                            id={`${formId}-delta`}
-                            type="number"
-                            inputMode="numeric"
-                            value={delta}
-                            onChange={(event) => setDelta(event.target.value)}
-                            placeholder="vd: 10 hoặc -5"
-                            className="tabular-nums"
-                        />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor={`${formId}-delta`}>Điểm (+/-)</Label>
+                            <Input
+                                id={`${formId}-delta`}
+                                type="number"
+                                inputMode="numeric"
+                                value={delta}
+                                onChange={(event) => setDelta(event.target.value)}
+                                placeholder="vd: 10 hoặc -5"
+                                className="tabular-nums"
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label id={`${formId}-verdict`}>Kết luận</Label>
+                            {questionId === null && (
+                                <span className="text-xs text-muted-foreground">
+                                    Chọn một câu ở trên.
+                                </span>
+                            )}
+                            {questionId !== null && (
+                                <div
+                                    role="group"
+                                    aria-labelledby={`${formId}-verdict`}
+                                    className="flex flex-wrap items-center gap-1.5"
+                                >
+                                    {VERDICT_OPTION.map((option) => {
+                                        const active = shownVerdict === option.value
+                                        return (
+                                            <Button
+                                                key={option.value}
+                                                type="button"
+                                                size="xs"
+                                                variant={active ? "default" : "outline"}
+                                                aria-pressed={active}
+                                                disabled={pending}
+                                                onClick={() =>
+                                                    setChoices((was) => ({ ...was, [questionId]: option.value }))
+                                                }
+                                            >
+                                                {option.label}
+                                            </Button>
+                                        )
+                                    })}
+                                    <span className="text-xs text-muted-foreground">
+                                        {storedVerdictText(storedVerdict)}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
-                    {questionId !== null && (
-                        <div className="grid gap-1.5">
-                            <Label id={`${formId}-verdict`}>Kết luận</Label>
-                            <div
-                                role="group"
-                                aria-labelledby={`${formId}-verdict`}
-                                className="flex flex-wrap items-center gap-1.5"
-                            >
-                                {VERDICT_OPTION.map((option) => {
-                                    const active = shownVerdict === option.value
-                                    return (
-                                        <Button
-                                            key={option.value}
-                                            type="button"
-                                            size="xs"
-                                            variant={active ? "default" : "outline"}
-                                            aria-pressed={active}
-                                            disabled={pending}
-                                            onClick={() =>
-                                                setChoices((was) => ({ ...was, [questionId]: option.value }))
-                                            }
-                                        >
-                                            {option.label}
-                                        </Button>
-                                    )
-                                })}
-                                <span className="text-xs text-muted-foreground">
-                                    {storedVerdictText(storedVerdict)}
-                                </span>
-                            </div>
-                        </div>
-                    )}
                 </form>
 
                 <DialogFooter>
