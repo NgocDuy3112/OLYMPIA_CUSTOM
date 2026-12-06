@@ -18,6 +18,7 @@ import {
     entryFromFrozen,
 } from "@/features/match-question/model"
 import { bucketOf } from "../model"
+import { invalidateQuestionAssignments } from "../model/invalidate"
 import { errorMessage } from "@shared/lib/error-text"
 import type { BankQuestion } from "../model"
 
@@ -132,6 +133,9 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
         retry: false,
         onSuccess: () => {
             setSubmitError(null)
+            // The bank rows carry the "Trận đã gán" chips: a question just assigned has to
+            // say so the moment the dialog closes, not on the next reload.
+            invalidateQuestionAssignments(queryClient)
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
             void queryClient.invalidateQueries({
                 queryKey: ["match-detail", tournamentId, matchId],

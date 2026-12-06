@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useQuery } from "@tanstack/react-query"
+import { api } from "@shared/lib/api"
 import { AddToMatchDialog } from "@/features/questions/view/AddToMatchDialog"
 import type { BankQuestion } from "@/features/questions/model"
 import { renderWithProviders } from "../helpers/render"
@@ -44,6 +46,35 @@ function draw(detail: { body: unknown; status?: number }, onDone?: () => void) {
     )
 }
 
+const BANK_URL = "/portal/questions?limit=20&offset=0"
+
+function BankProbe() {
+    useQuery({
+        queryKey: ["questions", "probe"],
+        queryFn: () => api<{ items: BankQuestion[] }>(BANK_URL),
+    })
+    return null
+}
+
+function drawWithBank(detail: { body: unknown; status?: number }) {
+    return renderWithProviders(
+        <>
+            <AddToMatchDialog rows={[row]} onClose={() => {}} />
+            <BankProbe />
+        </>,
+        {
+            routes: {
+                "GET /portal/tournaments?limit=50&offset=0": { body: { items: [tournament], total: 1 } },
+                "GET /portal/tournaments/t1/matches?limit=100": { body: { items: [match], total: 1 } },
+                "GET /portal/questions/q1/usage": { body: { items: [] } },
+                [BANK_URL]: { body: { items: [row], total: 1 } },
+                "GET /portal/tournaments/t1/matches/m1": detail,
+                [ASSEMBLE_URL]: { body: { assemblyRevision: 8 } },
+            },
+        }
+    )
+}
+
 async function chooseMatch() {
     const user = userEvent.setup()
     await screen.findByRole("option", { name: tournament.name })
@@ -76,6 +107,20 @@ describe("AddToMatchDialog — the revision it assembles against", () => {
         await user.click(screen.getByRole("button", { name: "Thêm vào trận" }))
 
         await waitFor(() => expect(done).toHaveBeenCalledTimes(1))
+    })
+
+    it("refreshes the bank's assignment chips the moment the dialog closes", async () => {
+        // A page holding the bank list: the chips the desk reads are that list's rows, so a
+        // fresh read is exactly the "reset tức thì" that was missing.
+        const { fetchMock } = drawWithBank({ body: { ...match, assemblyRevision: 3, assemblyEvents: [] } })
+        const listReads = () =>
+            fetchMock!.mock.calls.filter(([url]) => String(url) === BANK_URL).length
+        await waitFor(() => expect(listReads()).toBe(1))
+
+        const user = await chooseMatch()
+        await user.click(screen.getByRole("button", { name: "Thêm vào trận" }))
+
+        await waitFor(() => expect(listReads()).toBe(2))
     })
 
     it("keeps the ticks when the assemble is refused", async () => {
