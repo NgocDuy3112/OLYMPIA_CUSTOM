@@ -49,12 +49,18 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
                 unknown.Select(id => $"unknown round id \"{id}\"").ToList());
     }
 
+    /// <summary>
+    /// A match may be created with an empty or partial seat list and filled in before it
+    /// starts — the desk hears who is playing later. What has to hold now is that a list can
+    /// never ask for more seats than the format plays and that no two seats share a seed;
+    /// the exact count is checked when the match goes LIVE, together with its questions.
+    /// </summary>
     private static void AssertSeats(List<Seat> players, TournamentFormat format)
     {
-        var counts = format.AllowedSeatCounts();
-        if (!counts.Contains(players.Count))
+        var max = format.AllowedSeatCounts().Max();
+        if (players.Count > max)
             throw new MatchError(MatchErrorCode.VALIDATION,
-                $"expected {string.Join(" or ", counts)} seats, got {players.Count}");
+                $"at most {max} seats, got {players.Count}");
 
         var seeds = players.Select(s => s.Seed).ToList();
         if (seeds.Distinct().Count() != seeds.Count)

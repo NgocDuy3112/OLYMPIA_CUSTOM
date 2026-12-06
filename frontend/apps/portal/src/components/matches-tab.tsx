@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Trash2, X } from "lucide-react"
+import { Plus, Trash2, X } from "lucide-react"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card"
@@ -20,6 +20,7 @@ import {
     type MatchSummary,
     type TournamentDetail,
 } from "@/lib/tournament"
+import { AddSeatDialog } from "./add-seat-dialog"
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog"
 import { NewMatchDialog } from "./new-match-dialog"
 
@@ -66,6 +67,8 @@ export function MatchesTab({
 
     const [creating, setCreating] = useState(false)
     const [deleting, setDeleting] = useState<MatchSummary | null>(null)
+    // A match can be made before the lineup is known, and the seats filled in here.
+    const [seating, setSeating] = useState<MatchSummary | null>(null)
     // A cross-app link is a build-time address: when it was never configured the click used
     // to throw into the void. Say it out loud instead of a button that does nothing.
     const [linkError, setLinkError] = useState<string | null>(null)
@@ -203,6 +206,19 @@ export function MatchesTab({
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-wrap gap-1">
+                                    {match.status === "UPCOMING"
+                                        && seated.length < Math.max(...allowedSeats)
+                                        && isAdmin && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSeating(match)}
+                                            aria-label={`Thêm thí sinh vào ${match.label}`}
+                                            title="Thêm thí sinh vào trận"
+                                            className="flex items-center gap-0.5 rounded border border-dashed border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:border-solid hover:text-foreground"
+                                        >
+                                            <Plus className="size-3" aria-hidden /> Ghế
+                                        </button>
+                                    )}
                                     {seated.map((userId) => (
                                         <span
                                             key={userId}
@@ -294,6 +310,16 @@ export function MatchesTab({
                     allowedSeats={allowedSeats}
                     open
                     onOpenChange={(open) => { if (!open) setCreating(false) }}
+                />
+            )}
+
+            {seating && (
+                <AddSeatDialog
+                    tournamentId={tournamentId}
+                    match={seating}
+                    enrolled={enrolled.data?.items ?? []}
+                    maxSeats={Math.max(...allowedSeats)}
+                    onClose={() => setSeating(null)}
                 />
             )}
 

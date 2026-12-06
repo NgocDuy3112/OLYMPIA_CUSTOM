@@ -42,13 +42,19 @@ export function NewMatchDialog({
         setPicked((current) => Array.from({ length: count }, (_, index) => current[index] ?? ""))
     }
 
+    // Seats are not a condition of creating a match: the desk may hear who plays later and
+    // fill them in from the match list. What it may not do is seat the same person twice.
+    const emptySeats = seatCount - chosenPlayers.length
     let reason: string | null = null
-    if (chosenPlayers.length !== seatCount) reason = `Chọn ${seatCount} thí sinh khác nhau`
-    if (new Set(chosenPlayers).size !== seatCount) reason = `Chọn ${seatCount} thí sinh khác nhau`
+    if (new Set(chosenPlayers).size !== chosenPlayers.length) reason = "Một thí sinh chỉ ngồi một ghế"
     if (stages.length === 0) reason = "Chọn một giai đoạn"
     if (stageId.length === 0) reason = "Chọn một giai đoạn"
     if (label.trim().length === 0) reason = "Đặt tên cho trận"
     const valid = reason === null
+
+    let seatsHint = `${seatCount} ghế — đủ ${chosenPlayers.length}`
+    if (emptySeats > 0) seatsHint = `Còn trống ${emptySeats}/${seatCount} ghế — thêm sau ở danh sách trận`
+    if (new Set(chosenPlayers).size !== chosenPlayers.length) seatsHint = "Một thí sinh chỉ ngồi một ghế"
 
     const reset = () => {
         setLabel("")
@@ -167,6 +173,8 @@ export function NewMatchDialog({
                             </select>
                         ))}
                     </div>
+
+                    <p className="text-xs text-muted-foreground">{seatsHint}</p>
 
                     {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
                 </div>

@@ -116,6 +116,51 @@ describe("taking a seat back", () => {
     })
 })
 
+describe("seating a match that was made before the lineup was known", () => {
+    const PATCH_URL = `PATCH /portal/tournaments/${TOURNAMENT}/matches/m1`
+    const rosterOf = (...names: Array<[string, string]>) => ({
+        items: names.map(([userId, displayName]) => ({
+            userId, displayName, username: userId, email: null, discordId: null,
+            group: null, enrolledAt: "",
+        })),
+    })
+
+    it("adds a seat and keeps the ones already there", async () => {
+        const { fetchMock } = draw({
+            [ENROLLED_URL]: { body: rosterOf(["u1", "An"], ["u2", "Bình"], ["u3", "Chi"]) },
+            [MATCHES_URL]: {
+                body: { items: [match({ players: [seat("u1", 1)] })], total: 1, limit: 100, offset: 0 },
+            },
+            [PATCH_URL]: { body: match({ players: [seat("u1", 1), seat("u2", 2)] }) },
+        })
+
+        await userEvent.click(await screen.findByRole("button", { name: "Thêm thí sinh vào Bảng 1" }))
+        const dialog = await screen.findByRole("dialog")
+        await userEvent.selectOptions(within(dialog).getByLabelText("Thí sinh"), "u2")
+        await userEvent.click(within(dialog).getByRole("button", { name: "Thêm ghế" }))
+
+        await waitFor(() => expect(callOf(fetchMock!, PATCH_URL)).toBeTruthy())
+        const sent = JSON.parse(String(callOf(fetchMock!, PATCH_URL)?.[1]?.body))
+        expect(sent.players).toEqual([seat("u1", 1), seat("u2", 2)])
+    })
+
+    it("offers no seat once the match has filled up", async () => {
+        draw({
+            [MATCHES_URL]: {
+                body: {
+                    items: [match({
+                        players: [seat("u1", 1), seat("u2", 2), seat("u3", 3), seat("u4", 4)],
+                    })],
+                    total: 1, limit: 100, offset: 0,
+                },
+            },
+        })
+
+        await screen.findByText("Bảng 1")
+        expect(screen.queryByRole("button", { name: "Thêm thí sinh vào Bảng 1" })).toBeNull()
+    })
+})
+
 describe("deleting a match", () => {
     const DELETE_URL = (matchId: string) =>
         `DELETE /portal/tournaments/${TOURNAMENT}/matches/${matchId}`
