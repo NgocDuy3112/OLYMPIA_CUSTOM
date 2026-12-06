@@ -58,7 +58,10 @@ export function usePlayerModel(matchId: string): PlayerModel {
     const myId = me.data?.id ?? null
 
     let failureStatus = live.failure?.status
-    if (v) failureStatus = undefined
+    // A refused seat is not a blip to wait out: the view kept from before the refusal would
+    // paint a match this account is no longer in (ejected, or the match was deleted).
+    const seatGone = failureStatus === 403 || failureStatus === 404
+    if (v && !seatGone) failureStatus = undefined
     const matchNotLiveYet = failureStatus === 409
     const noViewToPaint = v === undefined
     const roundNotRunning = isWaitingStage(v?.stage ?? "")

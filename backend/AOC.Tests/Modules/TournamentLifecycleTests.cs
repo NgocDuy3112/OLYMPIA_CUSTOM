@@ -150,6 +150,53 @@ public class TournamentLifecycleTests
     }
 
     [DbFact]
+    public async Task A_match_can_be_created_empty_and_seated_before_it_starts()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        using var db = AuthTestDb.OpenDb();
+        var seeded = await SeedAsync(db);
+        var service = new MatchesService(db, new MatchAssemblyService(db));
+
+        // A stage to put the match in — the seat list is what this test is about.
+        var tournament = await db.Tournaments.FirstAsync(t => t.Id == seeded.TournamentId);
+        tournament.Stages = JsonDefaults.Serialize(new[]
+        {
+            new { id = "s1", title = "Vòng 1", matchCount = 1 }
+        });
+        await db.SaveChangesAsync();
+
+        // No seats, then two: the desk hears who plays after making the match.
+        var match = await service.CreateMatchAsync(seeded.TournamentId.ToString(),
+            new MatchSchemas.CreateMatchInput(
+                Kind: null,
+                StageId: "s1",
+                Slot: null,
+                Label: "Trận trống",
+                ScheduledAt: null,
+                Players: [],
+                RoundConfigs: null,
+                Questions: null));
+        Assert.Empty(match.PlayersList);
+
+        var filled = await service.UpdateMatchAsync(seeded.TournamentId.ToString(),
+            match.Id.ToString(),
+            new MatchSchemas.UpdateMatchInput(
+                StageId: null, Label: null, ScheduledAt: null,
+                Players:
+                [
+                    new Seat { Kind = "user", UserId = Guid.NewGuid().ToString(), Seed = 1 },
+                    new Seat { Kind = "user", UserId = Guid.NewGuid().ToString(), Seed = 2 }
+                ],
+                RoundConfigs: null, Discord: null,
+                HasStageId: false, HasLabel: false, HasScheduledAt: false,
+                HasPlayers: true, HasRoundConfigs: false, HasDiscord: false));
+        Assert.Equal(2, filled.PlayersList.Count);
+
+        db.Matches.RemoveRange(db.Matches.Where(m => m.Id == match.Id));
+        await db.SaveChangesAsync();
+    }
+
+    [DbFact]
     public async Task A_match_that_is_on_air_can_be_erased_with_everything_it_carried()
     {
         await AuthTestDb.EnsureSchemaAsync();

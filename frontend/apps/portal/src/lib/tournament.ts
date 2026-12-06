@@ -150,6 +150,21 @@ export function useCreateMatch(tournamentId: string) {
     })
 }
 
+export function useSetMatchSeats(tournamentId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (input: { matchId: string; seats: MatchSeat[] }) =>
+            api<MatchSummary>(`/portal/tournaments/${tournamentId}/matches/${input.matchId}`, {
+                method: "PATCH",
+                body: JSON.stringify({ players: input.seats }),
+            }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
+        },
+    })
+}
+
 export function useSetMatchResults(tournamentId: string) {
     const queryClient = useQueryClient()
 
