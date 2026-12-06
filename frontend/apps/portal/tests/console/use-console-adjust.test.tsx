@@ -6,7 +6,7 @@ import type { Projection } from "@shared/wire/live"
 function projection(points: number, awarded: number | null): Projection {
     return {
         table: [{ id: "u1", displayName: "An", points, rank: 1 }],
-        answers: [{ questionId: "q1", userId: "u1", value: null, verdict: null, pointsAwarded: awarded }],
+        questionMarks: [{ questionId: "q1", userId: "u1", verdict: null, pointsAwarded: awarded }],
     } as unknown as Projection
 }
 
@@ -68,25 +68,23 @@ describe("useConsoleAdjust — the dialog waits for the frame", () => {
     })
 })
 
-describe("useConsoleAdjust — a regrade the backend clamp swallows", () => {
-    it("refuses the write instead of waiting for a value that never moves", () => {
+describe("useConsoleAdjust — a regrade that would move nothing", () => {
+    it("refuses a zero delta instead of waiting for a value that never moves", () => {
         const sendScore = vi.fn(stillPending)
         const { result } = renderHook(() =>
             useConsoleAdjust({ sendScore, projection: projection(10, 0) })
         )
 
         act(() => result.current.openRegrade("u1"))
-        act(() => result.current.submitRegrade("q1", -5))
+        act(() => result.current.submitRegrade("q1", 0))
 
-        // The backend clamps at zero, so this delta writes the same 0 back. Waiting
-        // for the frame would hold the dialog on "Đang lưu…" with no way out.
         expect(sendScore).not.toHaveBeenCalled()
         expect(result.current.regradeError).toBe("Điểm không đổi")
         expect(result.current.regradePending).toBe(false)
         expect(result.current.regradeFor).toBe("u1")
     })
 
-    it("waits for the clamped value, not for the raw sum", () => {
+    it("takes a deduction below zero and waits for exactly that value", () => {
         const sendScore = vi.fn(stillPending)
         const { result, rerender } = renderHook(
             ({ data }) => useConsoleAdjust({ sendScore, projection: data }),
@@ -94,11 +92,15 @@ describe("useConsoleAdjust — a regrade the backend clamp swallows", () => {
         )
 
         act(() => result.current.openRegrade("u1"))
-        act(() => result.current.submitRegrade("q1", -5))
+        act(() => result.current.submitRegrade("q1", -10))
+
+        expect(sendScore).toHaveBeenCalledWith({
+            kind: "answer.regrade", questionId: "q1", playerId: "u1", delta: -10,
+        })
         expect(result.current.regradePending).toBe(true)
 
-        // 3 - 5 clamps at 0: the dialog closes on 0, not on -2.
-        rerender({ data: projection(10, 0) })
+        // 3 - 10 = -7 lands as written: no clamp, no waiting for a value that never comes.
+        rerender({ data: projection(10, -7) })
 
         expect(result.current.regradePending).toBe(false)
         expect(result.current.regradeFor).toBeNull()

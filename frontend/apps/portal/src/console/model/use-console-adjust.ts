@@ -11,8 +11,7 @@ interface PendingAdjust {
 interface PendingRegrade {
     questionId: string
     playerId: string
-    /** The points the server will hold once the write lands: the old value plus the
-     * delta, clamped at zero the way the backend clamps it. */
+    /** The points the server will hold once the write lands: the old value plus the delta. */
     expected: number
 }
 
@@ -52,9 +51,11 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
     const adjustConfirmed = adjustAwaiting !== null && adjustPoints !== adjustAwaiting.baseline
     const adjustPending = adjustAwaiting !== null && !adjustConfirmed
 
+    // The mark, not the answer row: the console only carries answers for the questions on
+    // screen, while a correction can land on any question of the match.
     const regradePoints = regradeAwaiting === null
         ? undefined
-        : projection?.answers?.find(
+        : projection?.questionMarks?.find(
             (row) =>
                 row.questionId === regradeAwaiting.questionId
                 && row.userId === regradeAwaiting.playerId
@@ -99,14 +100,14 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
     const submitRegrade = (questionId: string, delta: number, verdict?: "CORRECT" | "INCORRECT") => {
         if (!regradeFor || regradePending) return
         const playerId = regradeFor
-        const current = projection?.answers?.find(
+        const current = projection?.questionMarks?.find(
             (row) => row.questionId === questionId && row.userId === playerId
         )?.pointsAwarded ?? 0
-        // The backend clamps the new points at zero. A delta the clamp eats writes the
-        // same value back, and the projection would never move: the dialog would stay
-        // on "Đang lưu…" with its close button disabled. Refuse it here instead.
-        const expected = Math.max(0, current + delta)
-        if (expected === current) {
+        // A write that leaves the points where they are (and carries no verdict) would
+        // never move the frame: the dialog would sit on "Đang lưu…" with its close button
+        // disabled. Refuse it here instead.
+        const expected = current + delta
+        if (expected === current && verdict === undefined) {
             setRegradeError("Điểm không đổi")
             return
         }

@@ -126,7 +126,15 @@ export function RegradeDialog({ playerName, rows, loading, loadError, pending, e
     const shown = groups.reduce((total, group) => total + group.rows.length, 0)
 
     const parsed = Number.parseInt(delta, 10)
-    const valid = questionId !== null && Number.isInteger(parsed) && parsed !== 0
+    const typed = delta.trim() !== ""
+    // Rounds score in fives, so a correction does too: 3 points is a typo, not a finer award.
+    const onGrid = Number.isInteger(parsed) && parsed % 5 === 0
+    let deltaError: string | null = null
+    if (typed && !onGrid) deltaError = "Điểm phải là bội số của 5 (−10, 0, 25…)"
+    const verdictPicked = questionId !== null && choices[questionId] !== undefined
+    // A zero delta only means something when it carries a verdict.
+    const hasEffect = parsed !== 0 || verdictPicked
+    const valid = questionId !== null && onGrid && hasEffect
 
     const storedVerdict = rows.find((row) => row.questionId === questionId)?.verdict ?? null
     let shownVerdict: RegradeVerdict | null = storedVerdict
@@ -216,11 +224,16 @@ export function RegradeDialog({ playerName, rows, loading, loadError, pending, e
                                 id={`${formId}-delta`}
                                 type="number"
                                 inputMode="numeric"
+                                step={5}
                                 value={delta}
                                 onChange={(event) => setDelta(event.target.value)}
-                                placeholder="vd: 10 hoặc -5"
+                                placeholder="vd: 10 hoặc -10"
+                                aria-invalid={deltaError !== null}
                                 className="tabular-nums"
                             />
+                            {deltaError !== null && (
+                                <span className="text-xs text-destructive">{deltaError}</span>
+                            )}
                         </div>
                         <div className="grid gap-1.5">
                             <Label id={`${formId}-verdict`}>Kết luận</Label>

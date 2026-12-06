@@ -54,15 +54,21 @@ public sealed partial class LiveService
 
             if (action is LiveAction.Regrade regrade)
             {
+                // Every round scores in steps of 5, so a correction moves in the same unit: a
+                // delta of 3 is a typo, not a finer-grained award.
+                if (regrade.Delta % 5 != 0)
+                    throw new RuleError("DELTA_STEP", "a regrade moves the score in steps of 5");
+
                 // A question the contestant never answered has no record yet, and that is
                 // exactly when a desk needs to award or take points: an oral answer nobody
                 // typed in, a seat that was handed the wrong question. The record starts at
-                // zero points, the same as an answer the operator marked wrong.
+                // zero points; a deduction takes it below zero, because that is what the desk
+                // asked for — the score is theirs to move, not ours to clamp.
                 var answer = await db.Answers.AsNoTracking().FirstOrDefaultAsync(a =>
                     a.MatchId == matchId
                     && a.QuestionId == Guid.Parse(regrade.QuestionId)
                     && a.UserId == Guid.Parse(regrade.PlayerId));
-                var newPoints = Math.Max(0, (answer?.PointsAwarded ?? 0) + regrade.Delta);
+                var newPoints = (answer?.PointsAwarded ?? 0) + regrade.Delta;
                 var regradeFacts = new List<LiveFact>
                 {
                     new RegradeFact(regrade.QuestionId, regrade.PlayerId, newPoints, regrade.Verdict)
