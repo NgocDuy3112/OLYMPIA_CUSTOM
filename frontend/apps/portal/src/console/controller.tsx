@@ -77,6 +77,24 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         )
     }
 
+    // The lobby is still the desk's screen: a score that is wrong between rounds is fixed
+    // here, with a reason on the record, instead of waiting for a question to be open. A
+    // match that has not gone LIVE yet takes no writes, so its scores stay read-only.
+    const lobbyScoresEditable =
+        "lobby" in model && !model.control.blocked && model.lobby.status === "LIVE"
+    const lobbyAdjust = model.adjustFor !== null && "lobby" in model ? (
+        <AdjustScoreDialog
+            playerName={
+                model.lobby.table.find((row) => row.id === model.adjustFor)?.displayName
+                ?? model.adjustFor
+            }
+            pending={model.adjustPending}
+            error={model.adjustError}
+            onCancel={model.closeAdjust}
+            onSubmit={model.submitAdjust}
+        />
+    ) : null
+
     if (model.phase === "not-live") {
         return (
             <StageShell fullHeight>
@@ -90,9 +108,11 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         busy: model.busy,
                         onStart: model.onStart,
                     }}
+                    onScoreClick={lobbyScoresEditable ? model.openAdjust : undefined}
                     hint={
                         <span className="flex max-w-[60cqw] flex-col items-center gap-[0.8cqw]">
                             <span>Trận chưa LIVE — chọn vòng để bắt đầu (trận sẽ được mở cùng lúc).</span>
+                            {lobbyScoresEditable && <span>Bấm vào điểm của thí sinh để cộng/trừ.</span>}
                             {model.startError && (
                                 <span role="alert" className="text-destructive" style={{ fontSize: pt(12) }}>
                                     {model.startError}
@@ -101,6 +121,7 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         </span>
                     }
                 />
+                {lobbyAdjust}
             </StageShell>
         )
     }
@@ -126,8 +147,12 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         ...(model.control.blocked ? {} : { onEndMatch: model.endMatch }),
                         endingMatch: model.endingMatch,
                     }}
+                    // Between rounds there is no open question to correct, so the score is
+                    // the match-level one: cộng/trừ cả trận, with the reason on the record.
+                    onScoreClick={lobbyScoresEditable ? model.openAdjust : undefined}
                     hint={startErrorHint}
                 />
+                {lobbyAdjust}
             </StageShell>
         )
     }
