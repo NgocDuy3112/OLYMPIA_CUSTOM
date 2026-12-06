@@ -5,6 +5,7 @@ import { postControl, useLobby, type GiaiMaConsole, type KhoiDongConsole, type L
 import { useMe } from "@/lib/session"
 import { useTransitionMatch } from "@/lib/tournament"
 import { startAction } from "@/lib/live-actions"
+import type { QuestionMark } from "@shared/wire/live"
 import type { HostBroadcast } from "@shared/lib/rtc"
 import { ApiError } from "@shared/lib/api"
 import { setGlow, roundGlowOf, glowKeyOf } from "@shared/lib/glow"
@@ -39,6 +40,8 @@ export interface ConsoleControl {
 }
 
 type ConsoleModel = {
+    /** Verdict and points each seat holds per question, for the regrade form of every phase. */
+    questionMarks: QuestionMark[]
     adjustFor: string | null
     adjustPending: boolean
     adjustError: string | null
@@ -140,6 +143,9 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     })
 
     const adjust = useConsoleAdjust({ sendScore: transport.sendScore, projection })
+    // The regrade form lists every question of the match, in the lobby as well as on a
+    // round screen, so the marks ride along on the model instead of the deck facts.
+    const questionMarks: QuestionMark[] = projection?.questionMarks ?? []
 
     const me = useMe()
     const controller: MatchController | null = v?.controller ?? null
@@ -195,7 +201,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     const prepareLobby = (l: LobbyData): LobbyData =>
         lobbyViewOf({ lobby: l, stagePhase, videoOf: (id) => peers.get(id)?.video ?? null, peerControls })
 
-    if (live.isPending) return { phase: "loading", control, ...adjust }
+    if (live.isPending) return { phase: "loading", control, questionMarks, ...adjust }
 
     if (!v || !projection) {
         if (lobby.data) {
@@ -231,6 +237,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
 
             return {
                 ...adjust,
+                questionMarks,
                 control,
                 phase: "not-live",
                 lobby: prepareLobby(lobby.data),
@@ -241,6 +248,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         }
         return {
             ...adjust,
+            questionMarks,
             control,
             phase: "error",
             message: live.error?.message ?? "Không đọc được trạng thái vòng thi",
@@ -251,6 +259,7 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     if (!readiness.roundScreenReady && lobby.data) {
         return {
             ...adjust,
+            questionMarks,
             control,
             phase: "lobby",
             lobby: prepareLobby(lobby.data),
@@ -318,5 +327,6 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         host: transport.host,
         assistant: transport.assistant,
         ...watchedAdjust,
+        questionMarks,
     }
 }

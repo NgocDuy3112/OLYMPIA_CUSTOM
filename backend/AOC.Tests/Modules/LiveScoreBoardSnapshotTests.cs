@@ -84,6 +84,25 @@ public class LiveScoreBoardSnapshotTests
             .AddInterceptors(counter)
             .Options);
 
+    /// <summary>The table only carries seats whose account exists; these tests need real rows.</summary>
+    private static async Task SeatUsersAsync(AOCDbContext db, params Guid[] ids)
+    {
+        var now = DateTime.UtcNow;
+        foreach (var id in ids)
+        {
+            db.Users.Add(new UserEntity
+            {
+                Id = id,
+                Role = UserRole.PLAYER,
+                Username = $"score-{id.ToString("N")[..12]}",
+                DisplayName = "Seat",
+                CreatedAt = now,
+                UpdatedAt = now
+            });
+        }
+        await db.SaveChangesAsync();
+    }
+
     private static LiveService ServiceFor(AOCDbContext db)
     {
         var hub = new MatchHubRegistry(NullLogger<MatchHubRegistry>.Instance);
@@ -102,6 +121,7 @@ public class LiveScoreBoardSnapshotTests
         var second = Guid.NewGuid();
         var counter = new LiveRowQueries();
         await using var db = CountedDb(counter);
+        await SeatUsersAsync(db, first, second);
 
         var board = await ServiceFor(db).ScoreTableAsync(
             MatchWith(first, second), SnapshotWith((first, 1), (second, 0)));
@@ -119,6 +139,7 @@ public class LiveScoreBoardSnapshotTests
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
         await using var db = CountedDb(new LiveRowQueries());
+        await SeatUsersAsync(db, first, second);
 
         var board = await ServiceFor(db).ScoreTableAsync(
             MatchWith(first, second), SnapshotWith((first, 1), (second, 0)));
@@ -137,6 +158,7 @@ public class LiveScoreBoardSnapshotTests
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
         await using var db = CountedDb(new LiveRowQueries());
+        await SeatUsersAsync(db, first, second);
 
         var board = await ServiceFor(db).ScoreTableAsync(MatchWith(first, second), null);
 
