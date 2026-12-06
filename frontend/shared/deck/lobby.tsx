@@ -32,6 +32,7 @@ export function Lobby({
     data,
     meId,
     mc,
+    onScoreClick,
     hint,
 }: {
     data: LobbyData
@@ -44,6 +45,8 @@ export function Lobby({
         onEndMatch?: () => void
         endingMatch?: boolean
     }
+    /** The desk's way into a score correction between rounds; player seats pass nothing. */
+    onScoreClick?: (userId: string) => void
     hint?: ReactNode
 }) {
     const selfCam = useSelfCam()
@@ -104,9 +107,22 @@ export function Lobby({
                                     <span className="truncate font-display font-semibold leading-none text-foreground" style={{ fontSize: pt(TYPE.title) }}>
                                         {row.displayName}
                                     </span>
-                                    <span className="font-display font-bold leading-none tabular-nums text-foreground" style={{ fontSize: pt(TYPE.hero) }}>
-                                        {row.points}
-                                    </span>
+                                    {onScoreClick ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => onScoreClick(row.id)}
+                                            aria-label={`Sửa điểm của ${row.displayName}`}
+                                            title={`Sửa điểm của ${row.displayName}`}
+                                            className="cursor-pointer font-display font-bold leading-none tabular-nums text-foreground transition hover:underline"
+                                            style={{ fontSize: pt(TYPE.hero) }}
+                                        >
+                                            {row.points}
+                                        </button>
+                                    ) : (
+                                        <span className="font-display font-bold leading-none tabular-nums text-foreground" style={{ fontSize: pt(TYPE.hero) }}>
+                                            {row.points}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         </div>
