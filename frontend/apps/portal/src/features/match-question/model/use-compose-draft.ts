@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { invalidateQuestionAssignments } from "@/features/questions/model/invalidate"
 import { arrayMove } from "@dnd-kit/sortable"
 import { ApiError, api, type PageResult } from "@shared/lib/api"
 import { errorMessage } from "@shared/lib/error-text"
@@ -90,6 +91,9 @@ export function useComposeDraft({ tournamentId, match, original, detail, notices
                 conflict: null,
                 notice: `Đã lưu — revision ${result.assemblyRevision}.`,
             })
+            // Questions leave and enter this match here too: the bank's assignment chips
+            // are stale until it is told.
+            invalidateQuestionAssignments(queryClient)
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
             void queryClient.invalidateQueries({
                 queryKey: ["match-detail", tournamentId, match.id],

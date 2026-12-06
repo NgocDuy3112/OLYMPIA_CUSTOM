@@ -7,14 +7,11 @@ import { activeTab } from "./catalogue"
 import { useQuestionDialogs } from "./use-question-dialogs"
 import { useQuestionFilters } from "./use-question-filters"
 import { useQuestionList } from "./use-question-list"
+import { invalidateBank } from "./invalidate"
 import { useQuestionSelection } from "./use-question-selection"
 import type { BankQuestion, Paged, Status } from "./types"
 
-const invalidateList = (queryClient: ReturnType<typeof useQueryClient>) => {
-    void queryClient.invalidateQueries({ queryKey: ["questions"] })
-    void queryClient.invalidateQueries({ queryKey: ["bucket-counts"] })
-    void queryClient.invalidateQueries({ queryKey: ["keyword-hints"] })
-}
+const invalidateList = (queryClient: ReturnType<typeof useQueryClient>) => invalidateBank(queryClient)
 
 export function useQuestionsPage() {
     const queryClient = useQueryClient()

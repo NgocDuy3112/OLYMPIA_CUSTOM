@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { invalidateQuestionAssignments } from "@/features/questions/model/invalidate"
 import { queryKeys } from "@shared/http/keys"
 import { api } from "@shared/lib/api"
 import type { Tournament, TournamentRound } from "@/lib/tournaments"
@@ -294,6 +295,9 @@ export function useDeleteMatch(tournamentId: string) {
                 method: "DELETE",
             }),
         onSuccess: () => {
+            // Erasing a match releases the questions it carried: the bank's "Trận đã gán"
+            // chips are part of that answer.
+            invalidateQuestionAssignments(queryClient)
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
         },
     })
