@@ -11,6 +11,7 @@ const rows = [
         code: "KD_1",
         text: "Hà Nội là thủ đô",
         answer: "Hà Nội",
+        answered: true,
         points: 10,
         roundId: "khoi-dong",
         verdict: "CORRECT" as const,
@@ -20,6 +21,7 @@ const rows = [
         code: "KD_2",
         text: "Sông Hồng dài nhất",
         answer: "Hồng",
+        answered: true,
         points: 0,
         roundId: "khoi-dong",
         verdict: null,
@@ -55,6 +57,7 @@ describe("RegradeDialog — every question, grouped by round", () => {
             code: "KD_1",
             text: "Hà Nội là thủ đô",
             answer: "Hà Nội",
+            answered: true,
             points: 10,
             roundId: "khoi-dong",
             verdict: null,
@@ -64,6 +67,7 @@ describe("RegradeDialog — every question, grouped by round", () => {
             code: "BP_3",
             text: "Tính diện tích tam giác",
             answer: "6 cm²",
+            answered: false,
             points: null,
             roundId: "but-pha",
             verdict: null,
@@ -96,6 +100,46 @@ describe("RegradeDialog — every question, grouped by round", () => {
         expect(within(dialog).getByText("BP_3")).toBeInTheDocument()
         expect(within(dialog).getByText("Hà Nội là thủ đô")).toBeInTheDocument()
         expect(within(dialog).getByText(/Đáp án: 6 cm²/)).toBeInTheDocument()
+    })
+
+    it("tells an answered-but-ungraded question from one nobody touched", async () => {
+        renderWithProviders(
+            <RegradeDialog
+                playerName="An"
+                rows={[
+                    {
+                        questionId: "q1",
+                        code: "KD_1",
+                        text: "Đã trả lời, chưa chấm",
+                        answer: "Hà Nội",
+                        answered: true,
+                        points: null,
+                        roundId: "khoi-dong",
+                        verdict: null,
+                    },
+                    {
+                        questionId: "q2",
+                        code: "KD_2",
+                        text: "Chưa ai chạm",
+                        answer: "Huế",
+                        answered: false,
+                        points: null,
+                        roundId: "khoi-dong",
+                        verdict: null,
+                    },
+                ]}
+                loading={false}
+                loadError={null}
+                pending={false}
+                error={null}
+                onCancel={() => {}}
+                onSubmit={vi.fn()}
+            />
+        )
+        const dialog = await screen.findByRole("dialog")
+
+        expect(within(dialog).getByText("chưa chấm")).toBeInTheDocument()
+        expect(within(dialog).getByText("chưa trả lời")).toBeInTheDocument()
     })
 
     it("says a question nobody answered is unanswered, and still corrects it", async () => {

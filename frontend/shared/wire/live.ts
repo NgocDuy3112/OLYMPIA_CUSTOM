@@ -165,12 +165,25 @@ export interface QuestionAnswerRow {
     answeredMs?: number | null
 }
 
+/**
+ * Verdict and points a seat holds on a question, without its answer text — the console's
+ * regrade form needs it for every round of the match, while `answers` stays limited to the
+ * questions being asked right now.
+ */
+export interface QuestionMark {
+    questionId: string
+    userId: string
+    verdict: Verdict | null
+    pointsAwarded: number | null
+}
+
 export interface Projection
     extends Omit<
         PlayerView,
         "me" | "keywordDeadlineAt" | "keywordLength" | "keywordKind" | "keywordCode"
     > {
     answers?: QuestionAnswerRow[]
+    questionMarks?: QuestionMark[]
     keywordDeadlineAt?: string | null
     keywordLength?: number
     keywordKind?: string

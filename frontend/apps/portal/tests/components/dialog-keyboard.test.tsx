@@ -50,6 +50,7 @@ describe("RegradeDialog — the search box owns its Enter", () => {
             code: "KD_1",
             text: "Hà Nội là thủ đô",
             answer: "Hà Nội",
+            answered: true,
             points: 10,
             roundId: "khoi-dong",
             verdict: null,

@@ -1,5 +1,5 @@
 import { ROUND_LABEL } from "@shared/deck/geometry"
-import type { QuestionAnswerRow } from "@/lib/live"
+import type { QuestionMark } from "@shared/wire/live"
 import type { QuestionKind, QuestionPayload } from "@shared/wire/questions"
 import { answerTextOf, questionCodeOf } from "@/lib/question-code"
 
@@ -29,7 +29,9 @@ export interface RegradeRow {
     code: string
     text: string
     answer: string
-    /** Points this contestant currently holds on that question; null when they never answered. */
+    /** The seat has a record on this question, even if nobody graded it yet. */
+    answered: boolean
+    /** Points this contestant currently holds on that question; null when they have none yet. */
     points: number | null
     roundId: string
     verdict: RegradeVerdict | null
@@ -39,22 +41,25 @@ export { answerTextOf, questionCodeOf }
 
 export function regradeRowsOf(
     questions: RegradeQuestion[],
-    answers: QuestionAnswerRow[],
+    marks: QuestionMark[],
     playerId: string,
 ): RegradeRow[] {
+    // The console sends a mark for every question of the match, not only for the one on
+    // screen, so a correction on an earlier round starts from the points it already holds.
     const answered = new Map(
-        answers.filter((row) => row.userId === playerId).map((row) => [row.questionId, row]),
+        marks.filter((row) => row.userId === playerId).map((row) => [row.questionId, row]),
     )
     return questions.map((question) => {
-        const row = answered.get(question._id)
+        const mark = answered.get(question._id)
         return {
             questionId: question._id,
             code: questionCodeOf(question),
             text: question.questionText,
             answer: answerTextOf(question.payload),
-            points: row?.pointsAwarded ?? null,
+            answered: mark !== undefined,
+            points: mark?.pointsAwarded ?? null,
             roundId: question.roundId,
-            verdict: row?.verdict ?? null,
+            verdict: mark?.verdict ?? null,
         }
     })
 }

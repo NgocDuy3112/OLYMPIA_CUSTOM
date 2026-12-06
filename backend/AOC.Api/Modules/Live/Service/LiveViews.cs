@@ -70,6 +70,35 @@ public sealed partial class LiveService
         return rows;
     }
 
+    /// <summary>
+    /// What each seat already holds on each question of the match — verdict and points, no
+    /// answer text. The regrade form corrects the record of an earlier round, and the console's
+    /// `answers` stay limited to the questions being asked right now.
+    /// </summary>
+    private async Task<List<object>> QuestionMarksOfAsync(MatchEntity match)
+    {
+        var questionIds = new List<Guid>();
+        foreach (var question in match.QuestionsList)
+        {
+            if (Guid.TryParse(question.Id, out var parsed)) questionIds.Add(parsed);
+        }
+        if (questionIds.Count == 0) return [];
+
+        var stored = await db.Answers.AsNoTracking()
+            .Where(a => a.MatchId == match.Id && questionIds.Contains(a.QuestionId))
+            .Select(a => new { a.QuestionId, a.UserId, a.Verdict, a.PointsAwarded, a.SubmittedAt })
+            .OrderBy(a => a.SubmittedAt)
+            .ToListAsync();
+
+        return stored.Select(a => (object)new
+        {
+            questionId = a.QuestionId,
+            userId = a.UserId,
+            verdict = a.Verdict,
+            pointsAwarded = a.PointsAwarded
+        }).ToList();
+    }
+
     private static HashSet<string> ActiveQuestionIds(Dictionary<string, object?> projection, object? roundState)
     {
         var ids = new HashSet<string>();
@@ -201,6 +230,8 @@ public sealed partial class LiveService
         // read the same mic/deafen facts instead of each screen's own RTC room.
         projection["voice"] = await VoiceOfAsync(matchId);
 
+        projection["questionMarks"] = await QuestionMarksOfAsync(match);
+
         var tieBreakView = await tieBreak.ViewAsync(matchId, live, null);
         if (tieBreakView is not null) projection["tiebreak"] = tieBreakView;
 
@@ -232,6 +263,7 @@ public sealed partial class LiveService
         if (full is null) return null;
         var view = full.Projection;
         view.Remove("answers");
+        view.Remove("questionMarks");
         view["roundEnded"] = full.RoundEnded;
         return view;
     }
