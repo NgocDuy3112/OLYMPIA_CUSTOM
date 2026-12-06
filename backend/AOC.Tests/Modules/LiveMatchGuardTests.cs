@@ -343,7 +343,56 @@ public class LiveMatchGuardTests
             Assert.NotNull(console);
             Assert.True(console.Projection.ContainsKey("answers"));
             Assert.NotNull(audience);
-            Assert.False(audience.Projection.ContainsKey("answers"));
+            Assert.False(audience.ContainsKey("answers"));
+        }
+        finally
+        {
+            db.MatchLive.RemoveRange(db.MatchLive.Where(l => l.MatchId == seeded.MatchId));
+            await db.SaveChangesAsync();
+            await RemoveAsync(db, seeded);
+        }
+    }
+
+    [DbFact]
+    public async Task The_audience_read_is_the_flat_player_view_the_led_dereferences()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        var db = AuthTestDb.OpenDb();
+        var seeded = await SeedAsync(db, Visibility.PUBLIC, Guid.NewGuid());
+        var now = DateTime.UtcNow;
+
+        try
+        {
+            db.MatchLive.Add(new MatchLiveEntity
+            {
+                MatchId = seeded.MatchId,
+                Version = 1,
+                RoundId = "khoi-dong",
+                State = JsonSerializer.SerializeToElement(new { waiting = true }, JsonApi.Options),
+                Archive = JsonSerializer.SerializeToElement(
+                    new Dictionary<string, JsonElement>(), JsonApi.Options),
+                UpdatedAt = now
+            });
+            await db.SaveChangesAsync();
+
+            var service = ContextFor(db).RequestServices.GetRequiredService<LiveService>();
+            var audience = await service.AudienceViewOfAsync(seeded.MatchId);
+
+            // The LED dereferences view.open / view.table / view.stage directly, so these
+            // keys have to sit at the top of the payload, not under a "projection" wrapper.
+            Assert.NotNull(audience);
+            Assert.True(audience.ContainsKey("open"));
+            Assert.True(audience.ContainsKey("table"));
+            Assert.True(audience.ContainsKey("stage"));
+            Assert.True(audience.ContainsKey("version"));
+            Assert.True(audience.ContainsKey("roundEnded"));
+
+            // ...and the console's own material stays with the console.
+            Assert.False(audience.ContainsKey("projection"));
+            Assert.False(audience.ContainsKey("state"));
+            Assert.False(audience.ContainsKey("questions"));
+            Assert.False(audience.ContainsKey("console"));
+            Assert.False(audience.ContainsKey("controller"));
         }
         finally
         {
