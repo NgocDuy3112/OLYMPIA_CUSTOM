@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Plus, Trash2, X } from "lucide-react"
+import { Pencil, Plus, Trash2, X } from "lucide-react"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card"
@@ -21,6 +21,7 @@ import {
     type TournamentDetail,
 } from "@/lib/tournament"
 import { AddSeatDialog } from "./add-seat-dialog"
+import { EditMatchDialog } from "./edit-match-dialog"
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog"
 import { NewMatchDialog } from "./new-match-dialog"
 
@@ -63,12 +64,15 @@ export function MatchesTab({
     const remove = useDeleteMatch(tournamentId)
     const me = useMe()
     const isAdmin = me.data?.role === "ADMIN"
+    // Name and seats freeze at LIVE, and only the owner or an admin may move them.
+    const canWrite = isAdmin || (me.data?.id !== undefined && tournament.ownerId === me.data.id)
     const allowedSeats = allowedSeatsOf(tournament.format)
 
     const [creating, setCreating] = useState(false)
     const [deleting, setDeleting] = useState<MatchSummary | null>(null)
     // A match can be made before the lineup is known, and the seats filled in here.
     const [seating, setSeating] = useState<MatchSummary | null>(null)
+    const [editing, setEditing] = useState<MatchSummary | null>(null)
     // A cross-app link is a build-time address: when it was never configured the click used
     // to throw into the void. Say it out loud instead of a button that does nothing.
     const [linkError, setLinkError] = useState<string | null>(null)
@@ -206,9 +210,20 @@ export function MatchesTab({
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-wrap gap-1">
+                                    {match.status === "UPCOMING" && canWrite && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditing(match)}
+                                            aria-label={`Chỉnh sửa trận ${match.label}`}
+                                            title="Chỉnh sửa trận — tên và đội hình"
+                                            className="flex items-center gap-0.5 rounded border border-dashed border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:border-solid hover:text-foreground"
+                                        >
+                                            <Pencil className="size-3" aria-hidden /> Sửa
+                                        </button>
+                                    )}
                                     {match.status === "UPCOMING"
                                         && seated.length < Math.max(...allowedSeats)
-                                        && isAdmin && (
+                                        && canWrite && (
                                         <button
                                             type="button"
                                             onClick={() => setSeating(match)}
@@ -310,6 +325,16 @@ export function MatchesTab({
                     allowedSeats={allowedSeats}
                     open
                     onOpenChange={(open) => { if (!open) setCreating(false) }}
+                />
+            )}
+
+            {editing && (
+                <EditMatchDialog
+                    tournamentId={tournamentId}
+                    match={editing}
+                    enrolled={enrolled.data?.items ?? []}
+                    maxSeats={Math.max(...allowedSeats)}
+                    onClose={() => setEditing(null)}
                 />
             )}
 

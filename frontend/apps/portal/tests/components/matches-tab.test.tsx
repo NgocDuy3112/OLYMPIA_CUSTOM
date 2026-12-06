@@ -161,6 +161,66 @@ describe("seating a match that was made before the lineup was known", () => {
     })
 })
 
+describe("editing a match — its name and its lineup", () => {
+    const PATCH_URL = `PATCH /portal/tournaments/${TOURNAMENT}/matches/m1`
+    const rosterOf = (...names: Array<[string, string]>) => ({
+        items: names.map(([userId, displayName]) => ({
+            userId, displayName, username: userId, email: null, discordId: null,
+            group: null, enrolledAt: "",
+        })),
+    })
+
+    it("renames the match and reseats it in one PATCH", async () => {
+        const { fetchMock } = draw({
+            [ENROLLED_URL]: { body: rosterOf(["u1", "An"], ["u2", "Bình"], ["u3", "Chi"]) },
+            [MATCHES_URL]: {
+                body: { items: [match({ players: [seat("u1", 1)] })], total: 1, limit: 100, offset: 0 },
+            },
+            [PATCH_URL]: { body: match({ label: "Chung kết", players: [seat("u1", 1), seat("u3", 2)] }) },
+        })
+
+        await userEvent.click(await screen.findByRole("button", { name: "Chỉnh sửa trận Bảng 1" }))
+        const dialog = await screen.findByRole("dialog")
+        await userEvent.clear(within(dialog).getByLabelText("Tên trận"))
+        await userEvent.type(within(dialog).getByLabelText("Tên trận"), "Chung kết")
+        await userEvent.click(within(dialog).getByRole("button", { name: "Thêm ghế" }))
+        await userEvent.selectOptions(within(dialog).getByLabelText("Ghế 2"), "u3")
+        await userEvent.click(within(dialog).getByRole("button", { name: "Lưu" }))
+
+        await waitFor(() => expect(callOf(fetchMock!, PATCH_URL)).toBeTruthy())
+        expect(JSON.parse(String(callOf(fetchMock!, PATCH_URL)?.[1]?.body))).toEqual({
+            label: "Chung kết",
+            players: [seat("u1", 1), seat("u3", 2)],
+        })
+    })
+
+    it("drops a seat when it is removed", async () => {
+        const { fetchMock } = draw({
+            [PATCH_URL]: { body: match({ players: [seat("u1", 1)] }) },
+        })
+
+        await userEvent.click(await screen.findByRole("button", { name: "Chỉnh sửa trận Bảng 1" }))
+        const dialog = await screen.findByRole("dialog")
+        await userEvent.click(within(dialog).getByRole("button", { name: "Bỏ ghế 2" }))
+        await userEvent.click(within(dialog).getByRole("button", { name: "Lưu" }))
+
+        await waitFor(() => expect(callOf(fetchMock!, PATCH_URL)).toBeTruthy())
+        expect(JSON.parse(String(callOf(fetchMock!, PATCH_URL)?.[1]?.body))).toEqual({
+            label: "Bảng 1",
+            players: [seat("u1", 1)],
+        })
+    })
+
+    it("offers no edit once the match has started — name and seats are frozen", async () => {
+        draw({
+            [MATCHES_URL]: { body: { items: [match({ status: "LIVE" })], total: 1, limit: 100, offset: 0 } },
+        })
+
+        await screen.findByText("Bảng 1")
+        expect(screen.queryByRole("button", { name: "Chỉnh sửa trận Bảng 1" })).toBeNull()
+    })
+})
+
 describe("deleting a match", () => {
     const DELETE_URL = (matchId: string) =>
         `DELETE /portal/tournaments/${TOURNAMENT}/matches/${matchId}`
