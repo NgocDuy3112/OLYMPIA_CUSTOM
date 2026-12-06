@@ -45,6 +45,18 @@ describe("action flash — the stage says which action just landed", () => {
         expect(status.getAttribute("aria-label")).toBe("Ngôi sao hy vọng — An")
     })
 
+    it("rings the bell with the same ring and the same blue as a hand-in", () => {
+        const { rerender } = render(<Probe signals={[]} />)
+        rerender(<Probe signals={[{ kind: "buzz", key: "q7:u2", detail: "Bình" }]} />)
+
+        const status = screen.getByRole("status")
+        expect(status.querySelector(".lucide-bell")).not.toBeNull()
+        // One ring, drawn by the same component every cue uses.
+        expect(status.querySelector(".flash-ring-draw")).not.toBeNull()
+        expect(status.className).toContain("action-flash-info")
+        expect(status.getAttribute("aria-label")).toBe("Bấm chuông — Bình")
+    })
+
     it("plays one cue when a chain lands two actions at once", () => {
         const { rerender } = render(<Probe signals={[]} />)
         rerender(<Probe signals={[
@@ -156,6 +168,23 @@ describe("action signals — read off the view, never off a timer", () => {
         expect(star).toHaveLength(1)
         expect(star[0].key).toBe("u1")
         expect(star[0].detail).toBe("An")
+    })
+
+    it("rings the bell on the seat that pressed it", () => {
+        const signals = actionSignalsOf(view({
+            console: veDichConsole({ buzzerId: "u2", pendingQuestionId: "q7" }),
+        }))
+
+        const buzz = signals.filter((s) => s.kind === "buzz")
+        expect(buzz).toHaveLength(1)
+        expect(buzz[0].seatId).toBe("u2")
+        expect(buzz[0].key).toBe("q7:u2")
+
+        // A new question re-arms the bell for the same seat.
+        const next = actionSignalsOf(view({
+            console: veDichConsole({ buzzerId: "u2", pendingQuestionId: "q8" }),
+        }))
+        expect(next.find((s) => s.kind === "buzz")?.key).toBe("q8:u2")
     })
 
     it("says nothing about powers in phase 1", () => {

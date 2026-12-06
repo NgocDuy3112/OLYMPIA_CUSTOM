@@ -3,6 +3,7 @@ import { useCountdown, type ServerClock } from "@shared/lib/clock"
 import { AnswerBand, AnswerBandIdle, HintBars, KeywordBox, KeywordLengthBanner, PlayerStage, QuestionCard, Rail, SubmissionLog, Timer, type PlayerCore, type SubmissionEntry } from "../player-deck"
 import { STRIP_R, TYPE, pt } from "../geometry"
 import type { AnswerValue } from "../types"
+import { SelfCueProvider } from "../self-cues"
 
 type GiaiMaPlayerCtx = PlayerCore & {
     remaining: number
@@ -71,6 +72,7 @@ export function GiaiMaAOCPlayer({ ctx }: { ctx: GiaiMaPlayerCtx }) {
     }
 
     return (
+        <SelfCueProvider view={v} myId={myId}>
         <PlayerStage
             rail={<Rail view={v} myId={myId} currentQid={hintWindow?.questionId ?? keyword?.questionId ?? null} />}
         >
@@ -96,5 +98,6 @@ export function GiaiMaAOCPlayer({ ctx }: { ctx: GiaiMaPlayerCtx }) {
                 <SubmissionLog entries={submissions} />
             </div>
         </PlayerStage>
+        </SelfCueProvider>
     )
 }
