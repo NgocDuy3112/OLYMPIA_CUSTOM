@@ -186,6 +186,20 @@ describe("the two doors: drive it, or watch it", () => {
         expect(target).toBe("_blank")
     })
 
+    it("says why the audience screen could not be opened instead of doing nothing", async () => {
+        // No VITE_GAMEPLAY_BASE_URL: the build never learned the gameplay host, so the click
+        // has no address to open. Before this it threw inside the handler and the button
+        // looked dead.
+        vi.stubEnv("VITE_GAMEPLAY_BASE_URL", "")
+        const open = vi.spyOn(window, "open").mockImplementation(() => null)
+        draw({})
+
+        await userEvent.click(await screen.findByRole("button", { name: "Theo dõi Bảng 1" }))
+
+        expect(open).not.toHaveBeenCalled()
+        expect(await screen.findByRole("alert")).toHaveTextContent(/VITE_GAMEPLAY_BASE_URL/)
+    })
+
     it("greys out the control button while another desk holds a live lease", async () => {
         draw({
             [MATCHES_URL]: listOf(
