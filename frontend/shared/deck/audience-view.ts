@@ -26,8 +26,32 @@ export function useAudienceCtx(view: PlayerView, clock: ServerClock = AUDIENCE_C
     return audienceCtx(view, { remaining, oralRemaining }, clock)
 }
 
-export function audienceView(read: AudienceRead): PlayerView {
-    return { ...read, me: { pickedTiles: [], hintVerdicts: {} } }
+/** The console view the feed used to be wrapped in: `{ projection, roundEnded }`. */
+interface ConsoleEnvelope {
+    projection?: unknown
+    roundEnded?: boolean
+}
+
+/**
+ * The LED reads a player view. A reader can still hand over the envelope that view used to
+ * sit inside — a server older than the flat feed, or a frame cached from one — so it is
+ * unwrapped here, once, instead of every screen below dereferencing `open[0]` on nothing.
+ * Nothing is invented: a payload that is neither shape says so in words a operator can act
+ * on, rather than dying as "cannot read properties of undefined".
+ */
+export function audienceView(read: AudienceRead | ConsoleEnvelope): PlayerView {
+    const envelope = read as ConsoleEnvelope
+    let view = read as AudienceRead
+    if (envelope.projection !== undefined && envelope.projection !== null) {
+        view = {
+            ...(envelope.projection as object),
+            roundEnded: envelope.roundEnded === true,
+        } as AudienceRead
+    }
+    if (!Array.isArray(view.open) || !Array.isArray(view.table)) {
+        throw new Error("Màn hình khán giả nhận được khung không phải player view")
+    }
+    return { ...view, me: { pickedTiles: [], hintVerdicts: {} } }
 }
 
 export function audienceCtx(

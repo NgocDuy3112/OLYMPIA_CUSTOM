@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { AudienceScreen } from "@shared/deck/audience"
-import { audienceCtx, type AudienceRemaining } from "@shared/deck/audience-view"
+import { audienceCtx, audienceView, type AudienceRemaining } from "@shared/deck/audience-view"
 import type { PlayerView } from "@shared/deck/types"
 
 function view(over: Partial<PlayerView> = {}): PlayerView {
@@ -200,5 +200,29 @@ describe("the LED tells the three pick-board states apart", () => {
         expect(chips).toHaveLength(1)
         // A staged pick is not on stage yet — only the open question breathes.
         expect(chips[0].className).not.toContain("stage-pulse")
+    })
+})
+
+describe("the LED takes the player view out of whatever carries it", () => {
+    it("unwraps the console envelope an older feed put around the view", () => {
+        const flat = view({ roundId: "but-pha", open: [] })
+        const wrapped = { projection: { ...flat, me: undefined }, roundEnded: true }
+
+        const led = audienceView(wrapped as never)
+
+        expect(led.roundId).toBe("but-pha")
+        expect(led.open).toEqual([])
+        expect(led.open).toEqual([])
+        expect(led.me).toEqual({ pickedTiles: [], hintVerdicts: {} })
+    })
+
+    it("paints a flat view as it arrives", () => {
+        expect(audienceView({ ...view(), roundEnded: false }).roundId).toBe("ve-dich")
+    })
+
+    it("says what arrived when neither shape is a player view", () => {
+        // No `open`, no `projection`: the old code died on `open[0]` and told nobody why.
+        expect(() => audienceView({ version: 3 } as never))
+            .toThrow(/không phải player view/)
     })
 })
