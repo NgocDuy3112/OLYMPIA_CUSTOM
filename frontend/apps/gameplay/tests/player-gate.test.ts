@@ -13,6 +13,12 @@ describe("gateOf — the status codes are answers", () => {
         expect(gateOf({ failureStatus: 403, hasView: false })).toBe("not-seated")
     })
 
+    it("sends a seat on an erased match to the gone door", () => {
+        expect(gateOf({ failureStatus: 404, hasView: false })).toBe("gone")
+        // Even with a view kept from before the erase: the match it painted is gone.
+        expect(gateOf({ failureStatus: 404, hasView: true })).toBe("gone")
+    })
+
     it("waits in the lobby while the match is not LIVE", () => {
         expect(gateOf({ failureStatus: 409, hasView: false })).toBe("not-live")
     })

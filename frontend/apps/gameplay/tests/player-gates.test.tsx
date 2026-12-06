@@ -51,16 +51,26 @@ describe("PlayerGateScreen — an expired session (401)", () => {
     })
 })
 
-describe("PlayerGateScreen — the wrong seat (403)", () => {
-    it("says the seat is not theirs, and offers the login door to sign in as themselves", async () => {
+describe("PlayerGateScreen — a seat that was taken back (403)", () => {
+    it("says the seat is no longer theirs — ejected, or the wrong account", async () => {
         draw("not-seated")
-        expect(screen.getByText("Không có trong trận")).toBeTruthy()
-        expect(screen.getByText(/Ghế này không thuộc về bạn/)).toBeTruthy()
+        expect(screen.getByText("Không còn trong trận")).toBeTruthy()
+        expect(screen.getByText(/Ghế của bạn đã bị gỡ khỏi trận này/)).toBeTruthy()
         expect(screen.getByRole("link", { name: "Đăng nhập" })).toBeTruthy()
     })
 
     it("does not offer a retry — retrying cannot fix the wrong seat", () => {
         draw("not-seated")
+        expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull()
+    })
+})
+
+describe("PlayerGateScreen — the match was erased (404)", () => {
+    it("says the match is gone, and offers the way home instead of a retry", () => {
+        draw("gone")
+        expect(screen.getByText("Trận đã bị xoá")).toBeTruthy()
+        expect(screen.getByText(/không còn trong giải/)).toBeTruthy()
+        expect(screen.getByRole("link", { name: "Về trang chủ" })).toBeTruthy()
         expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull()
     })
 })

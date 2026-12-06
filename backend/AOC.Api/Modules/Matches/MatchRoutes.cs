@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Http;
 using AOC.Api.Shared;
+using AOC.Api.Realtime;
 using AOC.Infrastructure.Audit;
 using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;
@@ -101,6 +102,12 @@ public static class MatchRoutes
             var service = http.RequestServices.GetRequiredService<MatchesService>();
 
             await service.EjectSeatAsync(tournamentId, matchId, userId);
+
+            // The ejected screen is still subscribed: one publish makes every screen of the
+            // match re-read, and the seat that just lost its place lands on its own gate.
+            var hub = http.RequestServices.GetRequiredService<MatchHubRegistry>();
+            await hub.PublishAsync(matchId);
+
             var audit = http.RequestServices.GetRequiredService<AuditService>();
             await audit.AuditAsync(http, AuditTarget.Match(matchId), "seat_ejected",
                 new SeatEjectedAudit(tournamentId, userId));
@@ -118,6 +125,12 @@ public static class MatchRoutes
 
             await service.RequireMatchScopeAsync(tournamentId, matchId);
             var deleted = await service.DeleteMatchAsync(tournamentId, matchId);
+
+            // Whoever is watching this match is still on the socket: the publish is what
+            // tells them the row is gone, so a player lands on "trận đã bị xoá" instead of
+            // a frozen stage. A push that cannot build a view is logged and dropped.
+            var hub = http.RequestServices.GetRequiredService<MatchHubRegistry>();
+            await hub.PublishAsync(matchId);
 
             // The row is gone, so the audit points at nothing and carries the match in its
             // details instead: deleting a match that was on air has to leave a trace.

@@ -48,10 +48,35 @@ export function PlayerGateScreen({ gate, model }: { gate: PlayerGate; model: Pla
     if (gate === "not-seated") {
         return (
             <SessionGate
-                title="Không có trong trận"
-                body="Ghế này không thuộc về bạn — đăng nhập bằng tài khoản của mình."
+                title="Không còn trong trận"
+                body="Ghế của bạn đã bị gỡ khỏi trận này — hoặc bạn đang đăng nhập nhầm tài khoản."
                 next={here}
             />
+        )
+    }
+
+    if (gate === "gone") {
+        return (
+            <StageShell fullHeight>
+                <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-5">
+                    <Card className="w-full max-w-[30rem]">
+                        <CardContent className="flex flex-col gap-5">
+                            <div className="flex flex-col gap-1 text-center">
+                                <h1 className="font-display text-2xl font-bold uppercase leading-none text-foreground">
+                                    Trận đã bị xoá
+                                </h1>
+                                <p className="font-sans text-sm text-muted-foreground">
+                                    Trận này không còn trong giải — ban điều hành đã xoá nó, điểm và
+                                    đáp án của trận cũng không còn.
+                                </p>
+                            </div>
+                            <Link to="/" className={`${actionClass} mx-auto`}>
+                                Về trang chủ
+                            </Link>
+                        </CardContent>
+                    </Card>
+                </div>
+            </StageShell>
         )
     }
 

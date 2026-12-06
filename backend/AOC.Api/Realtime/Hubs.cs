@@ -160,11 +160,35 @@ public sealed class PlayerLiveHub(
         var userId = user.Id;
         var tokenVersion = user.TokenVersion;
 
+        // Assigned once the subscription is made, so a push that finds the seat gone can
+        // let go of it without waiting for the socket to fall over.
+        Action stop = () => { };
+
         async Task SendAsync(PublishScope _, CancellationToken token)
         {
             using var scope = scopes.CreateScope();
             var provider = scope.ServiceProvider;
-            var matchRow = await provider.GetRequiredService<MatchesService>().GetMatchByIdAsync(MatchId);
+
+            // The seat can go away under a live screen: the console ejects the contestant,
+            // or the whole match is erased. The frame is what tells the screen to re-read,
+            // and the re-read lands on its own gate ("không còn trong trận" / "trận đã bị
+            // xoá"); pushing to it forever would leave it showing a match it is not in.
+            MatchEntity? matchRow = null;
+            try
+            {
+                matchRow = await provider.GetRequiredService<MatchesService>().GetMatchByIdAsync(MatchId);
+            }
+            catch (MatchError)
+            {
+                // The match row is gone: nothing left to push, and nothing to push it to.
+            }
+            if (matchRow is null || !MatchSeats.IsSeatedInMatch(matchRow.PlayersList, userId))
+            {
+                await PushAsync(Protocol.Error("NOT_SEATED", "you are no longer a player in this match"), token);
+                stop();
+                return;
+            }
+
             var liveSnapshot = await provider.GetRequiredService<LiveReader>().ReadLiveAsync(Guid.Parse(MatchId));
             if (matchRow.Status != MatchStatus.LIVE || liveSnapshot is null)
             {
@@ -176,7 +200,7 @@ public sealed class PlayerLiveHub(
             await PushAsync(Protocol.View(view), token);
         }
 
-        var stop = Subscribe(userId.ToString(), SendAsync, "player");
+        stop = Subscribe(userId.ToString(), SendAsync, "player");
         HoldSubscription(stop);
 
         ArmSessionMonitor(userId, tokenVersion, scopes, logger, stop);
