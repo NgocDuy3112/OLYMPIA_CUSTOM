@@ -217,19 +217,23 @@ public sealed partial class LiveService
             await scope.ControllerOfAsync(matchId, ControllerOfAsync));
     }
 
-    public Task<ConsoleView?> AudienceViewOfAsync(Guid matchId)
+    public Task<Dictionary<string, object?>?> AudienceViewOfAsync(Guid matchId)
         => AudienceViewOfAsync(matchId, new PublishScope());
 
-    public async Task<ConsoleView?> AudienceViewOfAsync(Guid matchId, PublishScope scope)
+    /// <summary>
+    /// What the LED reads, and nothing else: the player projection with <c>roundEnded</c> on
+    /// it. It used to ship the whole console view — the round state, the frozen questions,
+    /// the console facts — which the LED never read and a public, cookieless feed has no
+    /// business carrying. Flat, because the screen dereferences <c>view.open</c> directly.
+    /// </summary>
+    public async Task<Dictionary<string, object?>?> AudienceViewOfAsync(Guid matchId, PublishScope scope)
     {
         var full = await ConsoleViewOfAsync(matchId, scope, revealAll: false);
         if (full is null) return null;
-        full.Projection.Remove("answers");
-        return full with
-        {
-            Questions = LiveFacts.PublicQuestions(full.Questions),
-            Console = null
-        };
+        var view = full.Projection;
+        view.Remove("answers");
+        view["roundEnded"] = full.RoundEnded;
+        return view;
     }
 
     public sealed record Lobby(

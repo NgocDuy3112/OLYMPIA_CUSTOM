@@ -307,7 +307,7 @@ public class LiveAnswerRowBatchTests
 
             Assert.NotNull(console);
             Assert.NotNull(audience);
-            Assert.False(audience.Projection.ContainsKey("answers"));
+            Assert.False(audience.ContainsKey("answers"));
 
             var again = await service.ConsoleViewOfAsync(seeded.MatchId);
             Assert.NotNull(again);
