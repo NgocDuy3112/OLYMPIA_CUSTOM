@@ -23,6 +23,7 @@ function controlOf(blocked: boolean): ConsoleControl {
         blocked,
         holding: !blocked,
         controllerName: blocked ? "Operator" : null,
+        controllerAnswering: blocked,
         takeover: vi.fn(),
     }
 }

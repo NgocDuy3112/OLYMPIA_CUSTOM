@@ -33,6 +33,8 @@ export interface ConsoleControl {
     blocked: boolean
     holding: boolean
     controllerName: string | null
+    /** The other desk still answers its heartbeat; false means it went quiet. */
+    controllerAnswering: boolean
     takeover: () => void
 }
 
@@ -142,16 +144,22 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     const me = useMe()
     const controller: MatchController | null = v?.controller ?? null
     const myId = me.data?.id ?? null
-    const blocked = controller !== null && controller.active && myId !== null && controller.id !== myId
+    // Another name on the match — answering or quiet — makes this console a viewer. A lease
+    // that ran out no longer frees the seat: the only way in is the banner's takeover, so a
+    // desk never loses the match to a timer while it is in the middle of a round.
+    const blocked = controller !== null && myId !== null && controller.id !== myId
     let controllerName: string | null = null
+    let controllerAnswering = false
     if (blocked) {
         if (controller !== null) controllerName = controller.name
+        if (controller !== null) controllerAnswering = controller.active
     }
     const control: ConsoleControl = {
         matchId,
         blocked,
         holding: !blocked,
         controllerName,
+        controllerAnswering,
         takeover: () => {
             void postControl(tournamentId, matchId, true).catch(() => {})
         },

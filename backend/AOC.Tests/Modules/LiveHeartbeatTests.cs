@@ -137,4 +137,31 @@ public class LiveHeartbeatTests
             .Select(m => m.ControllerId)
             .FirstAsync());
     }
+
+    [DbFact]
+    public async Task A_stale_lease_keeps_its_seat_until_somebody_takes_it_out_loud()
+    {
+        var seeded = await SeedAsync();
+
+        using var db = AuthTestDb.OpenDb();
+        // The desk stopped beating five minutes ago: asleep, offline, or on another page.
+        await db.Matches.Where(m => m.Id == seeded.MatchId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(m => m.ControllerHeartbeatAt, DateTime.UtcNow.AddMinutes(-5)));
+        db.ChangeTracker.Clear();
+
+        await using var quiet = AuthTestDb.OpenDb();
+        var match = await quiet.Matches.AsNoTracking().FirstAsync(m => m.Id == seeded.MatchId);
+        var refused = await Assert.ThrowsAsync<ApiException>(() =>
+            Service(quiet).ClaimControlAsync(match, seeded.OtherId, takeover: false));
+        Assert.Equal(409, refused.Status);
+        Assert.Equal(seeded.HolderId, await quiet.Matches.AsNoTracking()
+            .Where(m => m.Id == seeded.MatchId)
+            .Select(m => m.ControllerId)
+            .FirstAsync());
+
+        // The way in is the banner's button, which says so in the audit log.
+        var taken = await Service(quiet).ClaimControlAsync(match, seeded.OtherId, takeover: true);
+        Assert.Equal(seeded.OtherId, taken.Id);
+    }
 }

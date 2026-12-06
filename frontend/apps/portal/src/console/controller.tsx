@@ -8,20 +8,38 @@ import { Button } from "@shared/ui/button"
 import { AdjustScoreDialog } from "./AdjustScoreDialog"
 import { AssistantSheet } from "./AssistantSheet"
 import { RegradeDialog } from "./RegradeDialog"
+import { regradeRowsOf } from "./lib/regrade-rows"
 import { useConsoleModel, type ConsoleControl } from "./use-console-model"
+import { useRegradeQuestions } from "./model/use-regrade-questions"
 import { ConsoleControlContext } from "./control-context"
 
 function ControlBanner({ control }: { control: ConsoleControl }) {
     if (!control.blocked) return null
+
+    // A desk that stopped beating is still the desk in charge — say that out loud, so the
+    // way into the match is one press with a name on it rather than a timeout nobody saw.
+    let sentence: ReactNode = (
+        <span>
+            Chế độ xem — <b>{control.controllerName}</b> đang điều khiển trận này. Mỗi trận
+            chỉ có một người điều hành; bạn xem được toàn bộ màn hình nhưng không bấm được.
+        </span>
+    )
+    if (!control.controllerAnswering) {
+        sentence = (
+            <span>
+                Chế độ xem — <b>{control.controllerName}</b> vẫn giữ quyền điều khiển nhưng
+                console không phản hồi. Trận không tự chuyển sang người khác: nếu người đó
+                không quay lại, bấm nhận quyền để tiếp tục.
+            </span>
+        )
+    }
+
     return (
         <div
             role="status"
             className="absolute inset-x-0 top-0 z-40 flex flex-wrap items-center justify-center gap-3 border-b border-amber-500/40 bg-amber-500/10 px-3 py-2 text-center font-sans text-xs font-medium text-amber-800 backdrop-blur dark:text-amber-300"
         >
-            <span>
-                Chế độ xem — <b>{control.controllerName}</b> đang điều khiển trận này. Mỗi trận
-                chỉ có một người điều hành; bạn xem được toàn bộ màn hình nhưng không bấm được.
-            </span>
+            {sentence}
             <Button size="sm" variant="outline" onClick={control.takeover}>
                 Nhận quyền điều khiển
             </Button>
@@ -32,6 +50,9 @@ function ControlBanner({ control }: { control: ConsoleControl }) {
 
 export function Controller({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
     const model = useConsoleModel(tournamentId, matchId)
+    // Fetched only while the regrade form is open: it reads answers the live view keeps
+    // stripped until a question opens.
+    const regradeQuestions = useRegradeQuestions(tournamentId, matchId, model.regradeFor !== null)
     let glowKey: GlowKey = "lobby"
     if (model.phase === "deck") glowKey = glowKeyOf(model.facts.v.roundId, model.facts.stage)
     useGlow(glowKey)
@@ -121,6 +142,15 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         </StageLayout>
     )
     if (roundModule) screen = roundModule.render(facts)
+
+    // Every question of the match, not only the ones this contestant answered: the desk
+    // corrects a missing or wrong award on a question nobody touched too.
+    const regradeRows = regradeRowsOf(
+        regradeQuestions.questions,
+        facts.v.projection.answers ?? [],
+        model.regradeFor ?? "",
+    )
+
     return (
         <ConsoleControlContext.Provider value={model.control}>
             <StageShell fullHeight>
@@ -141,15 +171,9 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         playerName={facts.baseCards.find((c) => c.id === model.regradeFor)?.name ?? model.regradeFor}
                         pending={model.regradePending}
                         error={model.regradeError}
-                        rows={(facts.v.projection.answers ?? [])
-                            .filter((a) => a.userId === model.regradeFor)
-                            .map((a) => ({
-                                questionId: a.questionId,
-                                text: facts.byId(a.questionId)?.questionText ?? a.questionId,
-                                points: a.pointsAwarded ?? 0,
-                                roundId: facts.byId(a.questionId)?.roundId ?? "",
-                                verdict: a.verdict ?? null,
-                            }))}
+                        rows={regradeRows}
+                        loading={regradeQuestions.pending}
+                        loadError={regradeQuestions.error}
                         onCancel={model.closeRegrade}
                         onSubmit={model.submitRegrade}
                     />

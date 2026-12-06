@@ -45,11 +45,12 @@ export function useConsoleTransport(tournamentId: string, matchId: string): Cons
     const live = useLive(tournamentId, matchId, clock.sync, assistant.ingest)
 
     // A console that is only watching must not beat: the holder renews the lease, and a
-    // viewer's 409 would read as a failure.
+    // viewer's 409 would read as a failure. A lease that ran out keeps its holder too, so a
+    // quiet desk is still somebody else's match — the banner, not a flash, says so.
     const me = useMe()
     const controller = live.data?.controller ?? null
     const watching =
-        controller !== null && controller.active && me.data != null && controller.id !== me.data.id
+        controller !== null && me.data != null && controller.id !== me.data.id
     const heartbeatError = useControllerHeartbeat(tournamentId, matchId, !watching)
 
     const v = live.data

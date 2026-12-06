@@ -79,6 +79,12 @@ public static partial class LiveRoutes
 
             if (before?.Id != controller.Id)
             {
+                // A handover is the one thing a desk can never see coming, so it goes on the
+                // record with both names: "quyền điều khiển bị chiếm" always has an author.
+                var audit = http.RequestServices.GetRequiredService<AuditService>();
+                await audit.AuditAsync(http, AuditTarget.Match(matchId), "match_control_taken",
+                    new MatchControlAudit(before?.Id.ToString(), controller.Id.ToString(), takeover));
+
                 var hubRegistry = http.RequestServices.GetRequiredService<MatchHubRegistry>();
                 await hubRegistry.PublishAsync(matchId);
             }
