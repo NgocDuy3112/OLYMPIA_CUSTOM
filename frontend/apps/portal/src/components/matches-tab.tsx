@@ -7,6 +7,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@shared/ui/table"
 import { errorMessage } from "@shared/lib/error-text"
 import { gameplayAudienceUrl } from "@shared/results/links"
+import { STATUS_LABEL } from "@shared/results/schedule/status"
 import { ErrorPanel, ListSkeleton } from "@/components/page"
 import { allowedSeatsOf, seatsPhrase } from "@/lib/tournaments"
 import { useMe } from "@/lib/session"
@@ -25,6 +26,26 @@ import { NewMatchDialog } from "./new-match-dialog"
 
 const short = (id: string) => id.slice(0, 8)
 
+
+type MatchStatusOfSummary = MatchSummary["status"]
+
+function deleteDialogTitle(status: MatchStatusOfSummary): string {
+    if (status === "LIVE") return "Xoá trận đang diễn ra?"
+    if (status === "FINISHED") return "Xoá trận đã kết thúc?"
+    return "Xoá trận này?"
+}
+
+function deleteDialogBody(status: MatchStatusOfSummary): string {
+    if (status === "LIVE") {
+        return "Trận đang diễn ra — xoá là dừng ngay lập tức: mọi đáp án, điểm và trạng thái "
+            + "của trận này bị xoá theo. Không hoàn tác được."
+    }
+    if (status === "FINISHED") {
+        return "Trận đã kết thúc — xoá sẽ xoá cả đáp án, điểm và kết quả của trận. "
+            + "Không hoàn tác được."
+    }
+    return "Trận biến mất khỏi giải, cùng toàn bộ câu hỏi đã ghép. Không hoàn tác được."
+}
 
 export function MatchesTab({
     tournamentId,
@@ -155,8 +176,11 @@ export function MatchesTab({
                             </div>
                         )
                     }
-                    let deleteTitle = "Chỉ xoá được trận chưa bắt đầu"
-                    if (match.status === "UPCOMING") deleteTitle = "Xoá trận"
+                    // A match can be erased in any state: a broken one on air is exactly the
+                    // one that has to go, and the dialog makes the cost plain before it does.
+                    let deleteTitle = "Xoá trận"
+                    if (match.status === "LIVE") deleteTitle = "Xoá trận đang diễn ra"
+                    if (match.status === "FINISHED") deleteTitle = "Xoá trận đã kết thúc"
                     return (
                         <TableRow key={match.id}>
                             <TableCell className="pl-6">
@@ -210,7 +234,7 @@ export function MatchesTab({
                                             variant="ghost"
                                             aria-label={`Xoá trận ${match.label}`}
                                             title={deleteTitle}
-                                            disabled={match.status !== "UPCOMING" || remove.isPending}
+                                            disabled={remove.isPending}
                                             onClick={() => setDeleting(match)}
                                         >
                                             <Trash2 className="size-3.5" aria-hidden />
@@ -275,9 +299,9 @@ export function MatchesTab({
 
             {deleting && (
                 <ConfirmDeleteDialog
-                    title="Xoá trận này?"
-                    subject={deleting.label}
-                    description="Trận biến mất khỏi giải. Chỉ xoá được trận chưa bắt đầu."
+                    title={deleteDialogTitle(deleting.status)}
+                    subject={`${deleting.label} — ${STATUS_LABEL[deleting.status]}`}
+                    description={deleteDialogBody(deleting.status)}
                     error={deleteError}
                     pending={remove.isPending}
                     onCancel={() => setDeleting(null)}

@@ -139,24 +139,46 @@ describe("deleting a match", () => {
         expect(screen.queryByRole("button", { name: "Xoá trận Bảng 1" })).toBeNull()
     })
 
-    it("offers no delete once the match is under way", async () => {
-        draw({
+    it("deletes a match that is on air, once the dialog spells out the cost", async () => {
+        const { fetchMock } = draw({
             [MATCHES_URL]: { body: { items: [match({ status: "LIVE" })], total: 1, limit: 100, offset: 0 } },
+            [DELETE_URL("m1")]: { status: 204, body: undefined },
         })
 
-        expect(await screen.findByRole("button", { name: "Xoá trận Bảng 1" })).toBeDisabled()
+        const remove = await screen.findByRole("button", { name: "Xoá trận Bảng 1" })
+        expect(remove).toBeEnabled()
+        await userEvent.click(remove)
+
+        const dialog = await screen.findByRole("dialog")
+        expect(within(dialog).getByText("Xoá trận đang diễn ra?")).toBeInTheDocument()
+        expect(within(dialog).getByText(/dừng ngay lập tức/)).toBeInTheDocument()
+        await userEvent.click(within(dialog).getByRole("button", { name: "Xoá" }))
+
+        await waitFor(() => expect(callOf(fetchMock!, DELETE_URL("m1"))).toBeTruthy())
+    })
+
+    it("asks before deleting a finished match, and says the results go with it", async () => {
+        draw({
+            [MATCHES_URL]: { body: { items: [match({ status: "FINISHED" })], total: 1, limit: 100, offset: 0 } },
+        })
+
+        await userEvent.click(await screen.findByRole("button", { name: "Xoá trận Bảng 1" }))
+        const dialog = await screen.findByRole("dialog")
+
+        expect(within(dialog).getByText("Xoá trận đã kết thúc?")).toBeInTheDocument()
+        expect(within(dialog).getByText(/kết quả của trận/)).toBeInTheDocument()
     })
 
     it("keeps the server's refusal in the dialog", async () => {
         draw({
-            [DELETE_URL("m1")]: { status: 409, body: { message: "match m1 is LIVE and cannot be deleted" } },
+            [DELETE_URL("m1")]: { status: 409, body: { message: "tournament is locked" } },
         })
 
         await userEvent.click(await screen.findByRole("button", { name: "Xoá trận Bảng 1" }))
         const dialog = await screen.findByRole("dialog")
         await userEvent.click(within(dialog).getByRole("button", { name: "Xoá" }))
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(/cannot be deleted/)
+        expect(await screen.findByRole("alert")).toHaveTextContent(/tournament is locked/)
         expect(screen.getByRole("dialog")).toBeInTheDocument()
     })
 })

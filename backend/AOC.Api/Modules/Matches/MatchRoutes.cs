@@ -117,7 +117,14 @@ public static class MatchRoutes
             var service = http.RequestServices.GetRequiredService<MatchesService>();
 
             await service.RequireMatchScopeAsync(tournamentId, matchId);
-            await service.DeleteMatchAsync(tournamentId, matchId);
+            var deleted = await service.DeleteMatchAsync(tournamentId, matchId);
+
+            // The row is gone, so the audit points at nothing and carries the match in its
+            // details instead: deleting a match that was on air has to leave a trace.
+            var audit = http.RequestServices.GetRequiredService<AuditService>();
+            await audit.AuditAsync(http, AuditTarget.None, "match_deleted",
+                new MatchDeletedAudit(matchId, tournamentId, deleted.Label, deleted.Status.ToString()));
+
             http.Response.StatusCode = 204;
             return Results.Empty;
         });
@@ -128,4 +135,6 @@ public static class MatchRoutes
     private sealed record SeatEjectedAudit(string TournamentId, string SeatEjected);
 
     private sealed record MatchAnnouncedAudit(string ChannelId, string MessageId, DateTime? ScheduledAt);
+
+    private sealed record MatchDeletedAudit(string MatchId, string TournamentId, string Label, string Status);
 }

@@ -319,12 +319,15 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         return match;
     }
 
+    /// <summary>
+    /// Erases a match in any state — running, finished or not yet started. The desk asks for
+    /// it, and every row that describes the match cascades with it (0040, 0042); refusing
+    /// because the clock happens to be running only leaves a broken match in the way. What
+    /// the caller gets back is the row as it was, so the audit can say which state it erased.
+    /// </summary>
     public async Task<MatchEntity> DeleteMatchAsync(string tournamentId, string matchId)
     {
         var existing = await GetMatchAsync(tournamentId, matchId);
-        if (existing.Status != MatchStatus.UPCOMING)
-            throw new MatchError(MatchErrorCode.IMMUTABLE,
-                $"match {matchId} is {existing.Status} and cannot be deleted");
 
         var tracked = await db.Matches.FirstAsync(m => m.Id == Guid.Parse(matchId));
         db.Matches.Remove(tracked);
