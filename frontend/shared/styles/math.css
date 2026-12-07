@@ -1,0 +1,20 @@
+/* KaTeX ships its own stylesheet + fonts; bundlers rewrite the font URLs for us. */
+@import "katex/dist/katex.min.css";
+
+/* KaTeX golden ratio is 1.21em, which overflows the tight type scale on the stage
+   cards and in table cells. 1.05em keeps formula glyphs in line with body text. */
+.katex {
+    font-size: 1.05em;
+}
+
+.katex-display {
+    margin: 0.35em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.1em;
+}
+
+/* A formula inside a `truncate` / `line-clamp` cell must not force the cell wider. */
+.katex .base {
+    white-space: nowrap;
+}

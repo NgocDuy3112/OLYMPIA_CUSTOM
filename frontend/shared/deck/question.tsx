@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { DECK_PAD, TYPE, pt } from "./geometry"
 import { Badges, CardHeader, MainCard } from "./primitives"
+import { MathText } from "../ui/math-text"
 
 const buildRevealProps = (onReveal?: () => void) => {
     if (!onReveal) return {}
@@ -35,12 +36,12 @@ export function QuestionBlock({ question, media, mediaHint = "hình ảnh câu h
             className={`flex min-h-0 flex-1 items-end gap-[1.4cqw] ${mediaPad} ${revealCls}`}
             {...revealProps}
         >
-            <p
+            <MathText
+                as="p"
                 className={`min-w-0 self-start flex-1 font-sans font-medium leading-snug text-foreground`}
                 style={{ fontSize: pt(TYPE.question), ...DECK_PAD }}
-            >
-                {question ?? ""}
-            </p>
+                text={question ?? ""}
+            />
             {media && <MediaWell media={media} mediaHint={mediaHint} />}
         </div>
     )
@@ -201,7 +202,7 @@ export function AudienceFace({ options }: { options: Array<{ id: string; text: s
                         style={{ fontSize: pt(TYPE.body) }}
                     >
                         <b>{String.fromCharCode(65 + index)}.</b>
-                        <span className="min-w-0 truncate">{option.text}</span>
+                        <MathText className="min-w-0 truncate" text={option.text} />
                     </span>
                 ))}
             </div>
