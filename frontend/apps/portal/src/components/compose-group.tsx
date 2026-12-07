@@ -22,6 +22,7 @@ import { GripVertical, Music, Plus, Video, X } from "lucide-react"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import type { QuestionMedia } from "@shared/wire/questions"
+import { MathText } from "@shared/ui/math-text"
 
 
 export interface ComposeRow {
@@ -291,16 +292,19 @@ function SortableGroupRow({
                             {row.code}
                         </span>
                     )}
-                    <span className="line-clamp-2 min-w-0 flex-1 leading-snug" title={row.primary}>
-                        {row.primary}
-                    </span>
+                    <MathText
+                        className="line-clamp-2 min-w-0 flex-1 leading-snug"
+                        title={row.primary}
+                        text={row.primary}
+                    />
                 </div>
                 {row.answer && row.answer !== "" && (
                     <p
                         className="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
                         title={row.answer}
                     >
-                        <span className="font-medium text-foreground/70">Đáp án:</span> {row.answer}
+                        <span className="font-medium text-foreground/70">Đáp án:</span>{" "}
+                        <MathText text={row.answer} />
                     </p>
                 )}
             </div>
@@ -430,7 +434,7 @@ export function BankPickerItem({
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed"
             >
                 <GripVertical className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{primary}</span>
+                <MathText className="min-w-0 flex-1 truncate" text={primary} />
                 {secondary && (
                     <span className="shrink-0 text-xs text-muted-foreground">{secondary}</span>
                 )}

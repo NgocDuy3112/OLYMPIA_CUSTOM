@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { MathText } from "@shared/ui/math-text"
 import type { AuthorDraft, PayloadShape } from "./payload-shape"
 
 export function AudiencePreview({ shape, draft }: { shape: PayloadShape; draft: AuthorDraft }) {
@@ -19,7 +20,7 @@ export function AudiencePreview({ shape, draft }: { shape: PayloadShape; draft: 
                         key={option.id}
                         className="rounded-md border border-input bg-background px-2 py-1 text-xs"
                     >
-                        <b>{String.fromCharCode(65 + index)}.</b> {option.text}
+                        <b>{String.fromCharCode(65 + index)}.</b> <MathText text={option.text} />
                     </span>
                 ))}
             </div>

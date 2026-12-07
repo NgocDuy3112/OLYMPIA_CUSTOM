@@ -1,4 +1,5 @@
 import { cn } from "cn"
+import { MathText } from "@shared/ui/math-text"
 import type { BankQuestion } from "../model"
 
 export function PreviewText({
@@ -20,7 +21,7 @@ export function PreviewText({
                 className
             )}
         >
-            {row.questionText}
+            <MathText text={row.questionText} />
         </button>
     )
 }

@@ -12,6 +12,7 @@ import {
 import { Input } from "@shared/ui/input"
 import { Label } from "@shared/ui/label"
 import { cn } from "cn"
+import { MathText } from "@shared/ui/math-text"
 import { regradeGroupsOf, type RegradeRow, type RegradeVerdict } from "./lib/regrade-rows"
 
 export type { RegradeVerdict }
@@ -65,9 +66,7 @@ function QuestionRow({
                 {row.code}
             </span>
             <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 block text-sm leading-snug" title={row.text}>
-                    {row.text}
-                </span>
+                <MathText className="line-clamp-2 block text-sm leading-snug" title={row.text} text={row.text} />
                 {row.answer !== "" && (
                     <span
                         className="mt-0.5 block truncate text-xs text-muted-foreground"

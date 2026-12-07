@@ -3,6 +3,7 @@ import { Card, CardContent } from "@shared/ui/card"
 import { dateFormat } from "../model"
 import type { BankQuestion, Status } from "../model"
 import { PreviewText } from "./PreviewText"
+import { MathText } from "@shared/ui/math-text"
 import { SelectBox } from "./SelectBox"
 import { RowActions } from "./RowActions"
 import { StatusBadge } from "./StatusBadge"
@@ -77,7 +78,7 @@ export function McCard({
                             <span className="shrink-0 font-semibold text-muted-foreground">
                                 {String.fromCharCode(65 + index)}
                             </span>
-                            <span className="truncate" title={option.text}>{option.text}</span>
+                            <MathText className="truncate" title={option.text} text={option.text} />
                             {isCorrect && <span className="ml-auto shrink-0 text-xs font-medium text-primary">✓ correct</span>}
                         </li>
                     )

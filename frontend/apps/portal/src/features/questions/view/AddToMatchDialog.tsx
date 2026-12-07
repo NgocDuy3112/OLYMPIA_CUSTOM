@@ -20,6 +20,7 @@ import {
 import { bucketOf } from "../model"
 import { invalidateQuestionAssignments } from "../model/invalidate"
 import { errorMessage } from "@shared/lib/error-text"
+import { MathText } from "@shared/ui/math-text"
 import type { BankQuestion } from "../model"
 
 interface UsageItem {
@@ -191,9 +192,7 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
                             if (!mapped) lineCls += " text-muted-foreground line-through"
                             return (
                                 <li key={row.id} className="grid gap-1 px-3 py-2">
-                                    <span className={lineCls} title={row.questionText}>
-                                        {row.questionText}
-                                    </span>
+                                    <MathText className={lineCls} title={row.questionText} text={row.questionText} />
                                     {mapped ? (
                                         <RowUsage id={row.id} />
                                     ) : (

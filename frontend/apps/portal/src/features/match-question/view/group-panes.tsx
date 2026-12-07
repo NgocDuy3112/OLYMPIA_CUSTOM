@@ -1,4 +1,5 @@
 import { ComposeGroup } from "@/components/compose-group"
+import { MathText } from "@shared/ui/math-text"
 import type { RoundConfig } from "@/lib/tournament"
 import { requiredFor, toComposeRows, type Entry, type TabDef } from "../model"
 
@@ -54,7 +55,7 @@ export function GroupPanes({
                     <ul className="mt-1 list-inside list-disc text-muted-foreground">
                         {unplaced.map((entry, index) => (
                             <li key={`${entry.sourceId}~${index}`}>
-                                {entry.questionText || entry.sourceId}
+                                <MathText text={entry.questionText || entry.sourceId} />
                             </li>
                         ))}
                     </ul>

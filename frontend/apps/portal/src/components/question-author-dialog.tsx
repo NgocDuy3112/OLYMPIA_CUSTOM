@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link2, Save, X } from "lucide-react"
 import { api } from "@shared/lib/api"
+import { hasMath } from "@shared/lib/math"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import {
@@ -13,6 +14,7 @@ import {
 } from "@shared/ui/dialog"
 import { Input } from "@shared/ui/input"
 import { Label } from "@shared/ui/label"
+import { MathText } from "@shared/ui/math-text"
 import {
     BUCKET_GROUPS,
     BUCKET_VALUES,
@@ -202,6 +204,12 @@ export function QuestionAuthorDialog({
                             rows={3}
                             className={AREA}
                         />
+                        {/* Công thức chỉ hiện khi có, để form không thêm một khối trống thường trực. */}
+                        {hasMath(draft.questionText) && (
+                            <div className="rounded-md border border-input bg-muted/30 px-2 py-1.5 text-sm leading-relaxed">
+                                <MathText text={draft.questionText} />
+                            </div>
+                        )}
                     </div>
 
                     {shape !== "keyword" && (
