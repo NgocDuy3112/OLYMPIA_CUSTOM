@@ -3,6 +3,7 @@ import { formatElapsed, type SubmissionEntry } from "./submission-log"
 import { CONTROL_H, CONTROL_W, STRIP_R, TYPE, pt } from "./geometry"
 import { COPY } from "./copy"
 import type { AnswerValue, PlayerQuestion } from "./types"
+import { MathText } from "../ui/math-text"
 
 const INPUT =
     `${CONTROL_H} min-w-0 flex-1 rounded-lg border border-input bg-background px-[1.1cqw] font-sans text-foreground outline-none transition placeholder:text-muted-foreground focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60`
@@ -73,7 +74,7 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
                         style={{ fontSize: pt(TYPE.meta), borderRadius: STRIP_R }}
                     >
                         <span className="truncate">
-                            <b>{String.fromCharCode(65 + i)}.</b> {option.text}
+                            <b>{String.fromCharCode(65 + i)}.</b> <MathText text={option.text} />
                         </span>
                     </button>
                 ))}
@@ -140,7 +141,7 @@ export function SubmissionLog({ entries }: { entries: SubmissionEntry[] }) {
                         className="font-sans text-muted-foreground"
                         style={{ fontSize: pt(TYPE.bodySm) }}
                     >
-                        Bạn đã trả lời {label}: <b className="font-semibold text-foreground">{entry.answer}</b> ({formatElapsed(entry.elapsedS)}s)
+                        Bạn đã trả lời {label}: <b className="font-semibold text-foreground"><MathText text={entry.answer} /></b> ({formatElapsed(entry.elapsedS)}s)
                     </p>
                 )
             })}

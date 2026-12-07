@@ -8,6 +8,7 @@ import {
     DialogTitle,
 } from "@shared/ui/dialog"
 import type { BankQuestion } from "../model"
+import { MathText } from "@shared/ui/math-text"
 
 export function DeleteConfirmDialog({
     row,
@@ -38,7 +39,7 @@ export function DeleteConfirmDialog({
                 </DialogHeader>
                 <div className="grid gap-3">
                     <p className="rounded-lg border px-3 py-2 text-sm text-foreground">
-                        {row.questionText}
+                        <MathText text={row.questionText} />
                     </p>
                     <p className="text-sm text-muted-foreground">
                         Câu bị xoá khỏi ngân hàng và không khôi phục được. Trận chưa bắt đầu

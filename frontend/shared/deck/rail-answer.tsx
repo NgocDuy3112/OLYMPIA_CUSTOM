@@ -1,6 +1,7 @@
 import { Bell } from "lucide-react"
 import { formatDurationMs } from "@shared/lib/clock"
 import { TYPE, pt } from "./geometry"
+import { MathText } from "../ui/math-text"
 
 export function RailAnswerLine({ answer, answeredMs, buzzed, buzzMs }: {
     answer?: string | null
@@ -21,13 +22,12 @@ export function RailAnswerLine({ answer, answeredMs, buzzed, buzzMs }: {
     return (
         <>
             {hasAnswer && (
-                <span
+                <MathText
                     className={`block w-full min-h-0 shrink overflow-hidden text-center font-sans leading-tight break-words ${answerLines} text-foreground`}
                     style={{ fontSize: pt(TYPE.label) }}
                     title={answer ?? undefined}
-                >
-                    {answer}
-                </span>
+                    text={answer ?? ""}
+                />
             )}
             {hasMeta && (
                 <span

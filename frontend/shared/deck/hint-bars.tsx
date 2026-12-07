@@ -1,5 +1,6 @@
 import { HINT_TILES, hintTileClass } from "./cells"
 import { TYPE, pt } from "./geometry"
+import { MathText } from "../ui/math-text"
 
 export function HintBars({ tiles, openTile, pickedTiles, verdicts, answers, onPick }: {
     tiles?: Array<string | null>
@@ -38,12 +39,11 @@ export function HintBars({ tiles, openTile, pickedTiles, verdicts, answers, onPi
                             key={index}
                             className="flex h-[75px] items-center justify-center gap-[1cqw] px-[1.2cqw] bg-background/50 ring-1 ring-border"
                         >
-                            <span
+                            <MathText
                                 className="text-center font-sans font-semibold leading-tight break-words whitespace-pre-line text-foreground"
                                 style={{ fontSize: pt(TYPE.title) }}
-                            >
-                                {answer}
-                            </span>
+                                text={answer}
+                            />
                         </div>
                     )
                 }

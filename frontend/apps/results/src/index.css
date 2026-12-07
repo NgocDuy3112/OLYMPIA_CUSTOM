@@ -4,6 +4,8 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/geist";
 @import "../../../shared/styles/tokens.css";
+/* Question content may carry LaTeX — KaTeX styles are shared by every surface. */
+@import "../../../shared/styles/math.css";
 
 @source "../../../shared";
 

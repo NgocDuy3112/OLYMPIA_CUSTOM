@@ -6,6 +6,8 @@
 /* The room, its light and the stage effects — shared by every surface. */
 @import "../../../shared/styles/stage.css";
 @import "../../../shared/styles/tokens.css";
+/* Question content may carry LaTeX — KaTeX styles are shared by every surface. */
+@import "../../../shared/styles/math.css";
 
 @source "../../../shared";
 

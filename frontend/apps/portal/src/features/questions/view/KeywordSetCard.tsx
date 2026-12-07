@@ -11,6 +11,7 @@ import { PreviewText } from "./PreviewText"
 import { SelectBox } from "./SelectBox"
 import { RowActions } from "./RowActions"
 import { StatusBadge } from "./StatusBadge"
+import { MathText } from "@shared/ui/math-text"
 
 export function KeywordSetCard({
     row,
@@ -143,15 +144,14 @@ export function KeywordSetCard({
                                         />
                                     </div>
                                     {answer && (
-                                        <span
-                                            title={answer}
+                                        <MathText
                                             className={cn(
                                                 "mt-1 block truncate pl-7 text-xs",
                                                 hintAnswerCls
                                             )}
-                                        >
-                                            {answer}
-                                        </span>
+                                            title={answer}
+                                            text={answer}
+                                        />
                                     )}
                                     {flash?.id === hint.id && (
                                         <span role="alert" className="mt-0.5 block pl-7 text-xs text-destructive">

@@ -9,6 +9,7 @@ import { SelectAllBox, SelectBox } from "./SelectBox"
 import { RowActions } from "./RowActions"
 import { StatusBadge } from "./StatusBadge"
 import { QuestionUsageCell } from "./QuestionUsageCell"
+import { MathText } from "@shared/ui/math-text"
 import { cardTable } from "@/pages/table-frame"
 
 export function QuestionTable({
@@ -79,15 +80,11 @@ export function QuestionTable({
                                             <PreviewText row={row} onPreview={onPreview} className="font-medium" />
                                         </span>
                                         {answer && (
-                                            <span
+                                            <MathText
+                                                className={cn("block truncate text-xs", answerCls)}
                                                 title={answer}
-                                                className={cn(
-                                                    "block truncate text-xs",
-                                                    answerCls
-                                                )}
-                                            >
-                                                {answer}
-                                            </span>
+                                                text={answer}
+                                            />
                                         )}
                                         {flash?.id === row.id && (
                                             <span role="alert" className="block text-xs text-destructive">{flash.message}</span>
