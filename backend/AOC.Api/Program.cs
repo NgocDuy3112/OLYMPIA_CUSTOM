@@ -209,7 +209,9 @@ app.MapRtcRoutes();
 
 app.MapHub<PlayerLiveHub>("/api/matches/{matchId}/live/stream");
 app.MapHub<ConsoleLiveHub>("/portal/tournaments/{tournamentId}/matches/{matchId}/live/stream");
-app.MapHub<SpectateLiveHub>("/spectate/tournaments/{tournamentId}/matches/{matchId}/live/stream");
+// The public LED feed: one prefix, /api, the only one every edge proxy forwards —
+// without it the audience route on the gameplay host upgrades against the SPA shell.
+app.MapHub<SpectateLiveHub>("/api/spectate/tournaments/{tournamentId}/matches/{matchId}/live/stream");
 app.MapHub<AuditStreamHub>("/portal/audit/stream");
 
 if (Environment.GetEnvironmentVariable("SKIP_MIGRATIONS") is not ("1" or "true"))

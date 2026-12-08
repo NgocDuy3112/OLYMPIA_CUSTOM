@@ -114,7 +114,10 @@ public static partial class LiveRoutes
             return Results.Json(payload, JsonApi.Options);
         });
 
-        app.MapGet("/spectate/tournaments/{tournamentId}/matches/{matchId}/live", async (HttpContext http) =>
+        // The public LED feed. It lives under /api — the one prefix every edge proxy
+        // forwards; the gameplay host (where the operator's "Theo dõi" opens the audience
+        // route) has no /spectate rule there and would answer with the SPA shell.
+        app.MapGet("/api/spectate/tournaments/{tournamentId}/matches/{matchId}/live", async (HttpContext http) =>
         {
             var tournamentId = Validate.RouteUuid(http, "tournamentId");
             var matchId = Validate.RouteUuid(http, "matchId");

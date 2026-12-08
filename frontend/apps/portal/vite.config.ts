@@ -12,6 +12,5 @@ export default createAppConfig({
     proxy: {
         "/portal": apiProxy(true),
         "/api": apiProxy(true),
-        "/spectate": apiProxy(true),
     },
 })
