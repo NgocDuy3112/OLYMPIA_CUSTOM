@@ -26,11 +26,21 @@ Five hostnames, one backend, every API call same-origin:
 
 | Host | Serves | Proxies to `aoc-backend:3000` |
 |---|---|---|
-| `portal.aoc.olympia-custom.io.vn` | console / admin | `/portal/*`, `/api/*`, `/spectate/*` |
-| `gameplay.aoc.olympia-custom.io.vn` | player deck, plus the LED view at `.../matches/{id}/audience` | `/api/*` (the live socket is `/api/matches/{id}/live/stream`), `/spectate/*` |
+| `portal.aoc.olympia-custom.io.vn` | console / admin | `/portal/*`, `/api/*` |
+| `gameplay.aoc.olympia-custom.io.vn` | player deck, plus the LED view at `.../matches/{id}/audience` | `/api/*` (player socket `/api/matches/{id}/live/stream`, LED feed `/api/spectate/*`) |
 | `results.aoc.olympia-custom.io.vn` | results + Google sign-in | `/api/*`, `/public/*`, `/auth/google*` |
-| `audience.aoc.olympia-custom.io.vn` | audience app ("Khán giả cùng leo núi") | `/spectate/*`, `/public/*`, `/api/*` |
+| `audience.aoc.olympia-custom.io.vn` | audience app ("Khán giả cùng leo núi") | `/api/*`, `/public/*` |
 | `livekit.aoc.olympia-custom.io.vn` | LiveKit signal (`wss://`) | — (media: UDP 7882, TCP 7881) |
+
+Every host forwards the same `/api/*` prefix, and the LED feed lives under it:
+`GET /api/spectate/tournaments/:t/matches/:m/live` plus its socket
+`…/live/stream`. It used to be `/spectate/*`, which only *some* hosts proxied — on
+`gameplay` the request fell through to the static app and came back as `index.html` with
+HTTP 200, which the deck read as an empty view and died on. Nothing is served at
+`/spectate/*` any more: a host block that still carries that rule can drop it, and a new
+host only needs `/api/*`. Because a proxy gap used to look like a successful empty read,
+`api()` now refuses a 200 whose body is `text/html` and names the cause — the next such
+mistake prints "chưa được reverse proxy chuyển tiếp" instead of crashing the LED.
 
 A host's static app is whatever is left after those prefixes. `CORS_ORIGINS` is optional —
 the backend falls back to a built-in list — but a host outside that list (the audience one,
@@ -72,7 +82,10 @@ public `https://` hosts before building; the build fails loudly if one is empty)
 is published for them: the edge proxy reaches `aoc-portal:8080` and friends over the
 compose network, so attach that network to the proxy (or `docker network connect` it).
 
-An operator watches a match on `gameplay.<domain>/tournaments/:id/matches/:id/audience`.
+An operator watches a match on `gameplay.<domain>/tournaments/:id/matches/:id/audience` —
+the matches tab's **Theo dõi** button, in a new tab, so the driving desk keeps its lease. That
+page reads the same public feed as the LED wall (`/api/spectate/...`), renders the same screens
+and has no controls of its own.
 The LED feed is public for a public tournament; for a **private** one it answers only when
 the request carries a portal staff session, which means `PORTAL_COOKIE_DOMAIN` must be the
 same parent domain as `GAMEPLAY_COOKIE_DOMAIN` (`.<domain>`) and the operator signs in again
