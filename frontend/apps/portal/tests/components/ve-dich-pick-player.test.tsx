@@ -75,6 +75,27 @@ describe("VeDichChungPickAOCPlayer — staged picks", () => {
         expect(screen.getByText("--:--")).toBeInTheDocument()
         expect(screen.queryByText("00")).toBeNull()
     })
+
+    it("orders the LED's staged strip by pick order, not by the board", () => {
+        // The LED has no `me.pendingPicks`, so it reads the staged set off the board — but
+        // the board is laid out band by band, which put a later 30-point pick between two
+        // earlier 20s. The turn record is the only truthful order.
+        const led = view({
+            me: { pickedTiles: [], hintVerdicts: {} },
+            board: [
+                { questionId: "q20a", value: 20, where: "pending" },
+                { questionId: "q30a", value: 30, where: "pending" },
+                { questionId: "q20b", value: 20, where: "pending" },
+            ],
+            console: { turnQuestions: ["q20a", "q20b", "q30a"] },
+        })
+        render(<VeDichChungPickAOCPlayer ctx={ctx(led)} />)
+
+        const chips = screen.getAllByRole("button").filter((el) =>
+            (el.getAttribute("title") ?? "").startsWith("Đã chọn câu ")
+        )
+        expect(chips.map((el) => el.textContent)).toEqual(["20", "20", "30"])
+    })
 })
 
 describe("VeDichRiengPickAOCPlayer — whose turn it is", () => {

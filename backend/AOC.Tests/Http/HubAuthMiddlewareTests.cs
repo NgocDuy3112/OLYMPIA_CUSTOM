@@ -13,7 +13,7 @@ public class HubAuthMiddlewareTests
     private const string ConsoleHub =
         "/portal/tournaments/22222222-2222-2222-2222-222222222222/matches/11111111-1111-1111-1111-111111111111/live/stream";
     private const string SpectateHub =
-        "/spectate/tournaments/22222222-2222-2222-2222-222222222222/matches/11111111-1111-1111-1111-111111111111/live/stream";
+        "/api/spectate/tournaments/22222222-2222-2222-2222-222222222222/matches/11111111-1111-1111-1111-111111111111/live/stream";
     private const string AuditHub = "/portal/audit/stream";
 
     private sealed record Run(bool ReachedNext, ApiException? Refusal);

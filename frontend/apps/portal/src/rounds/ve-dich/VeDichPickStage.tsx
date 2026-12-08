@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ConsoleStage, QuestionCard, QuestionChips, Rail, Timer, VeDichPickBoard } from "@/components/stage/deck"
-import { RIENG_PICK_VALUES } from "@shared/deck/ve-dich-board"
+import { RIENG_PICK_VALUES, pendingPicksOf } from "@shared/deck/ve-dich-board"
 import { backToLobbyAction } from "@/components/stage/actions"
 import { actionSignalsOf } from "@/console/lib/action-signals"
 import type { VeDichPickCtx } from "./stage"
@@ -18,9 +18,7 @@ export function VeDichPickStage({ variant, ctx }: { variant: "rieng" | "chung"; 
     const consoleVeDich = consoleState?.roundId === "ve-dich" ? consoleState.console : null
     const turnPlayer = consoleVeDich?.turnPlayerId ?? null
 
-    const pendingIds = (projection.board ?? [])
-        .filter((c) => c.where === "pending")
-        .map((c) => c.questionId)
+    const pendingIds = pendingPicksOf(projection.board, consoleVeDich?.turnQuestions)
     const pendingKey = rieng ? `${turnPlayer ?? "-"}:${pendingIds.join(",")}` : pendingIds.join(",")
     const [chosen, setChosen] = useState<string[]>(pendingIds)
     const [seenPending, setSeenPending] = useState(pendingKey)

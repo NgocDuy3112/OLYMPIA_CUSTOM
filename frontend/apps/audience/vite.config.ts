@@ -8,7 +8,7 @@ export default createAppConfig({
     port: 5177,
     server: { host: true, allowedHosts: ["host.containers.internal"] },
     proxy: {
-        "/spectate": apiProxy(true),
+        "/api": apiProxy(true),
         "/public": apiProxy(true),
     },
 })

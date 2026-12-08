@@ -13,7 +13,7 @@ import {
     type SubmissionEntry,
 } from "../player-deck"
 import { STRIP_R, TYPE, pt } from "../geometry"
-import { playerTurnChips, RIENG_PICK_VALUES } from "../ve-dich-board"
+import { playerTurnChips, pendingPicksOf, RIENG_PICK_VALUES } from "../ve-dich-board"
 import { VeDichPickBoard } from "../ve-dich-pick-board"
 import { timerRemainingOf } from "@shared/lib/clock"
 import { COPY } from "../copy"
@@ -55,9 +55,9 @@ function VeDichPickPlayer({ variant, ctx }: { variant: VeDichPlayerVariant; ctx:
     const board = v.board ?? []
     const myPicks = v.me.pendingPicks
     // The LED view carries no per-player `me.pendingPicks` (audience.ts:21), so the staged set
-    // is read off the public board, where `pending` marks this turn's picks until Xác nhận.
-    const stagedIds = myPicks
-        ?? board.filter((cell) => cell.where === "pending").map((cell) => cell.questionId)
+    // is read off the public board, where `pending` marks this turn's picks until Xác nhận —
+    // in the turn's own pick order, not the board's band order.
+    const stagedIds = myPicks ?? pendingPicksOf(board, v.console?.turnQuestions)
 
     const pickedCells = stagedIds.flatMap((id) => {
         const cell = board.find((c) => c.questionId === id)

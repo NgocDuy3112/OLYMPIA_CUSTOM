@@ -39,7 +39,10 @@ interface ConsoleEnvelope {
  * Nothing is invented: a payload that is neither shape says so in words a operator can act
  * on, rather than dying as "cannot read properties of undefined".
  */
-export function audienceView(read: AudienceRead | ConsoleEnvelope): PlayerView {
+export function audienceView(read: AudienceRead | ConsoleEnvelope | null | undefined): PlayerView {
+    if (read == null) {
+        throw new Error("Màn hình khán giả không nhận được dữ liệu nào từ máy chủ")
+    }
     const envelope = read as ConsoleEnvelope
     let view = read as AudienceRead
     if (envelope.projection !== undefined && envelope.projection !== null) {

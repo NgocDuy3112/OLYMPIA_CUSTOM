@@ -225,4 +225,11 @@ describe("the LED takes the player view out of whatever carries it", () => {
         expect(() => audienceView({ version: 3 } as never))
             .toThrow(/không phải player view/)
     })
+
+    it("names the empty read instead of dereferencing it", () => {
+        // A 200 that carried nothing once reached here as `null` and died reading
+        // `projection` — an index error an operator could do nothing about.
+        expect(() => audienceView(null)).toThrow(/không nhận được dữ liệu/)
+        expect(() => audienceView(undefined)).toThrow(/không nhận được dữ liệu/)
+    })
 })

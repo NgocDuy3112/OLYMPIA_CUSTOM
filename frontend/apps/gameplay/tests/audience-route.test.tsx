@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import App from "@/App"
 
-const AUDIENCE = "GET /spectate/tournaments/t1/matches/m1/live"
+const AUDIENCE = "GET /api/spectate/tournaments/t1/matches/m1/live"
 
 const waitingView = {
     matchId: "m1",
