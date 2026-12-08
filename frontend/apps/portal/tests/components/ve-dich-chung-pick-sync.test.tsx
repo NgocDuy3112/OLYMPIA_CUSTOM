@@ -15,6 +15,7 @@ function facts(
     pending: string[],
     over: Partial<ConsoleFacts> = {},
     table: ConsoleFacts["v"]["projection"]["table"] = TABLE,
+    turnQuestions: string[] = pending,
 ): ConsoleFacts {
     const mc: VeDichConsole = {
         phase: 1,
@@ -25,6 +26,7 @@ function facts(
         buzzerMs: null,
         power: null,
         pendingQuestionId: pending[0] ?? null,
+        turnQuestions,
         picksConfirmed: false,
         stagedPower: null,
         turnPowerUsed: false,
@@ -36,7 +38,8 @@ function facts(
             state: {},
             questions: [],
             roundEnded: false,
-            console: mc,
+            // The wire wraps the round's console block in its round id (ConsoleState).
+            console: { roundId: "ve-dich", console: mc },
             projection: {
                 matchId: "m1",
                 roundId: "ve-dich",
@@ -129,5 +132,21 @@ describe("VeDichChungPick — local picks follow the server truth", () => {
         expect(screen.getByText("An")).toBeInTheDocument()
         // Phase 1 picks a shared batch, so no server action backs a card click.
         expect(screen.queryByRole("button", { name: "An" })).toBeNull()
+    })
+
+    it("stages the batch in pick order, not in board order", () => {
+        // The board is laid out band by band but its array order is the assembly order:
+        // here the 30-point cell sits between the two 20s. Picking 20, 20 and then 30 used
+        // to re-read the strip off the board and drop the 30 into the middle.
+        render(
+            <VeDichChungPickAOCController
+                ctx={facts(["a", "b", "c"], {}, TABLE, ["a", "c", "b"]) as never}
+            />,
+        )
+
+        // The header strip is drawn before the board, so the first three "Bỏ câu" titles
+        // are the chips, in the order the desk will play them.
+        const chips = screen.getAllByTitle(/^Bỏ câu/).slice(0, 3)
+        expect(chips.map((el) => el.textContent)).toEqual(["20", "20", "30"])
     })
 })
