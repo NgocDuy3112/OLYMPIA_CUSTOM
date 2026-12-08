@@ -3,8 +3,10 @@ name: CI
 on:
   pull_request:
     branches: ["dev/**", "stage/**", "prod/**"]
+  # A merge lands on the branch that deploys, so that commit has to be checked too — the PR
+  # only proves the head. Patterns, not one branch name: `prod/oc3-app` is as real as `prod/aoc-app`.
   push:
-    branches: ["dev/oc-app"]
+    branches: ["dev/**", "prod/**"]
   workflow_dispatch:
 
 concurrency:
@@ -17,6 +19,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -52,6 +55,14 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      # No packages.lock.json to key on, so the project files stand in for one.
+      - name: Cache NuGet
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
       - name: Restore
         run: dotnet restore AOC.slnx
 
@@ -63,6 +74,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -87,3 +99,21 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # The edge proxy lives outside this repo, so nothing above can tell "the API answered"
+  # from "the SPA answered index.html". This job is that check: the client paths against
+  # deploy/hosts.json, then a proxy built from that manifest in front of a stub API and the
+  # four app servers. No Docker, no database — a few seconds for the whole host shape.
+  cross-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Contract + local harness
+        run: node scripts/cross-host-smoke.mjs

@@ -2,8 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api, ApiError } from "@shared/lib/api"
 import { ME_QUERY_KEY, type Me } from "@shared/wire/me"
 
-// The key is defined once in `@shared/wire/me` and re-exported here: the gameplay
-// app and the shared settings page import it from `@shared/session`.
 export { ME_QUERY_KEY }
 export type { Me }
 
@@ -24,10 +22,6 @@ export function loginLink(next?: string): string {
     let suffix = ""
     if (next) suffix = `?next=${encodeURIComponent(next)}`
     return `/login${suffix}`
-}
-
-export function googleLoginLink(next?: string): string {
-    return `/auth/google?next=${encodeURIComponent(next ?? "/")}`
 }
 
 interface AuthMethods {
@@ -105,9 +99,6 @@ export function useResetPassword() {
 export function useChangePassword() {
     const queryClient = useQueryClient()
     return useMutation({
-        // `currentPassword` is absent on the first-set path (invite accepted late, or a
-        // Google-only account): the route takes it as optional and skips the check when
-        // the account has no hash yet.
         mutationFn: (input: { currentPassword?: string; newPassword: string }) =>
             api<{ ok: true; displayName: string }>("/api/auth/change-password", {
                 method: "POST",
@@ -123,7 +114,6 @@ export interface MyMatch {
     matchId: string
     label: string
     status: "UPCOMING" | "LIVE" | "FINISHED"
-    // A match with no clock yet is a normal row (migration 0035), so this is nullable.
     scheduledAt: string | null
     slug: string
     tournamentId: string
@@ -136,7 +126,6 @@ export function useMyMatches(options: { enabled: boolean } = { enabled: true }) 
         queryFn: () => api<{ items: MyMatch[] }>("/api/me/match"),
         enabled: options.enabled,
         retry: false,
-        // A seat assigned a second ago has to show on the next open, not 30 s later.
         staleTime: 0,
     })
 }

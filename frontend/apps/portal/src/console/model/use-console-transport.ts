@@ -1,5 +1,6 @@
 import { useCountdown, useServerClock } from "@shared/lib/clock"
-import { fetchOperatorRtcToken, useAudioGate, useHostBroadcast, useMediaPolicy, useRtcPeerControls, useRtcPeerTracks, useRtcRoom, type HostBroadcast, type RtcPeerControlsMap } from "@shared/lib/rtc"
+import { fetchOperatorRtcToken } from "@/lib/rtc-operator"
+import { useAudioGate, useHostBroadcast, useMediaPolicy, useRtcPeerControls, useRtcPeerTracks, useRtcRoom, type HostBroadcast, type RtcPeerControlsMap } from "@shared/lib/rtc"
 import { useLive, useLiveAction, type ConsoleQuestion, type LiveResponse, type Projection } from "@/lib/live"
 import { useMe } from "@/lib/session"
 import type { LiveAction } from "@/lib/live-actions"
@@ -44,9 +45,6 @@ export function useConsoleTransport(tournamentId: string, matchId: string): Cons
     const assistant = useConsoleAssistant(send)
     const live = useLive(tournamentId, matchId, clock.sync, assistant.ingest)
 
-    // A console that is only watching must not beat: the holder renews the lease, and a
-    // viewer's 409 would read as a failure. A lease that ran out keeps its holder too, so a
-    // quiet desk is still somebody else's match — the banner, not a flash, says so.
     const me = useMe()
     const controller = live.data?.controller ?? null
     const watching =
@@ -89,8 +87,6 @@ export function useConsoleTransport(tournamentId: string, matchId: string): Cons
 
     const userSeats = (projection?.table ?? []).map((row) => row.id)
 
-    // A refused press reads in Vietnamese when the code is known (console-refusal.ts);
-    // an unknown code keeps the server's own sentence instead of a generic lie.
     let flash: string | null = null
     if (heartbeatError !== null) flash = heartbeatError
     else if (writer.isError) {
