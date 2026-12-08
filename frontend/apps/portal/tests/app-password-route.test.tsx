@@ -4,11 +4,6 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import App from "@/App"
 
-/**
- * The portal's `/password` page. It must speak the PORTAL surface — the bug it was
- * born from (design-review H1/P2) was stubbing `GET /api/auth/me` here, which is the
- * gameplay route: the test stayed green while every operator got a 401.
- */
 const PORTAL_ME = "GET /portal/auth/me"
 const PORTAL_CHANGE = "POST /portal/auth/change-password"
 
@@ -102,7 +97,6 @@ describe("portal /password route", () => {
             currentPassword: "old-password-1",
             newPassword: "new-password-123",
         })
-        // Never the gameplay twin — that is the surface mismatch that broke this page.
         expect(fetchMock).not.toHaveBeenCalledWith(
             "/api/auth/change-password",
             expect.anything()

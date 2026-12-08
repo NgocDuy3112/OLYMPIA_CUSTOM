@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { hasMath, parseMath, type MathPiece } from "../lib/math"
 
-/** Flattens pieces into a compact shape so assertions stay readable. */
 function shape(text: string) {
     return parseMath(text).map((piece: MathPiece) => {
         if (piece.kind === "text") return `t:${piece.value}`

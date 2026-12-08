@@ -68,7 +68,6 @@ public static class PlayerAccountRoutes
             var user = await db.Users.FirstOrDefaultAsync(u =>
                 (u.Email != null && u.Email.ToLower() == email) || u.Username.ToLower() == email);
             var invalid = () => ApiException.Unauthorized("Email hoặc mật khẩu không đúng.");
-            // Unknown account: nothing to point an audit event at, so no event.
             if (user is null) throw invalid();
 
             if (user.PasswordHash is null || !await PasswordHasher.VerifyAsync(user.PasswordHash, password))
@@ -85,8 +84,6 @@ public static class PlayerAccountRoutes
             return Results.Json(new { ok = true, displayName = user.DisplayName }, JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();
 
-        // The rules live in PasswordChangeService, which the portal twin shares (design-review §J4);
-        // what stays here is the surface: the guard above, the gameplay cookie, this audit line.
         app.MapPost("/api/auth/change-password", async (HttpContext http) =>
         {
             var user = await http.RequireAuthAsync(Surface.GAMEPLAY);
@@ -100,8 +97,6 @@ public static class PlayerAccountRoutes
             var changed = await new PasswordChangeService(db)
                 .ChangeAsync(user, Surface.GAMEPLAY, currentPassword, newPassword);
 
-            // Every older session dies with the bumped version; keep this one signed in on the
-            // surface it came from (the portal cookie, if any, is now stale by design).
             Cookies.SetSession(http, Surface.GAMEPLAY, tokens.SignSession(Surface.GAMEPLAY,
                 new SessionTokenPayload(user.Id.ToString(), user.Role.ToString(), changed.TokenVersion)));
 
@@ -168,8 +163,6 @@ public static class PlayerAccountRoutes
                     matchId = reader.GetGuid(0),
                     label = reader.GetString(1),
                     status = reader.GetString(2),
-                    // Migration 0035 made `scheduled_at` nullable; a match with no clock yet is
-                    // a normal row, so the read must not throw on SQL NULL (BACKLOG #26).
                     scheduledAt = reader.IsDBNull(3) ? (DateTime?)null : reader.GetDateTime(3),
                     slug = reader.GetString(4),
                     tournamentId = reader.GetGuid(5).ToString(),

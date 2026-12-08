@@ -4,11 +4,6 @@ import { errorMessage } from "@shared/lib/error-text"
 import type { MatchQuestion } from "@shared/wire/questions"
 import type { MatchDetail } from "@shared/wire/tournament"
 
-/**
- * The match's frozen questions, answers included. The live view strips an answer until its
- * question is open — the desk correcting points has to read them all, so this asks the match
- * itself, and only while the form is open.
- */
 export function useRegradeQuestions(tournamentId: string, matchId: string, enabled: boolean) {
     const query = useQuery({
         queryKey: ["match-detail", tournamentId, matchId],

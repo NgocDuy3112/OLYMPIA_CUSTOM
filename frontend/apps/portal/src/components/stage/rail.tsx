@@ -7,20 +7,14 @@ export interface CardData {
     id: string
     name: string
     points: number
-    /** The verdicts the console holds for the seat, keyed by question id. The card
-     *  marks a question when a verdict appears here, and at no other time. */
     verdicts?: SeatVerdicts
     answer?: string
     answeredMs?: number | null
-    /** The seat pressed the bell — the card draws the bell on its own, no text. */
     buzzed?: boolean
     buzzMs?: number | null
     value?: string
-    /** The presses the console holds for this seat, keyed by question — the card
-     *  plays their mark the moment they land. */
     heldVerdicts?: SeatVerdicts
     badge?: { text: string; tone: "primary" | "amber" | "emerald" }
-    /** The seat sent its keyword — the badge carries the text, this is the fact. */
     keywordSubmitted?: boolean
     icon?: "star"
     ring?: "selected" | "active"

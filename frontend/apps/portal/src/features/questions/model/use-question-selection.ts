@@ -4,14 +4,11 @@ import type { BankQuestion } from "./types"
 export interface QuestionSelection {
     selected: Map<string, BankQuestion>
     toggleSelect: (row: BankQuestion) => void
-    /** Tick every row the page is showing, or clear them if they are all ticked. */
     toggleAll: (rows: BankQuestion[]) => void
-    /** Untick one row — the one an action just acted on. */
     deselect: (rowId: string) => void
     clearSelection: () => void
 }
 
-/** Bulk actions operate on the rows ticked here; the row itself is kept so the bar can name its buckets. */
 export function useQuestionSelection(): QuestionSelection {
     const [selected, setSelected] = useState<Map<string, BankQuestion>>(new Map())
 

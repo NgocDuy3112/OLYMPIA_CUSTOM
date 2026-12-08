@@ -106,8 +106,6 @@ public partial class VeDichTurnTests
         Assert.False(VeDichTurn.Phase1Complete(s));
         s = VeDichTurn.ConfirmPicks(s);
 
-        // Model A: no turn advancing — the console closes the batch question by
-        // question, and phase 1 only ends when the last one is closed.
         for (var i = 0; i < ids.Count; i++)
         {
             s = ClosePlayed(s, ids[i]);
@@ -118,8 +116,6 @@ public partial class VeDichTurnTests
     [Fact]
     public void Transitions_CloseQuestionRefusesAQuestionNobodySawOrClocked()
     {
-        // Phase-1 asymmetry fix: closing marks the question played for good, so an
-        // untouched one may not be closed (mirrors phase 2's started-question guard).
         var state = VeDichTurn.CreateVeDich(Pool, OrderedPlayers);
         var ids = state.Remaining.Where(q => q.Value == 20).Take(OrderedPlayers.Count)
             .Select(q => q.Id).ToList();
@@ -186,8 +182,6 @@ public partial class VeDichTurnTests
         var s = VeDichTurn.BeginPhase2(Phase1Done());
         Assert.False(VeDichTurn.Phase2Complete(s));
 
-        // Every question left on the board is played: the half-round has nothing
-        // more to hand out, whether or not every player got a turn.
         s = s with { Remaining = [], PendingPicks = [] };
         Assert.True(VeDichTurn.Phase2Complete(s));
     }
@@ -201,7 +195,6 @@ public partial class VeDichTurnTests
         Assert.Equal("NO_TURN", CodeOf(() => VeDichTurn.PickPhase2(s, "c", ["50-1"])));
         Assert.Equal("NO_TURN", CodeOf(() => VeDichTurn.DeclarePower(s, "c", PowerKind.STAR)));
 
-        // "Hết lượt" hands the turn back to the console, it does not name a successor.
         var designated = Designate(s, "c");
         Assert.Equal("c", VeDichTurn.TurnPlayer(designated)?.Id);
         Assert.Null(VeDichTurn.TurnPlayer(VeDichTurn.AdvanceTurn(designated)));
@@ -219,7 +212,6 @@ public partial class VeDichTurnTests
 
     private static VeDichState Phase1Done()
     {
-        // Model A: one confirmed question per player, then play the whole batch.
         var s = VeDichTurn.CreateVeDich(Pool, OrderedPlayers);
         var ids = s.Remaining.Where(q => q.Value == 20).Take(OrderedPlayers.Count)
             .Select(q => q.Id).ToList();
@@ -294,11 +286,6 @@ public partial class VeDichTurnTests
     private static VeDichState Phase1(params string[] ids)
         => VeDichTurn.CreateVeDich(Pool, ids.Select(id => Player(id, 0)).ToList());
 
-    // ---- Phase-2 grading flow --------------------------------------------------
-    // A verdict press is the verdict: the engine books the payout at the press, and
-    // closing the question is its own step (rules §7.4). `Resolve` keeps the old
-    // one-liners reading the same while exercising both steps, so the scoring table
-    // below still guards the numbers it always did.
 
     /// <summary>Plays a question out the way the console does — reveal, clock, close.</summary>
     private static VeDichState PlayAndClose(VeDichState state, string now)
@@ -317,9 +304,6 @@ public partial class VeDichTurnTests
         VeDichState state, bool answererCorrect, bool? buzzerCorrect, string? now = null)
     {
         var open = state.Open!;
-        // Phase 1 grades with facts, never with the engine score: the flow there is a
-        // close alone. Phase 2 books at the press, and the close waits for the buzz
-        // window to be over — closing far in the future is the operator waiting it out.
         if (state.Phase == 1) return PlayAndClose(state, now ?? At(600));
         var closeAt = At(600);
         var next = Press(state, open.Answerer, answererCorrect);

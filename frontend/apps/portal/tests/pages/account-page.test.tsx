@@ -47,7 +47,6 @@ describe("AccountPage", () => {
     it("reads the profile from me instead of offering an edit form", async () => {
         renderAccount()
 
-        // Q4: the profile is read-only in v1 — the operator sees it, the admin changes it.
         expect(await screen.findByText("Ngọc Duy")).toBeInTheDocument()
         expect(screen.getByText("ngoc.duy")).toBeInTheDocument()
         expect(screen.getByText("duy@example.com")).toBeInTheDocument()
@@ -124,7 +123,6 @@ describe("AccountPage", () => {
             pendingToken: "pending-1",
             code: "123456",
         })
-        // The confirm refetches `me` — that is what turns the badge back to "Đang bật".
         expect(calls.some(([url]) => url === "/portal/auth/me")).toBe(true)
     })
 

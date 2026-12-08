@@ -42,9 +42,6 @@ public class TieBreakGuardTests
     [Fact]
     public void Advance_refuses_while_the_window_is_locked()
     {
-        // No console action locks the window any more — a tie-break stored before
-        // that action was removed can still carry `locked: true` (upgrade-on-read),
-        // so the guard has to hold.
         var open = Open();
         var locked = open with { Window = open.Window.Lock() };
 

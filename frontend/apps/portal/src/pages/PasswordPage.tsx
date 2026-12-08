@@ -6,11 +6,6 @@ import { authNextTarget } from "@shared/results/links"
 import { PasswordForm } from "@shared/settings/PasswordForm"
 import { isUnauthorized, useChangePassword, useMe } from "@/lib/session"
 
-/**
- * Operator floor — mirrors `AdminService.MinPasswordLength` (12). The player floor
- * is 8 (`shared/results/ChangePasswordPage.tsx`); two levels, one constant each
- * (design-review §Q2).
- */
 const OPERATOR_PASSWORD_MIN = 12
 
 function safeNext(raw: string | null): string {
@@ -18,11 +13,6 @@ function safeNext(raw: string | null): string {
     return raw
 }
 
-/**
- * `/password` on the PORTAL app. It lives here, not in `@shared/results`, because
- * the portal holds `portal_session` and must call `/portal/auth/*`: the shared page
- * posted to the gameplay surface and 401'd for every operator (design-review P2).
- */
 export function PasswordPage() {
     const [params] = useSearchParams()
     const navigate = useNavigate()

@@ -7,9 +7,6 @@ using Xunit;
 
 namespace AOC.Tests.Modules;
 
-// The player screens print the elapsed time with three decimals ("(3.504s)"), so
-// the echo the view hands them has to keep three — a one-decimal round would show
-// a time the answer never had.
 public class SubmissionEchoTests
 {
     private const string Now = "2026-01-01T12:00:41.000Z";

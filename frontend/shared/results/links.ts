@@ -11,7 +11,6 @@ export function gameplayMatchUrl(tournamentId: string, matchId: string): string 
     return `${base}/tournaments/${tournamentId}/matches/${matchId}`
 }
 
-/** The LED view an operator opens while another desk drives the match. */
 export function gameplayAudienceUrl(tournamentId: string, matchId: string): string {
     return `${gameplayMatchUrl(tournamentId, matchId)}/audience`
 }

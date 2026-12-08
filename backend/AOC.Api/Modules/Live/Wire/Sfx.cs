@@ -69,8 +69,6 @@ public static class Sfx
             case LiveAction.VeDichJudge judgeAnswer:
                 return judgeAnswer.Correct ? "vd_dung.ogg" : "vd_sai.ogg";
             case LiveAction.VeDichJudgeAll judgeBatch:
-                // One press of "Chấm điểm" grades every seat: the batch rings once,
-                // with the success cue if anybody was ticked and the miss otherwise.
                 return judgeBatch.Verdicts.Any(v => v.Correct) ? "vd_dung.ogg" : "vd_sai.ogg";
 
             case LiveAction.VeDichStartClock:
@@ -113,7 +111,6 @@ public static class Sfx
             return open.Power is not null ? budget : "vd_5s.mp3";
         }
 
-        // Revealing a question only shows it — the clock music belongs to the clock press.
         if (action is LiveAction.VeDichReveal) return null;
 
         return open.Window.OpenedAt is not null ? budget : null;

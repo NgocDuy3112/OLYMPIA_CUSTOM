@@ -63,8 +63,6 @@ public class VeDichViewTests
 
     private static VeDichState Resolve(VeDichState state, bool answererCorrect, bool? buzzerCorrect, string now)
     {
-        // Phase 1 grades with facts, not with the engine score: a played question is
-        // simply closed there.
         if (state.Phase == 1)
         {
             var played = state;
@@ -137,8 +135,6 @@ public class VeDichViewTests
     [Fact]
     public void TheTurnPlayerFollowsTheDesignatedSeatNotTheRosterOrder()
     {
-        // Phase 2 sorts the roster by score ascending; the console's pick is what
-        // decides the turn, not that order.
         var state = VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2"), Player("u3")]);
         state = VeDichTurn.BeginPhase2(state);
         state = VeDichTurn.SetTurn(state, "u3");
@@ -169,8 +165,6 @@ public class VeDichViewTests
     [Fact]
     public void AfterTheAnswerClockRunsOutTheOtherPlayersGetTheirBuzz()
     {
-        // §7.4: the turn player answers orally, the question's clock runs out, then
-        // the console opens the 5 s buzz window — everyone but the answerer may buzz.
         var opened = VeDichTurn.OpenPhase2Question(
             VeDichTurn.PickPhase2(VeDichTurn.SetTurn(
                 VeDichTurn.BeginPhase2(VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")])),
@@ -196,8 +190,6 @@ public class VeDichViewTests
     [Fact]
     public void AFallenChoiceQuestionShipsNoOptionsOnTheOralTurn()
     {
-        // §7.4: a 20/30 question that falls from chung into rieng is answered orally, no
-        // audience face — how it is answered belongs to the variant, not to its bucket.
         var state = VeDichTurn.RevealQuestion(
             VeDichTurn.OpenPhase2Question(
                 VeDichTurn.PickPhase2(VeDichTurn.SetTurn(
@@ -214,8 +206,6 @@ public class VeDichViewTests
     [Fact]
     public void AChoiceQuestionOnTheTypedChungTurnKeepsItsOptions()
     {
-        // The chung turn the console actually plays: one question per player, a confirmed
-        // batch, and a typed window — options there are the answer box.
         var chung = VeDichTurn.ConfirmPicks(VeDichTurn.PickRound(
             VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")]), ["20-1", "20-2"]));
         var state = VeDichTurn.RevealQuestion(

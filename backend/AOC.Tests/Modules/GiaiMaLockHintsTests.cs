@@ -62,8 +62,6 @@ public class GiaiMaLockHintsTests
     [Fact]
     public void SubmitKeyword_registers_a_contestant_the_round_never_opened()
     {
-        // A seat that joined after the round started, or one that never answered a hint:
-        // §7.2 still owes them the keyword, so the submit opens them rather than refusing.
         var (next, facts) = GiaiMaApplier.Apply(
             OpenHint(), new LiveAction.GiaiMaSubmitKeyword("late", "q1", "MƯA"), Ctx());
 

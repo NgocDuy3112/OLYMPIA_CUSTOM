@@ -1,11 +1,6 @@
 import { Link } from "react-router-dom"
 import { buttonVariants } from "@shared/ui/button"
 
-/**
- * The door to `/settings`. It lives in two very different frames — the deck's
- * lobby stage (container-query units, no page chrome) and the plain gate card —
- * so it takes a tone instead of being restyled at each call site.
- */
 export function SettingsLink({ tone = "card" }: { tone?: "card" | "deck" }) {
     if (tone === "deck") {
         return (

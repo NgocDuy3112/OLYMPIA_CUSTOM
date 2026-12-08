@@ -160,8 +160,6 @@ public sealed class PlayerLiveHub(
         var userId = user.Id;
         var tokenVersion = user.TokenVersion;
 
-        // Assigned once the subscription is made, so a push that finds the seat gone can
-        // let go of it without waiting for the socket to fall over.
         Action stop = () => { };
 
         async Task SendAsync(PublishScope _, CancellationToken token)
@@ -169,10 +167,6 @@ public sealed class PlayerLiveHub(
             using var scope = scopes.CreateScope();
             var provider = scope.ServiceProvider;
 
-            // The seat can go away under a live screen: the console ejects the contestant,
-            // or the whole match is erased. The frame is what tells the screen to re-read,
-            // and the re-read lands on its own gate ("không còn trong trận" / "trận đã bị
-            // xoá"); pushing to it forever would leave it showing a match it is not in.
             MatchEntity? matchRow = null;
             try
             {
@@ -180,7 +174,6 @@ public sealed class PlayerLiveHub(
             }
             catch (MatchError)
             {
-                // The match row is gone: nothing left to push, and nothing to push it to.
             }
             if (matchRow is null || !MatchSeats.IsSeatedInMatch(matchRow.PlayersList, userId))
             {
@@ -283,8 +276,6 @@ public sealed class PlayerLiveHub(
                 {
                     var result = await submit.SubmitBuzzAsync(
                         Guid.Parse(MatchId), user.Id, SubmitService.ReadPressedAt(data));
-                    // Same post-commit voice rule as the REST command path: this hub is the
-                    // route a player's browser actually uses during a match.
                     AOC.Api.Modules.Discord.DiscordHooks.Buzz(http, Guid.Parse(MatchId));
                     await PushAsync(Protocol.Ack("buzz", result, requestId));
                     break;

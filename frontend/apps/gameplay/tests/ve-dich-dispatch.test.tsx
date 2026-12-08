@@ -64,10 +64,6 @@ const openQ = {
     },
 }
 
-/**
- * Regression for review C1: a ve-dich view without an open question used to
- * dereference `open[0]` and take the whole screen down (no ErrorBoundary).
- */
 describe("ve-dich screens survive an empty open[]", () => {
     it("chung screen renders instead of throwing", () => {
         expect(() => render(<VeDichChungAOCPlayer ctx={ctx()} />)).not.toThrow()
@@ -90,11 +86,6 @@ describe("ve-dich screens survive an empty open[]", () => {
     })
 })
 
-/**
- * Regression: after the controller confirms the round's picks, the console
- * moves to the chung screen — but the players stayed on the pick board until a
- * chip happened to open a question.
- */
 describe("ve-dich dispatch follows picksConfirmed, not just open[]", () => {
     it("phase 1 with confirmed picks leaves the pick board even before a chip is clicked", () => {
         const confirmed = ctx({
@@ -105,7 +96,6 @@ describe("ve-dich dispatch follows picksConfirmed, not just open[]", () => {
             }),
         })
         render(<>{veDichAOC.render(confirmed)}</>)
-        // The pick board is gone — its grid is what the pick screen paints.
         expect(screen.queryByTitle("Câu 20 điểm đã chọn — chờ xác nhận")).toBeNull()
         expect(document.querySelector('[style*="grid-template-columns"]')).toBeNull()
         expect(screen.getByText("Lượt chung")).toBeInTheDocument()
@@ -132,23 +122,13 @@ describe("ve-dich dispatch follows picksConfirmed, not just open[]", () => {
             }),
         })
         render(<>{veDichAOC.render(old)}</>)
-        // rules.md §7.3: staged (`pending`) picks stay on the board and can still
-        // be dropped — only console `Xác nhận` moves the room to the play screen.
-        // A frame without a console block therefore reads as "not confirmed".
         expect(document.querySelector('[style*="grid-template-columns"]')).not.toBeNull()
-        // Staged, not played: the board must not claim the question is used.
         expect(screen.getByTitle("Câu 20 điểm đã chọn — chờ xác nhận")).toBeInTheDocument()
         expect(screen.queryByTitle("Câu 20 điểm đã dùng")).toBeNull()
         expect(screen.getByText("Lượt chung")).toBeInTheDocument()
     })
 })
 
-/**
- * Regression: phase 2 read `picksConfirmed` as "back to the shared board".
- * Once the rieng board is confirmed the console moves to the rieng play screen
- * (portal/src/rounds/ve-dich/logic.tsx:55-58) and never returns to the picker
- * (rules.md §7.4) — the player waited on the chung screen instead.
- */
 describe("ve-dich phase 2 waits on the rieng screen once the picks are confirmed", () => {
     const confirmedPhase2 = { picksConfirmed: true, turnQuestions: ["q1", "q2", "q3"], turnValues: [40, 50, 20] }
 
@@ -170,8 +150,6 @@ describe("ve-dich phase 2 waits on the rieng screen once the picks are confirmed
         expect(screen.queryByTitle("Câu 40 điểm đã chọn — chờ xác nhận")).toBeNull()
         expect(document.querySelector('[style*="grid-template-columns"]')).toBeNull()
         expect(screen.getByText("Lượt cá nhân")).toBeInTheDocument()
-        // The turn's questions are still on screen while the room waits.
-        // The deck describes the turn's questions; "Mở câu" is the console's command.
         expect(screen.getByTitle("Câu 40 điểm — chưa mở")).toBeInTheDocument()
         expect(screen.getByTitle("Câu 50 điểm — chưa mở")).toBeInTheDocument()
     })

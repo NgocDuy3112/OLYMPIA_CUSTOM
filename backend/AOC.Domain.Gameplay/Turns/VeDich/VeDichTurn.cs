@@ -61,14 +61,9 @@ public static class VeDichTurn
 
     public static bool Phase1Complete(VeDichState state)
     {
-        // Model A: the console confirms one question per player, then walks that
-        // batch question by question. Phase 1 ends when the whole confirmed batch
-        // has been played out — not after N turns.
         if (state.Phase != 1 || state.Open is not null) return false;
         if (state.PendingPicks.Count > 0) return false;
         var batch = state.TurnQuestions ?? [];
-        // Legacy turn-by-turn states have no confirmed batch: they are done once
-        // every player had a turn (and at least one question was played).
         if (batch.Count == 0)
             return state.Played.Count > 0 && state.Played.Count >= state.Players.Count;
         return batch.All(q => state.Played.Any(p => p.Id == q.Id));
@@ -195,8 +190,6 @@ public static class VeDichTurn
     {
         if (state.Open is not null) throw Err("ALREADY_OPEN", "a question is already open");
         if (state.PendingPicks.Count == 0) throw Err("NOTHING_PICKED", "pick the questions first");
-        // L6: the chung board gives every player one question of their own before
-        // the console confirms the batch.
         if (state.Phase == 1 && state.PendingPicks.Count != state.Players.Count)
             throw Err("INVALID_PICKS",
                 $"phase 1 confirms one question per player — picked {state.PendingPicks.Count} for {state.Players.Count} players");
@@ -235,8 +228,6 @@ public static class VeDichTurn
     public static VeDichState OpenPending(VeDichState state, string questionId)
     {
         if (state.Phase != 1) throw Err("WRONG_PHASE", "openPending only applies in Phase 1");
-        // Model A: the console confirms the batch before any question of it goes
-        // on stage — an unconfirmed pick set is still editable (pickRound/clearPicks).
         if (!state.PicksConfirmed)
             throw Err("PICKS_NOT_CONFIRMED", "confirm the picked questions first");
         var question = state.PendingPicks.FirstOrDefault(q => q.Id == questionId)
@@ -300,8 +291,6 @@ public static class VeDichTurn
     public static VeDichState CloseQuestion(VeDichState state, string? nowIso = null)
     {
         if (state.Open is not { } open) return state;
-        // Mirrors phase 2: a question nobody has seen or clocked yet is not played,
-        // and closing it would mark it played for good (burning a board question).
         if (!open.Revealed) throw Err("NOT_REVEALED", "reveal the question first");
         if (!open.Window.HasStarted)
             throw Err("CLOCK_NOT_STARTED", "the question's clock has not started yet");
@@ -320,8 +309,6 @@ public static class VeDichTurn
                         $"{seat} has no verdict yet — grade every seat before closing the question");
             }
         }
-        // A closed question has been played: it leaves every pool for good, so
-        // neither a later advance nor phase 2 can pick it up again.
         var question = open.Question;
         return state with
         {
@@ -365,8 +352,6 @@ public static class VeDichTurn
         {
             Remaining = state.Remaining.Concat(state.PendingPicks).ToList(),
             PendingPicks = [],
-            // The strip is the confirmed batch: clearing the picks clears it too,
-            // otherwise the console keeps showing questions that went back to the board.
             TurnQuestions = [],
             PicksConfirmed = false
         };
@@ -387,7 +372,6 @@ public static class VeDichTurn
             throw Err("NOTHING_OPEN", "pick the turn's questions first");
         if (power is null)
         {
-            // Nothing was spent yet — cancelling hands the turn's power back.
             var cleared = state.Players.Select(p => p.Id == playerId
                 ? p with { Powers = p.Powers.Unstage() }
                 : p).ToList();
@@ -395,7 +379,6 @@ public static class VeDichTurn
         }
 
         var owner = state.Players.First(p => p.Id == playerId);
-        // An empty set means the turn's single power was already spent.
         if (owner.Powers.Available.Count == 0)
             throw Err("POWER_UNAVAILABLE", "the turn's power was already used");
         if (owner.Powers.UsedThisTurn)
@@ -460,8 +443,6 @@ public static class VeDichTurn
 
         if (state.Open.Window.Locked)
             throw Err("ALREADY_OPEN", "the answer window is locked");
-        // The clock is a budget, not a stopwatch: starting it again would hand the
-        // answerer a fresh countdown.
         if (state.Open.Window.HasStarted)
             throw Err("ALREADY_OPEN", "the question's clock already started");
 
@@ -492,8 +473,6 @@ public static class VeDichTurn
             throw Err("WRONG_PHASE", "the buzz window only exists in Về đích Riêng (phase 2)");
         if (state.Open.Window.Mode != AnswerMode.Oral)
             throw Err("ALREADY_OPEN", "the buzz window already happened");
-        // L5: the buzz window may only open once the question's clock has run out —
-        // no early buzz and no buzz before the clock was ever started.
         if (!state.Open.Window.HasStarted)
             throw Err("CLOCK_NOT_STARTED", "the question's clock has not started yet");
         if (state.Open.Window.IsOpen(nowIso))
@@ -625,11 +604,7 @@ public static class VeDichTurn
         if (state.Open is not null) throw Err("ALREADY_OPEN", "finish the open question first");
         return state with
         {
-            // "Hết lượt" ends the turn without naming the next one: the console
-            // designates who plays next by clicking their card (SetTurn).
             SelectedPlayerId = null,
-            // Unplayed picks go back to the pool so a later turn can play them.
-            // Played questions are absent from PendingPicks and stay off the board.
             Remaining = state.Remaining.Concat(state.PendingPicks).ToList(),
             PendingPicks = [],
             TurnQuestions = [],
@@ -646,8 +621,6 @@ public static class VeDichTurn
 
         if (!state.Players.Any(p => p.Id == playerId))
             throw Err("INVALID_PLAYER", $"{playerId} is not playing this round");
-        // Re-selecting the designated player keeps their turn exactly as it is —
-        // the pick batch on screen must survive a stray click on the same card.
         if (state.SelectedPlayerId == playerId) return state;
 
         return state with
@@ -702,8 +675,6 @@ public static class VeDichTurn
         var swappable = open is not null && Swappable(open);
         var powers = turnPlayer?.Powers;
 
-        // The three guards a close has to pass in phase 2 read as one: the answer is
-        // closed and every seat it scores is graded.
         var closeSettled = open is not null
             && open.Revealed
             && open.Window.HasStarted
@@ -717,10 +688,6 @@ public static class VeDichTurn
             CanReveal = open is not null && !open.Revealed,
             CanStartClock = open is not null
                 && open.Revealed && !open.Window.Locked && !open.Window.HasStarted,
-            // Opening the buzz window is a state, not a clock reading: the console can
-            // press it as soon as the question's clock exists, and the clock-out guard
-            // that the button must respect is the countdown the console is already
-            // ticking (§7.4: no early buzz). The engine still refuses CLOCK_STILL_RUNNING.
             CanOpenBuzz = state.Phase == 2
                 && open is not null
                 && open.Window.Mode == AnswerMode.Oral
@@ -740,8 +707,6 @@ public static class VeDichTurn
                 && open is null
                 && state.PendingPicks.Count > 0
                 && powers?.Staged is not null,
-            // "Hết lượt" is the way back to the pick screen: it waits until every one of
-            // the turn's questions has left the board (closed by hand, or never picked).
             CanEndTurn = state.Phase == 2
                 && state.PendingPicks.Count == 0
                 && open is null

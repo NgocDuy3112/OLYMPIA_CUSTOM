@@ -10,10 +10,6 @@ import {
 import { useTournaments, type Tournament } from "@/lib/tournaments"
 import { DISCORD_SHAPE, discordValue } from "@/lib/discord"
 
-/**
- * The open dialog names a player by id, never by value: a roster edit behind the dialog (a
- * tournament chip removed, the account erased) has to reach what the dialog shows.
- */
 export type DeskDialog =
     | { kind: "edit"; userId: string; name: string; email: string; discord: string }
     | { kind: "enroll"; userId: string; tournamentId: string }
@@ -27,16 +23,12 @@ export function usePlayersDesk() {
     const leave = useRemoveFromTournament()
     const erase = useDeletePlayer()
 
-    // Three mutually exclusive dialogs with their own fields live in one slot, so
-    // opening one cannot leave another one's fields behind.
     const [dialog, setDialog] = useState<DeskDialog | null>(null)
 
     const allTournaments: Tournament[] = tournaments.data?.items ?? []
 
     const rows = players.data?.items ?? []
     const enrolledSomewhere = rows.filter((row) => row.enrollments.length > 0).length
-    // The dialog reads the roster, not the row it was opened with: a chip that was just
-    // removed, or an account that was just erased, has to be gone from the dialog too.
     const dialogPlayer = dialog === null ? null : rows.find((row) => row.userId === dialog.userId) ?? null
 
     const openFor = (row: PlayerRow) =>

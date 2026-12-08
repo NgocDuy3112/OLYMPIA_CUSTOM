@@ -62,7 +62,6 @@ public class OperatorEmailTests : IDisposable
 
         db.ChangeTracker.Clear();
         var stored = await db.Users.AsNoTracking().SingleAsync(u => u.Id == createdOperator.OperatorId);
-        // Normalised the same way as every other door (shared PlayerProfileRules).
         Assert.Equal("duy@example.com", stored.Email);
         Assert.False(stored.EmailVerified);
 
@@ -119,7 +118,6 @@ public class OperatorEmailTests : IDisposable
     [DbFact]
     public void The_operator_password_floor_has_one_source()
     {
-        // Q2: AdminService keeps the name, the value lives in the shared rules.
         Assert.Equal(12, AdminService.MinPasswordLength);
     }
 

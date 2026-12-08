@@ -9,7 +9,8 @@ import {
     CardHeader,
     CardTitle,
 } from "@shared/ui/card"
-import { googleLoginLink, useAuthMethods, usePasswordLogin, usePasswordRegister } from "@shared/session"
+import { useAuthMethods, usePasswordLogin, usePasswordRegister } from "@shared/session"
+import { googleLoginLink } from "@/lib/google-login"
 import { authNextTarget } from "@shared/results/links"
 import { cn } from "cn"
 

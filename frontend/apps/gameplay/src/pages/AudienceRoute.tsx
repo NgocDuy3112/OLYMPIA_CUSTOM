@@ -17,10 +17,6 @@ function Notice({ title, body, role }: { title: string; body: string; role: "sta
     )
 }
 
-/**
- * The LED view, on the gameplay host: exactly what the audience sees — no answers, no
- * controls — so an operator on another desk can watch the match without the console.
- */
 export function AudienceRoute() {
     const { tournamentId = "", matchId = "" } = useParams()
     const live = useAudienceLive(tournamentId, matchId)

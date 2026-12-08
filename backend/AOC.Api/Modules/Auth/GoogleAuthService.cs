@@ -39,11 +39,6 @@ public sealed class GoogleAuthService(AOCDbContext db)
                 ?? throw new SignInException("OAuth account points to a missing user");
             if (user.DisabledAt is not null) throw new SignInException("Account disabled");
 
-            // The player owns their profile once the account exists. DisplayName is what
-            // /api/auth/profile writes, and nothing can tell "chosen by the player" from
-            // "synced from Google", so syncing here would swallow every rename at the next
-            // login. AvatarUrl is nullable, so an empty one can still be filled — that keeps
-            // the Google picture for anyone who never set their own (docs/design-review J6).
             if (user.AvatarUrl is null && !string.IsNullOrEmpty(claims.Picture))
             {
                 user.AvatarUrl = claims.Picture;

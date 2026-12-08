@@ -79,8 +79,6 @@ public static class LiveFacts
                     ["stagedPower"] = LiveView.StagedPowerOf(turnPlayer),
                     ["turnPowerUsed"] = turnPlayer?.Powers.UsedThisTurn ?? false
                 };
-                // "How many questions did the current player pick" only exists in
-                // phase 2 (one player picks a batch); phase 1 picks a shared set.
                 if (state.Phase == 2) facts["turnPicked"] = state.TurnPicked;
                 return facts;
             }

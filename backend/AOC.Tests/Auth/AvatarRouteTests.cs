@@ -43,7 +43,6 @@ public class AvatarRouteTests : IDisposable
 
     public AvatarRouteTests()
     {
-        // Test seam, not production: no bucket, no network — the PUT/DELETE are captured instead.
         MediaStorage.ObjectStore = (file, key) =>
         {
             storedKey = key;

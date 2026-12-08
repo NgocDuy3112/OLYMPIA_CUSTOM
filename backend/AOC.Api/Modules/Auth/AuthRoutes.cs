@@ -33,10 +33,6 @@ public static class AuthRoutes
             return Results.Json(new { ok = true }, JsonApi.Options);
         }).RequireRateLimiting("strict10").DisableAntiforgery();
 
-        // D2 (design-portal-account §6.4): replace the operator's authenticator after they prove
-        // the account password — a lost phone must not lose the account. The answer carries a
-        // pending token for the EXISTING confirm above instead of a second confirm endpoint: that
-        // path already sets TotpEnabledAt on the first good code, for enrollment and re-enroll alike.
         app.MapPost("/portal/auth/mfa/reenroll", async (HttpContext http) =>
         {
             var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
@@ -65,8 +61,6 @@ public static class AuthRoutes
             return Results.Json(PublicUsers.Of(user), JsonApi.Options);
         });
 
-        // The portal twin of POST /api/auth/change-password: a portal operator only holds a
-        // portal_session, so the gameplay route (RequireAuthAsync(GAMEPLAY)) can never serve them.
         app.MapPost("/portal/auth/change-password", async (HttpContext http) =>
         {
             var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");
@@ -77,8 +71,6 @@ public static class AuthRoutes
             var service = http.RequestServices.GetRequiredService<PortalAccountService>();
             var changed = await service.ChangePasswordAsync(user, currentPassword, newPassword);
 
-            // Every older session dies with the bumped version; keep this one signed in on the
-            // portal surface only (the gameplay cookie, if any, is now stale by design).
             var tokens = http.RequestServices.GetRequiredService<SessionTokens>();
             Cookies.SetSession(http, Surface.PORTAL, tokens.SignSession(Surface.PORTAL,
                 new SessionTokenPayload(user.Id.ToString(), user.Role.ToString(), changed.TokenVersion)));

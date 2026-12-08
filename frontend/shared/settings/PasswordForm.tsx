@@ -4,31 +4,20 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@sh
 import { Input } from "@shared/ui/input"
 
 export interface PasswordFormValue {
-    /** Absent on the first-set path: the invitee (or a Google-only player) has no password yet. */
     currentPassword?: string
     newPassword: string
 }
 
 export interface PasswordFormProps {
-    /** `false` = first-set: the current-password field is not rendered at all. */
     hasPassword?: boolean
-    /** The surface's floor — 12 for an operator (AdminService.MinPasswordLength), 8 for a player. */
     minLength: number
     pending: boolean
-    /** Server message, already localised by the API. */
     error: string | null
-    /** What the wrong-current-password message belongs to; defaults to the server message. */
     currentError?: string | null
     title?: string
     onSubmit: (value: PasswordFormValue) => void
 }
 
-/**
- * The password form, with no opinion about the surface it is rendered on: the page
- * owns the hook and the route (`/password` on each app), this component owns the
- * fields, the client-side checks and the busy/error states. The floor is a prop
- * because the two audiences have different ones (design-review §J4, Q2).
- */
 export function PasswordForm({
     hasPassword = true,
     minLength,

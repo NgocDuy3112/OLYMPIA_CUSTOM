@@ -2,10 +2,6 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useSocketStream, useHubInvoker } from "@shared/lib/ws"
 
-/**
- * The handshake ack ASP.NET Core SignalR really sends: a bare JSON object with no
- * `type` (`{}`, captured from the live server). Every hub message after it carries `type`.
- */
 const HANDSHAKE_ACK = {}
 
 class FakeSocket {
@@ -31,7 +27,6 @@ class FakeSocket {
         this.onclose?.({ code: 1000 } as CloseEvent)
     }
 
-    /** Test helper: the socket agreed to open. */
     open() {
         this.readyState = FakeSocket.OPEN
         this.onopen?.(new Event("open"))
@@ -48,7 +43,6 @@ function last(): FakeSocket {
     return socket
 }
 
-/** The socket failed without ever reaching live — exactly what a pre-upgrade 401 looks like. */
 function dropCurrent() {
     act(() => {
         const socket = last()
@@ -57,7 +51,6 @@ function dropCurrent() {
     })
 }
 
-/** Five straight misses escalate 2 · 4 · 8 · 16 · 30 s before the slow probe takes over. */
 const FAST_BACKOFF = [2_000, 4_000, 8_000, 16_000, 30_000]
 
 function failIntoSlowProbe() {
@@ -92,7 +85,6 @@ describe("useSocketStream — connection state and resync signal", () => {
         expect(result.current.status).toBe("live")
         expect(result.current.generation).toBe(1)
 
-        // A repeated ack is not a new connection, so it must not force a resync.
         act(() => {
             last().push(HANDSHAKE_ACK)
         })
@@ -128,7 +120,7 @@ describe("useSocketStream — connection state and resync signal", () => {
         const first = last()
 
         act(() => {
-            first.close() // remote hang-up
+            first.close()
         })
         expect(result.current.status).toBe("reconnecting")
 
@@ -224,11 +216,9 @@ describe("useSocketStream — connection state and resync signal", () => {
     it("settles into a 60s slow probe after five straight misses that never go live", () => {
         const { result } = renderHook(() => useSocketStream("/live/stream", true, () => {}))
 
-        // The escalating backoff covers the first five misses: 2 + 4 + 8 + 16 + 30 s.
         failIntoSlowProbe()
         expect(FakeSocket.all).toHaveLength(6)
 
-        // The sixth miss probes once a minute instead of hammering every 30 s.
         dropCurrent()
         act(() => {
             vi.advanceTimersByTime(59_000)
@@ -239,21 +229,19 @@ describe("useSocketStream — connection state and resync signal", () => {
         })
         expect(FakeSocket.all).toHaveLength(7)
 
-        // A slow probe is still a retry: the stream never lies about being stopped.
         expect(result.current.status).toBe("reconnecting")
     })
 
     it("lets a manual reconnect restart the fast backoff from the slow probe", () => {
         const { result } = renderHook(() => useSocketStream("/live/stream", true, () => {}))
         failIntoSlowProbe()
-        dropCurrent() // slow probe armed
+        dropCurrent()
 
         act(() => {
             result.current.reconnect()
         })
         expect(FakeSocket.all).toHaveLength(7)
 
-        // attempt reset by the kick, so the next miss waits 2 s again — not 60 s.
         dropCurrent()
         act(() => {
             vi.advanceTimersByTime(2_000)
@@ -330,7 +318,7 @@ describe("useHubInvoker — an ack never leaves a button pending forever", () =>
     it("rejects when the socket is not ready", async () => {
         const { result } = renderHook(() => useHubInvoker("/live/stream", true))
         act(() => {
-            last().open() // no handshake yet
+            last().open()
         })
         await expect(
             act(async () => {
@@ -354,14 +342,12 @@ describe("one hub — view frames and invocations share a single socket", () => 
         })
         expect(FakeSocket.all).toHaveLength(1)
 
-        // A view frame has no requestId: it goes to the stream consumer.
         const view = { type: "view", data: { view: { version: 7 } } }
         act(() => {
             last().push({ target: "message", arguments: [view] })
         })
         expect(frames).toEqual([{ type: "view", data: { view: { version: 7 } } }])
 
-        // An invocation travels up the very same socket.
         let settled: unknown = null
         await act(async () => {
             const promise = result.current.invoke("Buzz", [{ questionId: "q1" }])
@@ -378,7 +364,6 @@ describe("one hub — view frames and invocations share a single socket", () => 
         })
         expect(settled).toEqual({ ok: true })
         expect(FakeSocket.all).toHaveLength(1)
-        // The ack was consumed by the invoker, not leaked into the stream.
         expect(frames).toHaveLength(1)
     })
 

@@ -53,7 +53,6 @@ public class OperatorAdminTests
         using var db = AuthTestDb.OpenDb();
         var seeded = await SeedAsync(db);
 
-        // The test schema outlives a run: a username has to be unique in the whole table.
         var username = $"ca.dem.{Guid.NewGuid():N}"[..20];
         var updated = await Service(db).UpdateOperatorAsync(seeded.OperatorId,
             Body(new { username, displayName = "Ca đêm 2", email = "" }));

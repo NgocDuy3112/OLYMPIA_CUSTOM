@@ -58,9 +58,6 @@ export function useConsolePlans(input: ConsolePlansInput): ConsolePlans {
     }
 
     const hetLuot = () => {
-        // "Hết lượt" is the round's own ending, not a verdict: Về đích closes the open
-        // question in phase 1 and ends the turn in phase 2. Both read the engine's clock,
-        // never a verdict the console is holding.
         const action = roundModuleOf(roundId)?.hetLuotAction?.({ phase: input.veDich?.phase }) ?? null
         if (action) send(action)
     }

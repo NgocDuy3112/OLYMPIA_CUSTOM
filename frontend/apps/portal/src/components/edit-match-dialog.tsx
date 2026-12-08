@@ -13,11 +13,6 @@ import { Input } from "@shared/ui/input"
 import type { ContestantRow, MatchSeat, MatchSummary } from "@/lib/tournament"
 import { useUpdateMatch } from "@/lib/tournament"
 
-/**
- * One place for the two things a match owns before anyone plays it: its name, and who sits
- * in it. The server freezes both at LIVE, so the button that opens this is only offered
- * while the match is still UPCOMING.
- */
 export function EditMatchDialog({
     tournamentId,
     match,

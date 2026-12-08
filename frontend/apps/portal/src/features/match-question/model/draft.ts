@@ -15,8 +15,6 @@ export function toComposeRows(entries: Entry[]): ComposeRow[] {
         const row: ComposeRow = {
             id: `${entry.sourceId}~${nth}`,
             primary: entry.questionText || entry.sourceId,
-            // The code reads off where the question sits in the match, so it survives a copy
-            // of the same source question landing twice.
             code: questionCodeOf({
                 roundId: entry.roundId,
                 turnId: entry.turnId,

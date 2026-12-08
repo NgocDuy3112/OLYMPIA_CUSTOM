@@ -15,8 +15,6 @@ import { ConsoleControlContext } from "./control-context"
 function ControlBanner({ control }: { control: ConsoleControl }) {
     if (!control.blocked) return null
 
-    // A desk that stopped beating is still the desk in charge — say that out loud, so the
-    // way into the match is one press with a name on it rather than a timeout nobody saw.
     let sentence: ReactNode = (
         <span>
             Chế độ xem — <b>{control.controllerName}</b> đang điều khiển trận này. Mỗi trận
@@ -49,8 +47,6 @@ function ControlBanner({ control }: { control: ConsoleControl }) {
 
 export function Controller({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
     const model = useConsoleModel(tournamentId, matchId)
-    // Fetched only while the regrade form is open: it reads answers the live view keeps
-    // stripped until a question opens.
     const regradeQuestions = useRegradeQuestions(tournamentId, matchId, model.regradeFor !== null)
     let glowKey: GlowKey = "lobby"
     if (model.phase === "deck") glowKey = glowKeyOf(model.facts.v.roundId, model.facts.stage)
@@ -76,9 +72,6 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
         )
     }
 
-    // The lobby is still the desk's screen, and it corrects a score the same way a round
-    // screen does: the question list, so every mark is on the record. A match that has not
-    // gone LIVE yet takes no writes, so its scores stay read-only.
     const lobbyScoresEditable =
         "lobby" in model && !model.control.blocked && model.lobby.status === "LIVE"
     const lobbyRegrade = model.regradeFor !== null && "lobby" in model ? (
@@ -149,8 +142,6 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
                         ...(model.control.blocked ? {} : { onEndMatch: model.endMatch }),
                         endingMatch: model.endingMatch,
                     }}
-                    // Between rounds there is no open question to correct, so the score is
-                    // the match-level one: cộng/trừ cả trận, with the reason on the record.
                     onScoreClick={lobbyScoresEditable ? model.openRegrade : undefined}
                     hint={startErrorHint}
                 />
@@ -170,8 +161,6 @@ export function Controller({ tournamentId, matchId }: { tournamentId: string; ma
     )
     if (roundModule) screen = roundModule.render(facts)
 
-    // Every question of the match, not only the ones this contestant answered: the desk
-    // corrects a missing or wrong award on a question nobody touched too.
     const regradeRows = regradeRowsOf(
         regradeQuestions.questions,
         model.questionMarks,

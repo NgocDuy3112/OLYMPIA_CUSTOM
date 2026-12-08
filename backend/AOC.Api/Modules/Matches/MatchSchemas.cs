@@ -78,7 +78,6 @@ public static class MatchSchemas
             throw Invalid(details);
         }
 
-        // Q2: absent / null / empty means "not scheduled yet"; a value still has to be ISO.
         string? scheduledAt = null;
         if (input.TryGetProperty("scheduledAt", out var scheduledEl)
             && scheduledEl.ValueKind != JsonValueKind.Null)
@@ -170,8 +169,6 @@ public static class MatchSchemas
         if (input.TryGetProperty("label", out _))
             label = Validate.RequiredString(input, "label", minLength: 1);
 
-        // A present `scheduledAt` of `null` clears the schedule (BACKLOG #24): the operator has to
-        // be able to unschedule a match. Only a non-null value goes through the date-time check.
         string? scheduledAt = null;
         if (input.TryGetProperty("scheduledAt", out var sa))
         {

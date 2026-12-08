@@ -47,9 +47,6 @@ public static partial class LiveState
             foreach (var q in played.EnumerateArray())
                 ValidateQuestion(q, details, "played");
 
-        // The round has no turn pointer: phase 2's turn is `selectedPlayerId`, and
-        // phase 1 walks the roster. `turnIndex` in an old row is only read by the
-        // powers upgrade below.
         if (!obj.TryGetProperty("open", out var open))
         {
             details.Add("open: expected object or null");
@@ -210,8 +207,6 @@ public static partial class LiveState
             return players;
 
         var upgraded = new List<VeDichPlayerState>();
-        // Legacy rows numbered the turn player by roster index; new rows name the
-        // player in `selectedPlayerId`, so the upgrade accepts either.
         var selected = raw.TryGetProperty("selectedPlayerId", out var picked)
             && picked.ValueKind == JsonValueKind.String
             ? picked.GetString()

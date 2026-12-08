@@ -6,9 +6,6 @@ using Xunit;
 
 namespace AOC.Tests.Modules;
 
-// A ticked seat with no submitted answer is graded wrong (0 points) and the
-// question still finalizes — the verdict is never dropped in silence, and
-// finalize never refuses with NO_ANSWER because of it.
 public class ButPhaFinalizeTests
 {
     private static readonly RoundRules.ButPhaRules Rules = RuleBatches.ButPha;

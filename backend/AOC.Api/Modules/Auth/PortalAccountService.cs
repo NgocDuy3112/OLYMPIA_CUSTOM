@@ -49,7 +49,6 @@ public sealed class PortalAccountService(AOCDbContext db)
     {
         var tracked = await db.Users.FirstAsync(u => u.Id == user.Id);
 
-        // A lost password is the invite-recovery path (design-review Q1), not this endpoint.
         if (tracked.PasswordHash is null)
             throw ApiException.BadRequest(
                 "Tài khoản chưa có mật khẩu — hãy dùng link mời để đặt lại.");

@@ -141,8 +141,6 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         }
 
         var total = await query.CountAsync();
-        // A match with no time yet keeps its place at the end instead of the top
-        // (PostgreSQL orders NULLs first, which would float every unscheduled row up).
         var items = await query
             .OrderBy(m => m.ScheduledAt == null)
             .ThenBy(m => m.ScheduledAt)
@@ -151,8 +149,6 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
             .Take(page.Limit)
             .ToListAsync();
 
-        // The portal's "Điều khiển" button greys out while another desk holds a live lease,
-        // so the page needs the holder's name and whether that lease is still fresh.
         var holders = items
             .Where(m => m.ControllerId is not null)
             .Select(m => m.ControllerId!.Value)
@@ -174,9 +170,6 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
     {
         var existing = await GetMatchAsync(tournamentId, matchId);
 
-        // Q2: a live match still needs its clock and its Discord channels fixed. Only the fields
-        // that shape the competition (seats, questions, rules, name, stage) freeze at LIVE, and
-        // a mixed payload freezes with them: a patch carrying `label` AND `scheduledAt` is refused.
         var editsCompetition = patch.HasStageId || patch.HasLabel || patch.HasPlayers
             || patch.HasRoundConfigs;
         var editsConfig = patch.HasDiscord || patch.HasScheduledAt;
@@ -194,8 +187,6 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         var tracked = await db.Matches.FirstAsync(m => m.Id == Guid.Parse(matchId));
         if (patch.StageId is not null) tracked.StageId = patch.StageId;
         if (patch.Label is not null) tracked.Label = patch.Label;
-        // A patch carrying `scheduledAt: null` clears the clock (BACKLOG #24). The `Has` flag, not
-        // the value, decides whether the patch owns the field.
         if (patch.HasScheduledAt)
             tracked.ScheduledAt = patch.ScheduledAt is { } scheduledAt
                 ? DateTime.Parse(scheduledAt, null,
@@ -208,8 +199,6 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
             tracked.RoundConfigs = JsonDefaults.Serialize(patch.RoundConfigs);
         if (patch.HasDiscord)
         {
-            // Replace the operator-settable channels; keep the ids the bot owns so saving
-            // the form never orphans an announcement or live-board message.
             var current = tracked.Discord is { } raw
                 ? JsonDefaults.Deserialize<MatchDiscord>(raw) ?? new MatchDiscord()
                 : new MatchDiscord();
@@ -308,10 +297,6 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
         if (match is null)
             throw new MatchError(MatchErrorCode.NOT_FOUND, $"match {matchId} not found");
 
-        // A seat can be taken back at any point: a contestant who typed the wrong code
-        // must not stay in the match because the clock already started. The seats are
-        // the list the match plays from, not the record of what happened — answers,
-        // stats and results keep the user id either way.
         var seats = match.PlayersList;
         if (!MatchSeats.IsSeatedInMatch(seats, uid))
             throw new MatchError(MatchErrorCode.NOT_FOUND, $"no seat for {userId} in match {matchId}");

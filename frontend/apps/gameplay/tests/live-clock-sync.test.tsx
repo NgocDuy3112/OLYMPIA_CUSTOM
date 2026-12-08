@@ -47,8 +47,6 @@ class FakeSocket {
 
 const last = () => FakeSocket.all[FakeSocket.all.length - 1]
 
-// The client clock runs 45 s ahead of the server, the way a laptop with a
-// drifting clock does. Every deadline the server sends is in server time.
 const SERVER_NOW = Date.parse("2026-01-01T12:00:00.000Z")
 const CLIENT_NOW = SERVER_NOW + 45_000
 const DEADLINE = new Date(SERVER_NOW + 10_000).toISOString()
@@ -69,7 +67,6 @@ function view(): PlayerView {
     }
 }
 
-/** The deck's own countdown (use-player-model builds `remaining` the same way). */
 function useDeckCountdown() {
     const live = useLiveMatch("m1", true)
     const open = live.view?.open ?? []
@@ -105,7 +102,6 @@ describe("the player clock — the deck counts down in server time", () => {
         act(() => {
             last().open()
             last().push({})
-            // Wrapped the way the hub delivers it: frame → arguments[0].
             last().push({
                 target: "message",
                 arguments: [
@@ -119,8 +115,6 @@ describe("the player clock — the deck counts down in server time", () => {
             })
         })
 
-        // Server truth: 10 s left. On the raw client clock the deadline is 35 s
-        // in the past, so the deck would show 0:00 and lock its answer box.
         expect(hook.result.current.remaining).toBe(10_000)
         expect(hook.result.current.skew).toBe(SERVER_NOW - CLIENT_NOW)
         hook.unmount()

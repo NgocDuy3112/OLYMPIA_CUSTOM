@@ -32,7 +32,6 @@ public class StandingsNullScheduleTests : IDisposable
         var now = DateTime.UtcNow;
         var matches = await harness.Db.Matches.Where(m => m.TournamentId == tournamentId).ToListAsync();
         matches.Single(m => m.Id == scheduledId).ScheduledAt = new DateTime(2026, 12, 5, 9, 0, 0, DateTimeKind.Utc);
-        // A finished match that nobody bothered to schedule: the row the sort must push last.
         matches.Single(m => m.Id == unscheduledId).ScheduledAt = null;
         await harness.Db.SaveChangesAsync();
 
@@ -67,8 +66,6 @@ public class StandingsNullScheduleTests : IDisposable
         await SeedAsync();
         using var check = AuthTestDb.OpenDb();
 
-        // The shipped group-table path must not throw on a NULL schedule (it used to be
-        // impossible by schema; now it is a normal row).
         var service = new GroupTablesService(check);
         var tables = await service.GetGroupTablesAsync((await TournamentOfAsync(check)).ToString());
 

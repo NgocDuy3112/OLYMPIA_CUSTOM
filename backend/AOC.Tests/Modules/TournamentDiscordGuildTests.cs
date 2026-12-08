@@ -50,7 +50,6 @@ public class TournamentDiscordGuildTests
         });
         await db.SaveChangesAsync();
 
-        // The service re-attaches the row it reads; leave nothing tracked from seeding.
         db.ChangeTracker.Clear();
         return (db, tournamentId);
     }
@@ -103,7 +102,6 @@ public class TournamentDiscordGuildTests
             await service.UpdateTournamentAsync(tournamentId.ToString(),
                 Patch("""{"discordGuildId":"123456789012345678"}"""));
 
-            // The service attaches the row it read; clear before reading it again.
             db.ChangeTracker.Clear();
             var error = await CaptureAsync(() => service.UpdateTournamentAsync(
                 tournamentId.ToString(), Patch("""{"discordGuildId":"not-a-snowflake"}""")));
@@ -164,7 +162,6 @@ public class TournamentDiscordGuildTests
                 """{"name":"Guild cup two","discordGuildId":"999888777666555444"}"""));
             Assert.Equal("999888777666555444", created.DiscordGuildId);
 
-            // A patch that never mentions the key must not clear it.
             db.ChangeTracker.Clear();
             var row = await service.UpdateTournamentAsync(tournamentId.ToString(),
                 Patch("""{"name":"Renamed"}"""));

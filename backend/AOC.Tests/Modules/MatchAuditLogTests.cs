@@ -316,7 +316,6 @@ public class MatchAuditLogTests : IDisposable
                 () => SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR"));
             Assert.Equal(409, error.Status);
 
-            // The GET is read-only: it neither claims the lease nor writes an audit row.
             var reloaded = db.Matches.AsNoTracking().Single(m => m.Id == seeded.MatchId);
             Assert.Equal(seeded.StrangerId, reloaded.ControllerId);
             Assert.Equal(held.ControllerHeartbeatAt, reloaded.ControllerHeartbeatAt);
@@ -341,17 +340,13 @@ public class MatchAuditLogTests : IDisposable
         var app = AppFor(db);
         try
         {
-            // A lease that ran out says the desk is not answering, not that the match is
-            // up for grabs — the log follows the match.
             var refused = await Assert.ThrowsAsync<ApiException>(
                 () => SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR"));
             Assert.Equal(409, refused.Status);
 
-            // Reading must not renew the quiet lease either.
             var reloaded = db.Matches.AsNoTracking().Single(m => m.Id == seeded.MatchId);
             Assert.Equal(held.ControllerHeartbeatAt, reloaded.ControllerHeartbeatAt);
 
-            // The way in is the takeover, and then the log is theirs to read.
             db.Matches.Where(m => m.Id == seeded.MatchId)
                 .ExecuteUpdate(setters => setters.SetProperty(m => m.ControllerId, seeded.OperatorId));
             var http = await SendAsync(app, seeded.MatchId, seeded.OperatorId, "OPERATOR");
@@ -509,7 +504,6 @@ public class MatchAuditLogTests : IDisposable
             Assert.Equal(seeded.LongQuestionText[..MatchLogEntry.QuestionTextMax] + "…",
                 buzz.QuestionRef.Text);
 
-            // Not a single raw user id leaves the server — not even inside details.
             var json = JsonSerializer.Serialize(page, JsonApi.Options);
             Assert.DoesNotContain(seeded.OperatorId.ToString(), json);
             Assert.DoesNotContain(seeded.PlayerId.ToString(), json);
@@ -620,17 +614,14 @@ public class MatchAuditLogTests : IDisposable
             await drafts.RecordReviseAsync(seeded.MatchId, "khoi-dong", seeded.FirstQuestionId,
                 seeded.PlayerId, "Hà Nội", "127.0.0.1", "vitest");
 
-            // The draft shows up in the GET with names resolved …
             var page = await new MatchAuditLogService(db)
                 .ListAsync(seeded.MatchId, seeded.OperatorId, 50, null);
             var drafted = Assert.Single(page.Items);
             Assert.Equal("answer_drafted", drafted.Action);
             Assert.Equal("Trần Thị B", drafted.TargetName);
             Assert.Equal("khoi-dong", drafted.QuestionRef!.RoundId);
-            // … carrying the answer the journal line prints.
             Assert.Equal("Hà Nội", drafted.Details?.GetProperty("answer").GetString());
 
-            // … and the same entry is streamed to the console subscribers of the match.
             var frame = Assert.Single(received);
             Assert.Equal("match_log", frame["type"]);
             var data = Assert.IsType<Protocol.MatchLogFrame>(frame["data"]);
@@ -640,8 +631,6 @@ public class MatchAuditLogTests : IDisposable
             Assert.True(entry.At > DateTime.UtcNow.AddMinutes(-1),
                 "the streamed entry must carry the stored time, not the CLR default");
 
-            // A resubmit only bumps `attempts` in place — no second frame for one
-            // entry, and the answer the line was written with stays as it was.
             await drafts.RecordReviseAsync(seeded.MatchId, "khoi-dong", seeded.FirstQuestionId,
                 seeded.PlayerId, "Đà Nẵng", "127.0.0.1", "vitest");
             Assert.Single(received);

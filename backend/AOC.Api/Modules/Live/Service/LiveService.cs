@@ -52,9 +52,6 @@ public sealed partial class LiveService
     public async Task<MatchController> ClaimControlAsync(MatchEntity match, Guid actorId, bool takeover)
     {
         var now = DateTime.UtcNow;
-        // A stale lease keeps its seat: only the explicit takeover moves the match to
-        // somebody else. The heartbeat is the only thing that decides who answers, not who
-        // owns it.
         var claimed = await db.Matches
             .Where(m => m.Id == match.Id &&
                 (takeover || m.ControllerId == null || m.ControllerId == actorId))

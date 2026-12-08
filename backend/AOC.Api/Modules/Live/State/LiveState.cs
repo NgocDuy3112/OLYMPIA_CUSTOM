@@ -34,7 +34,6 @@ public static partial class LiveState
         var details = new List<string>();
         if (IsWaitingMarker(raw))
         {
-            // the round is paused (controller back at the lobby) — deserialize defaults
             return JsonSerializer.Deserialize<T>(JsonDefaults.EmptyObject, JsonApi.Options)!;
         }
         if (raw.ValueKind != JsonValueKind.Object)

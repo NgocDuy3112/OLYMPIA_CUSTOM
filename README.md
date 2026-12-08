@@ -93,6 +93,35 @@ to pick the wider cookie up.
 
 Local development is unchanged (Vite servers with prefix proxies, below).
 
+### The host shape is tested, not remembered
+
+`deploy/hosts.json` is the shape above as data: host → app → the prefixes it forwards.
+`scripts/cross-host-smoke.mjs` checks it two ways and both run in CI (the modules behind it
+live in `scripts/cross-host/`: `manifest`, `probe`, `checks`, `harness`, `source`, `contract`):
+
+```bash
+node scripts/cross-host-smoke.mjs        # contract + a local proxy built from hosts.json
+node scripts/cross-host-smoke.mjs --paths
+node scripts/cross-host-smoke.mjs --live --domain aoc.olympia-custom.io.vn
+```
+
+- **Contract.** Every API path the frontend can reach must sit under a prefix that *every*
+  host running that code forwards — shared code ships to several hosts, so `/portal/...` in
+  `shared/` is a failure, not a style question. It also cross-checks each app's Vite proxy
+  against the manifest, so a prefix that works on a laptop and not in production (or the
+  reverse) is caught before it ships.
+- **Local harness.** A proxy built from the manifest alone, in front of a stub API and the
+  four app servers: each forwarded prefix must answer JSON (or a redirect, for `/auth/google`),
+  the LED's socket must reach the API, and the SPA must still answer its own routes. No
+  Docker, no database, a few seconds. A negative control drops `/api` on `gameplay` and
+  requires the run to notice — the check has to be able to fail.
+- **Live mode.** The same assertions against the real hosts. Run it after any edge-proxy
+  edit and as part of the pre-show checklist: it is what says out loud that `gameplay`
+  forwards `/api/spectate/...` and not the SPA shell. Exit code = number of failures.
+
+A new prefix means an edit in three places: the backend route, `deploy/hosts.json`, and the
+edge proxy's host block. Two of those the test can see; the third is why live mode exists.
+
 ## Run with Podman
 
 The stack runs in containers — **postgres, redis, livekit, backend, backup** — while the

@@ -64,7 +64,6 @@ public static partial class LiveRoutes
             row.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
 
-            // Every live subscriber refreshes with the new map — no polling for a mute.
             var hub = http.RequestServices.GetRequiredService<MatchHubRegistry>();
             await hub.PublishAsync(match.Id.ToString());
 
@@ -119,7 +118,6 @@ public static partial class LiveRoutes
                 var submit = http.RequestServices.GetRequiredService<SubmitService>();
                 var result = await submit.SubmitVeDichCommandAsync(
                     Guid.Parse(matchId), user.Id, "buzz");
-                // Post-commit: a buzz makes every contestant audible again (voice rule).
                 AOC.Api.Modules.Discord.DiscordHooks.Buzz(http, Guid.Parse(matchId));
                 return Results.Json(result, JsonApi.Options);
             }

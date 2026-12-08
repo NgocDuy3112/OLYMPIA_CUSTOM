@@ -43,7 +43,6 @@ export interface Tournament {
     stages: Stage[]
     rounds: TournamentRound[]
     format: TournamentFormat
-    /** The guild the bot mutes/deafens this tournament's contestants in; null = the env default. */
     discordGuildId: string | null
     closedAt: string | null
     createdAt: string

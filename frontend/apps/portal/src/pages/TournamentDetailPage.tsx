@@ -53,7 +53,6 @@ export function TournamentDetailPage() {
     const assembled = matches.isPending || (matches.data?.items ?? []).some((match) => match.questions.length > 0)
     const frozen = s.closedAt !== null || assembled
     const isAdmin = me.data?.role === "ADMIN"
-    // Any staff account writes any tournament now; only the closed state stops it.
     const canClose = s.closedAt === null
     let closeTitle = "Đóng giải đấu"
     if (s.closedAt !== null) closeTitle = "Giải đấu đã đóng"

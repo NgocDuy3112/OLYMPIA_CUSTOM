@@ -23,8 +23,6 @@ public class MatchEventAuditTests
     [Fact]
     public void Same_power_on_a_later_question_is_not_a_duplicate()
     {
-        // Powers re-arm every turn: STAR used again on another question must still
-        // reach the audit log.
         var logged = new[] { Logged(QuestionA, PowerKind.STAR) };
 
         Assert.False(MatchEventAudit.PowerLogged(logged, QuestionB, "STAR"));
@@ -41,9 +39,6 @@ public class MatchEventAuditTests
     [DbFact]
     public async Task The_database_accepts_the_same_power_on_a_later_question()
     {
-        // rules §7.4: powers re-arm every turn. The unique index has to say the same as
-        // the code check above, or the second declaration is a duplicate-key 500 on a
-        // live match instead of a recorded event.
         await AuthTestDb.EnsureSchemaAsync();
         var harness = McpToolHarness.Open();
         using var _ = harness;

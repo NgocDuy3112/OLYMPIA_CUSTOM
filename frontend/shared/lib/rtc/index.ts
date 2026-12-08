@@ -1,5 +1,5 @@
-export { fetchOperatorRtcToken, useRtcRoom } from "./room"
-export type { RtcStatus } from "./room"
+export { useRtcRoom } from "./room"
+export type { RtcStatus, RtcToken } from "./room"
 export { useRtcPeerTracks } from "./peers"
 export { probeMediaPermission, useAudioGate, useMediaPolicy } from "./gate"
 export { SelfBroadcastContext, useSelfBroadcast, useSelfCam } from "./broadcast"

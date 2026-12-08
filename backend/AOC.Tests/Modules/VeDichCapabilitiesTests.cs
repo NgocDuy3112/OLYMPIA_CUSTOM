@@ -57,8 +57,6 @@ public class VeDichCapabilitiesTests
 
     private static VeDichState Resolve(VeDichState state, bool answererCorrect, bool? buzzerCorrect, string now)
     {
-        // Phase 1 grades with facts, not with the engine score: a played question is
-        // simply closed there.
         if (state.Phase == 1)
         {
             var played = state;
@@ -136,10 +134,6 @@ public class VeDichCapabilitiesTests
     [Fact]
     public void A_running_clock_leaves_the_buzz_window_pressable_so_the_console_never_goes_stale()
     {
-        // The clock running out is a client-side event: no view is pushed when it
-        // happens. The capability therefore reports the state (the question's clock
-        // exists and the window is still oral), and the console keeps the button
-        // inert until its own countdown hits zero. The engine refuses CLOCK_STILL_RUNNING.
         var caps = VeDichTurn.Capabilities(Clocked(), Now);
 
         Assert.False(caps.CanStartClock);
@@ -179,7 +173,6 @@ public class VeDichCapabilitiesTests
     [Fact]
     public void Powers_belong_to_the_designated_player_only()
     {
-        // Nobody designated → no power may be staged, whatever the roster order says.
         var undecided = Picked2("b") with { SelectedPlayerId = null };
 
         Assert.False(VeDichTurn.Capabilities(undecided, Now).CanStorePower);
@@ -256,8 +249,6 @@ public class VeDichCapabilitiesTests
     [Fact]
     public void EveryOtherPlayerMayBuzzOnceTheAnswerClockRunsOut()
     {
-        // §7.4: the 5 s window after the turn player's answer clock opens to
-        // everyone but the answerer.
         var reopened = BuzzWindow();
 
         Assert.Equal(AnswerEligibility.Others, reopened.Open!.Window.Eligibility);

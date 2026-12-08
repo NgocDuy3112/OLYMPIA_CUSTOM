@@ -64,11 +64,6 @@ export type LiveAction =
     | { kind: "answer.regrade"; questionId: string; playerId: string; delta: number; verdict?: "CORRECT" | "INCORRECT" }
     | { kind: "reveal.answer"; questionId: string }
 
-/**
- * Field types a tool-call payload may carry, by name. The exhaustive
- * `REQUIRED_FIELDS` table below doubles as the kind registry: a new union
- * variant cannot compile until its payload (or `{}`) is declared here.
- */
 type FieldSpec =
     | "string"
     | "boolean"
@@ -192,10 +187,6 @@ function isLiveActionKind(kind: string): kind is LiveAction["kind"] {
     return Object.hasOwn(REQUIRED_FIELDS, kind)
 }
 
-/**
- * The whole payload, not just the name: a known kind with a misshapen body
- * would otherwise ride the cast straight to the wire.
- */
 export function isLiveAction(value: unknown): value is LiveAction {
     if (!isRecord(value)) return false
     if (typeof value.kind !== "string" || !isLiveActionKind(value.kind)) return false
@@ -212,7 +203,6 @@ export function isLiveAction(value: unknown): value is LiveAction {
     return true
 }
 
-/** The kind an untrusted payload claims, for error copy only. */
 export function actionKindOf(value: unknown): string | null {
     if (!isRecord(value)) return null
     return typeof value.kind === "string" ? value.kind : null
@@ -232,10 +222,6 @@ export function collapseKeywordVerdicts(actions: LiveAction[]): LiveAction[] {
     return [{ kind: "giai-ma.judgeKeywords", verdicts }]
 }
 
-/**
- * "Chấm điểm" grades every seat at once, and each single judge rings its own cue.
- * One batch action keeps the per-seat grading but carries one sound.
- */
 export function collapseVeDichJudges(actions: LiveAction[]): LiveAction[] {
     if (actions.length === 0) return actions
     const verdicts: Verdict[] = []

@@ -129,8 +129,6 @@ public sealed class LiveActionConverter : JsonConverter<LiveAction>
                 : throw new JsonException($"invalid value for '{name}'");
         }
 
-        // A verdict is an exact enum name. An absent field keeps the stored verdict,
-        // but a present one that is not "CORRECT" or "INCORRECT" is refused, never dropped.
         Verdict? OptVerdict(string name)
         {
             if (!root.TryGetProperty(name, out var v)) return null;

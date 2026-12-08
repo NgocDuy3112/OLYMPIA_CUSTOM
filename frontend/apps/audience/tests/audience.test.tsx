@@ -53,10 +53,7 @@ describe("the LED never paints an answer box", () => {
             />
         )
 
-        // The question is on the wall …
         expect(screen.getByText("Câu hỏi")).toBeInTheDocument()
-        // … but nobody can answer it from the wall: the band is gated in code, not
-        // merely hidden by the `.audience` stylesheet (review F9).
         expect(screen.queryByRole("textbox")).toBeNull()
         expect(screen.queryByRole("button")).toBeNull()
     })
@@ -198,7 +195,6 @@ describe("the LED tells the three pick-board states apart", () => {
 
         const chips = screen.getAllByTitle("Đã chọn câu 20 điểm")
         expect(chips).toHaveLength(1)
-        // A staged pick is not on stage yet — only the open question breathes.
         expect(chips[0].className).not.toContain("stage-pulse")
     })
 })
@@ -221,14 +217,11 @@ describe("the LED takes the player view out of whatever carries it", () => {
     })
 
     it("says what arrived when neither shape is a player view", () => {
-        // No `open`, no `projection`: the old code died on `open[0]` and told nobody why.
         expect(() => audienceView({ version: 3 } as never))
             .toThrow(/không phải player view/)
     })
 
     it("names the empty read instead of dereferencing it", () => {
-        // A 200 that carried nothing once reached here as `null` and died reading
-        // `projection` — an index error an operator could do nothing about.
         expect(() => audienceView(null)).toThrow(/không nhận được dữ liệu/)
         expect(() => audienceView(undefined)).toThrow(/không nhận được dữ liệu/)
     })

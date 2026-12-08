@@ -19,8 +19,6 @@ interface StubRoute {
 }
 
 function stubFetch(routes: Record<string, StubRoute>) {
-    // Every results page paints the nav first, so the tournament list is always
-    // read; a test that does not care about it gets the empty list.
     const all: Record<string, StubRoute> = {
         "GET /api/tournaments": { body: { tournaments: [] } },
         ...routes,
@@ -48,7 +46,6 @@ function sentBody(mock: ReturnType<typeof stubFetch>, key: string): unknown {
     return JSON.parse(String(call[1]?.body))
 }
 
-/** The fields the P1 change appends; the page must read them structurally. */
 const playerMe = {
     id: "u1",
     username: "ngoc-duy",
@@ -96,7 +93,6 @@ describe("results /settings — the page draws from me", () => {
         renderApp("/settings")
 
         expect(await screen.findByText(/Phiên đăng nhập đã hết hạn/)).toBeTruthy()
-        // The nav draws its own "Đăng nhập" door; the page's one carries the way back.
         const door = screen
             .getAllByRole("link", { name: "Đăng nhập" })
             .find((link) => link.getAttribute("href")?.includes("next="))
@@ -107,8 +103,6 @@ describe("results /settings — the page draws from me", () => {
 
 describe("results /settings — profile save", () => {
     it("PATCHes the trimmed name, invalidates ME_QUERY_KEY and says so", async () => {
-        // A stubbed server: it stores what the PATCH carried, and the refetch
-        // that ME_QUERY_KEY triggers is how the page learns it landed.
         let stored = playerMe.displayName
         const fetchMock = stubFetch({
             [ME]: { body: () => ({ ...playerMe, displayName: stored }) },
@@ -119,7 +113,6 @@ describe("results /settings — profile save", () => {
         const name = await screen.findByLabelText("Tên hiển thị")
         await userEvent.clear(name)
         await userEvent.type(name, "  Ngọc Duy B  ")
-        // The body the server will read, applied before the response is drawn.
         fetchMock.mockImplementationOnce(async () => {
             stored = "Ngọc Duy B"
             return { ok: true, status: 200, statusText: "", json: async () => ({}) } as unknown as Response
@@ -233,8 +226,6 @@ describe("results /settings — avatar upload", () => {
         renderApp("/settings")
 
         const picker = await screen.findByLabelText("Ảnh đại diện")
-        // The browser's own picker filters by `accept`; a drop or a bypassed picker
-        // does not, so the client-side check has to hold on its own.
         await userEvent.upload(picker, new File(["hello"], "notes.txt", { type: "text/plain" }), {
             applyAccept: false,
         })
@@ -264,7 +255,6 @@ describe("results /settings — avatar upload", () => {
         const { invalidate } = renderApp("/settings")
 
         const picker = await screen.findByLabelText("Ảnh đại diện")
-        // The upload is the one request whose body is a FormData, not JSON.
         fetchMock.mockImplementationOnce(async (_input: RequestInfo | URL, init?: RequestInit) => {
             const form = init?.body as FormData
             return {
@@ -327,7 +317,6 @@ describe("results /settings — clearing the avatar", () => {
         const { invalidate } = renderApp("/settings")
 
         const button = await screen.findByRole("button", { name: "Xoá ảnh đại diện" })
-        // The server clears the row before the answer is drawn; the refetch proves it.
         fetchMock.mockImplementationOnce(async () => {
             stored = null
             return { ok: true, status: 200, statusText: "", json: async () => ({ avatarUrl: null }) } as unknown as Response

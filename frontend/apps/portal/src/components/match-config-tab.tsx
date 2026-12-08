@@ -21,7 +21,6 @@ const CHANNELS: { key: keyof MatchDiscord; label: string; hint: string }[] = [
     { key: "boothChannelId", label: "Kênh phòng thi", hint: "Voice của khu vực thi đấu." },
 ]
 
-/** `matches.discord` + `scheduled_at` for one match (config combo: env credentials + match channels). */
 function useMatchDetail(tournamentId: string, matchId: string) {
     return useQuery({
         queryKey: [MATCH_DETAIL_KEY, tournamentId, matchId],
@@ -44,11 +43,6 @@ function useUpdateMatchConfig(tournamentId: string, matchId: string) {
     })
 }
 
-/**
- * Q1: the announcement is a button, not a background job — the operator decides when the
- * message goes out. The server has already refused the cases it can spot (no channel, no bot),
- * but the button is disabled for the one it can see: an empty announcement channel.
- */
 function useAnnounceMatch(tournamentId: string, matchId: string) {
     return useMutation({
         mutationFn: () =>
@@ -59,7 +53,6 @@ function useAnnounceMatch(tournamentId: string, matchId: string) {
     })
 }
 
-/** `datetime-local` wants `YYYY-MM-DDTHH:mm` in the operator's zone; the API stores UTC. */
 function localInputValue(iso: string | null): string {
     if (iso === null) return ""
     const date = new Date(iso)
@@ -68,10 +61,6 @@ function localInputValue(iso: string | null): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-/**
- * The form is its own component, keyed by `updatedAt`: a saved (or refetched) match remounts
- * it with fresh initial state, so the fields never need an effect to sync with the query.
- */
 function MatchConfigForm({ tournamentId, matchId, detail }: {
     tournamentId: string
     matchId: string
@@ -88,8 +77,6 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
     const [error, setError] = useState<string | null>(null)
     const [announced, setAnnounced] = useState<string | null>(null)
 
-    // Q2: the clock and the Discord channels stay editable while the match runs — they do not
-    // shape the competition. Only a finished match is closed for good.
     const locked = detail.status === "FINISHED"
     const announcementChannel = channels.announcementChannelId || ""
 
@@ -108,9 +95,7 @@ function MatchConfigForm({ tournamentId, matchId, detail }: {
         setError(null)
         setAnnounced(null)
 
-        // BACKLOG #24: an empty clock is a real answer, not a missing one — it clears the schedule.
         update.mutate({
-            // The API stores UTC; the input speaks the operator's wall clock.
             scheduledAt: scheduled ? new Date(scheduled).toISOString() : null,
             discord: {
                 announcementChannelId: channels.announcementChannelId || null,

@@ -12,9 +12,9 @@ public class PlayerProfileRulesTests
 {
     [Theory]
     [InlineData("duy@example.com", true)]
-    [InlineData("DUY@Example.COM", true)]          // normalized before the check at both call sites
+    [InlineData("DUY@Example.COM", true)]
     [InlineData("a@b.co", true)]
-    [InlineData("a@b.c", false)]                   // the desk's stricter rule wins over register's old one
+    [InlineData("a@b.c", false)]
     [InlineData("no-at-sign.example.com", false)]
     [InlineData("a@b", false)]
     [InlineData("", false)]
@@ -31,15 +31,15 @@ public class PlayerProfileRulesTests
     public void Email_length_follows_the_column()
     {
         Assert.Equal(255, PlayerProfileRules.EmailMax);
-        Assert.True(PlayerProfileRules.EmailOk(new string('a', 250) + "@b.co"));    // 255
-        Assert.False(PlayerProfileRules.EmailOk(new string('a', 251) + "@b.co"));   // 256
+        Assert.True(PlayerProfileRules.EmailOk(new string('a', 250) + "@b.co"));
+        Assert.False(PlayerProfileRules.EmailOk(new string('a', 251) + "@b.co"));
     }
 
     [Theory]
-    [InlineData("123456789012345", true)]           // 15 digits
-    [InlineData("123456789012345678901234567890", true)] // 30 digits
-    [InlineData("12345678901234", false)]           // 14 digits
-    [InlineData("1234567890123456789012345678901", false)] // 31 digits
+    [InlineData("123456789012345", true)]
+    [InlineData("123456789012345678901234567890", true)]
+    [InlineData("12345678901234", false)]
+    [InlineData("1234567890123456789012345678901", false)]
     [InlineData("duy#1234", false)]
     [InlineData("https://discord.gg/abc", false)]
     public void Discord_is_a_snowflake_and_nothing_else(string raw, bool ok)

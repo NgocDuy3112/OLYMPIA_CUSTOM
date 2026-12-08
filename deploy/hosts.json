@@ -1,0 +1,67 @@
+{
+  "_": [
+    "The host shape the edge proxy must mirror. The proxy itself lives outside this repo,",
+    "so this file is the contract: the smoke test builds a local proxy from it and, in live",
+    "mode, asserts the real hosts answer exactly this way. A prefix on a host here without a",
+    "rule on the proxy is what broke the LED once — /spectate was forwarded by two hosts of",
+    "four, and the other two answered index.html with HTTP 200.",
+    "scripts/cross-host-smoke.mjs owns the checks."
+  ],
+  "hosts": {
+    "portal": {
+      "app": "portal",
+      "forward": [
+        "/portal",
+        "/api"
+      ]
+    },
+    "gameplay": {
+      "app": "gameplay",
+      "forward": [
+        "/api"
+      ]
+    },
+    "results": {
+      "app": "results",
+      "forward": [
+        "/api",
+        "/public",
+        "/auth/google"
+      ]
+    },
+    "audience": {
+      "app": "audience",
+      "forward": [
+        "/api",
+        "/public"
+      ]
+    }
+  },
+  "probes": {
+    "_": [
+      "One path per forwarded prefix that reaches the API without a session, so a probe can",
+      "tell 'the API answered' from 'the SPA answered'. null = the prefix carries no route",
+      "yet (/public is declared but empty), so there is nothing to prove.",
+      "expect: json = a closed door still speaks JSON; redirect-or-json = the sign-in door",
+      "answers with a redirect (or JSON when Google is off)."
+    ],
+    "/api": {
+      "path": "/api/tournaments",
+      "expect": "json"
+    },
+    "/portal": {
+      "path": "/portal/tournaments/00000000-0000-0000-0000-000000000000",
+      "expect": "json"
+    },
+    "/public": null,
+    "/auth/google": {
+      "path": "/auth/google",
+      "expect": "redirect-or-json"
+    }
+  },
+  "live": {
+    "_": "The two paths the LED bug went through: the feed's socket, and the route that reads it.",
+    "stream": "/api/spectate/tournaments/00000000-0000-0000-0000-000000000000/matches/00000000-0000-0000-0000-000000000000/live/stream",
+    "route": "/tournaments/00000000-0000-0000-0000-000000000000/matches/00000000-0000-0000-0000-000000000000/audience"
+  }
+}

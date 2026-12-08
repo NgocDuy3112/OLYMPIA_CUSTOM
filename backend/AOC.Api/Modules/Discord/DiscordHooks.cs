@@ -22,7 +22,6 @@ public static class DiscordHooks
         }
         catch (Exception error)
         {
-            // The buzz is committed and acked; voice state is best effort (rule 1 of the module).
             http.RequestServices.GetService<ILoggerFactory>()
                 ?.CreateLogger(typeof(DiscordHooks))
                 .LogWarning(error, "discord voice hook failed for match {MatchId}", matchId);

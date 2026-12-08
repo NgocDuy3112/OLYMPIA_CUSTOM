@@ -12,7 +12,6 @@ public static class TournamentAccess
     public static bool CanView(TournamentEntity row, UserEntity user)
     {
         if (row.Visibility == Visibility.PUBLIC) return true;
-        // Staff run the show: an operator who did not create a tournament still opens it.
         if (user.Role != UserRole.PLAYER) return true;
         return row.OwnerId == user.Id;
     }

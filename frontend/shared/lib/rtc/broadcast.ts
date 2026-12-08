@@ -13,8 +13,6 @@ interface SelfBroadcast {
     camOn: boolean
     micOn: boolean
     deafen: boolean
-    /** The player's own room: the deck reads the same peer devices the console does, so a
-     *  closed mic reads the same on both screens. */
     room: Room | null
     setSpeakGate: (allowed: boolean | null) => void
     setAudioGate: (gate: { allowed: string[] } | null) => void
@@ -163,8 +161,6 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
         }
     }, [room, deafen, audioGate])
 
-    // The room is not the only screen: the console, the other players and the LED all read
-    // the same server-side map, so every change is posted (and the server pushes a refresh).
     const reported = useRef<string | null>(null)
     useEffect(() => {
         if (status !== "connected" || !matchId) return
@@ -176,7 +172,6 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
                 method: "POST",
                 body: JSON.stringify({ micOn, deafen }),
             }).catch(() => {
-                // A refused report is not worth a banner: the next toggle retries it.
                 reported.current = null
             })
         }, 120)

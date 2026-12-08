@@ -64,10 +64,6 @@ internal sealed class PgLiveTx(
 
     public async Task RecordFacts(List<LiveFact> facts)
     {
-        // A seat can outlive its account: erasing a contestant cascades their rows away
-        // (migration 0043) while the match still lists the seat, so the console can still
-        // name it. One lookup refuses the whole batch before anything is written, instead
-        // of letting an insert hit the foreign key and fail mid-transaction.
         var named = FactUsers.Of(facts);
         if (named.Count > 0)
         {
@@ -101,8 +97,6 @@ internal sealed class PgLiveTx(
         var answers = facts.OfType<AnswerFact>().ToList();
         if (answers.Count > 0)
         {
-            // A verdict is final once written: re-recording the same answer only
-            // refreshes the value, never wipes the score it already earned.
             var existingByKey = await ExistingAnswersAsync(
                 answers.Select(a => (a.QuestionId, a.UserId)).ToList());
             foreach (var answer in answers)
@@ -134,7 +128,6 @@ internal sealed class PgLiveTx(
                 && a.UserId == Guid.Parse(judge.UserId));
             if (target is null)
             {
-                // Nobody answered: still record the verdict and its deduction.
                 db.Answers.Add(new AnswerEntity
                 {
                     MatchId = matchId,
@@ -207,12 +200,6 @@ internal sealed class PgLiveTx(
                 && a.UserId == Guid.Parse(regrade.UserId));
             if (target is null)
             {
-                // Points for a question nobody answered: the deduction is real either way,
-                // so the record is created the way a judge on an oral answer creates it —
-                // there is no typed answer to store, only the operator's ruling. A row with
-                // no verdict would hold up "judge every submitted answer" at round end, so
-                // an absent verdict reads as the points say: awarded points are correct,
-                // anything else is not.
                 var ruling = regrade.Verdict
                     ?? (regrade.PointsAwarded > 0 ? Verdict.CORRECT : Verdict.INCORRECT);
                 db.Answers.Add(new AnswerEntity
@@ -226,8 +213,6 @@ internal sealed class PgLiveTx(
                 });
                 continue;
             }
-            // A regrade corrects the record, so a wrong verdict can be fixed later.
-            // Points never follow the verdict here: the caller sends both.
             if (regrade.Verdict is { } verdict)
             {
                 if (target.Verdict is { } previous && previous != verdict)

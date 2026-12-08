@@ -40,8 +40,6 @@ public sealed class AvatarService(AOCDbContext db, ILogger<AvatarService> logger
                 "the avatar must be a PNG, JPEG or WebP image",
                 new[] { "png", "jpeg", "webp" });
 
-        // The name and the declared type must agree — a .png that claims text/html is a
-        // rejected upload, not a re-typed one.
         if (file.ContentType is { Length: > 0 } declared
             && !string.Equals(declared, expectedContentType, StringComparison.OrdinalIgnoreCase))
             throw new ApiException(400, "VALIDATION",
@@ -66,8 +64,6 @@ public sealed class AvatarService(AOCDbContext db, ILogger<AvatarService> logger
         user.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
 
-        // Delete AFTER the row is committed: if the bucket call fails the row is still consistent
-        // and the orphan is only garbage, never a broken avatar.
         if (previousKey is not null && previousKey != stored.Key)
             await DeleteQuietlyAsync(previousKey);
 

@@ -67,9 +67,6 @@ public static class KhoiDongApplier
                 var questionId = state.Phase2 is null ? null : KhoiDongTurn.Phase2QuestionId(state.Phase2);
                 if (questionId is null) throw new RuleError("PHASE_ENDED", "chung is over");
 
-                // Grading does not wait for an answer: a seat that never submitted is
-                // graded wrong — an empty card is worth nothing, and the console must be
-                // able to press the verdict anyway.
                 var answered = ctx.AnswerDrafts.Any(d => d.UserId == judge.PlayerId);
                 var correct = judge.Correct && answered;
 

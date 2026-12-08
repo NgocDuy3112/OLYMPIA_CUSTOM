@@ -12,7 +12,6 @@ const btnCls = (tone: keyof typeof TONE): string =>
 const ICON = "size-[1.05cqw]"
 
 export interface PlayerCamControlsProps {
-    /** Who these controls act on, as the operator/player reads them — never the raw id. */
     name: string
     micOn?: boolean
     audioMuted?: boolean

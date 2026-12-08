@@ -47,8 +47,6 @@ public static class ButPhaApplier
                 {
                     if (!times.TryGetValue(playerId, out var answeredMs))
                     {
-                        // Never answered: still graded, always wrong — 0 points,
-                        // clocked at the buzzer so the ordering stays sane.
                         results.Add(new FinalResult(playerId, false, state.Rules.QuestionLimitS));
                         continue;
                     }

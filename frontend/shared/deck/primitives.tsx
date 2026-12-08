@@ -54,8 +54,6 @@ export function Timer({ remaining, size = TYPE.timer }: {
     remaining: number | null
     size?: number
 }) {
-    // No deadline yet (the pick screen has no clock): a neutral placeholder, not "00",
-    // which would read as "time is up". A real countdown at zero still formats to "00".
     let text = "--:--"
     let tone = "text-muted-foreground"
     let announcement = ""

@@ -21,12 +21,8 @@ export function Rail({ view, myId, currentQid }: {
     currentQid?: string | null
 }) {
     const selfCam = useSelfCam()
-    // Peer devices come from the same source as the console's rail (the room's tracks and
-    // the operator's device orders), so a muted seat reads identically on both screens.
     const peerVoice = useRtcPeerControls(selfCam?.room ?? null)
 
-    // The deck grants a verdict per seat through publicVerdicts: a question the seat
-    // was graded on appears there, and that is what the card marks.
     const verdictsOf = (userId: string): SeatVerdicts => {
         const map: SeatVerdicts = {}
         for (const row of view.publicVerdicts ?? []) {
@@ -87,9 +83,6 @@ export function Rail({ view, myId, currentQid }: {
             state: railCardState({
                 buzzing: buzzed,
                 submitted: keywordSubmitted,
-                // The seat the engine names — the one whose turn it is — wears the same
-                // amber edge as the console's, so one colour means one thing on both
-                // screens. The deck never grades, so it never wears the green mark.
                 active: isSelected || activeRun,
             }),
             mine,
@@ -97,7 +90,6 @@ export function Rail({ view, myId, currentQid }: {
             answeredMs,
             buzzed,
             buzzMs,
-            // Own state from the broadcast itself; a peer's from the room.
             micOn,
             audioMuted,
             icon: turnIconFor(view, row.id),

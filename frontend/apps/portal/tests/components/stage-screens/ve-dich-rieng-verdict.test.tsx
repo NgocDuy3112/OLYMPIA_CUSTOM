@@ -12,14 +12,8 @@ import { TWO_PLAYERS, facts, openQ, veDichMc, type ProjectionOverride } from "..
 
 const OPEN_ID = "q1"
 
-// The rail card of a seat. The strip now names the same seats, so a bare text query
-// would match twice: the card is the button.
 const cardOf = (name: string) => screen.getByRole("button", { name: new RegExp(name) })
 
-// The hook the console really runs, not a stub: pressing Đúng/Sai has to move the
-// same state the resolve reads back, and the rail has to be built the way the
-// console builds it — off the same verdictOf — or the harness would test a
-// wiring nobody runs and could not see the trace a press leaves.
 function RiengHarness({
     projection,
     mc,
@@ -38,8 +32,6 @@ function RiengHarness({
         openIds,
         answerRows: [],
         send: vi.fn(),
-        // The console model hands the hook the seats this turn can grade; the
-        // harness has to do the same or it would test a wiring nobody runs.
         verdictSeats: veDichVerdictSeatsOf(mc),
     })
     const baseCards = railCardsOf({
@@ -75,8 +67,6 @@ function RiengHarness({
         verdictOf: judging.verdictOf,
         setVerdict: judging.setVerdict,
         clearVerdict: judging.clearVerdict,
-        // The console merges the local refusal over the server flash; the harness has
-        // to do the same or it would test a wiring nobody runs.
         flash: judging.verdictRefusal ?? base.flash,
     }
     const module = roundModuleOf("ve-dich")
@@ -106,7 +96,6 @@ describe("VeDichRieng — a verdict press grades the seat the operator picked", 
 
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
-        // The console never picks the seat for the operator.
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
         expect(screen.getByRole("alert")).toHaveTextContent("Chọn thí sinh trước khi chấm")
     })
@@ -140,8 +129,6 @@ describe("VeDichRieng — a verdict press grades the seat the operator picked", 
             />,
         )
 
-        // The engine names its own subject: a subtle ring, not the console's pick —
-        // a lit card behind an empty tick is what refused a correct click.
         expect(document.querySelector('[aria-pressed="true"]')).toBeNull()
 
         await user.click(cardOf("An"))
@@ -161,14 +148,11 @@ describe("VeDichRieng — a verdict press grades the seat the operator picked", 
             />,
         )
 
-        // No buzzer is recorded, so u2 cannot receive a verdict this turn.
         await user.click(cardOf("Bình"))
         await user.click(screen.getByRole("button", { name: "Sai" }))
 
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("none")
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
-        // The card IS picked — the refusal has to say the seat is wrong, not ask
-        // for a pick the operator just made.
         expect(screen.getByRole("alert")).toHaveTextContent("Thí sinh này không được chấm ở lượt này")
     })
 })
@@ -182,14 +166,12 @@ describe("VeDichRieng — the press is the verdict, the close is its own press",
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.getByTestId("verdict-u2")).toHaveTextContent("CORRECT")
-        // The answerer is still ungraded: the engine's own payout does not wait for it.
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
     })
 
     it("the turn holds Hết lượt while the question is still open — Đóng câu comes first", () => {
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // Hết lượt is the way back to the pick board, not a way out of an open question.
         expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
         expect(screen.getByText("Hết lượt")).toHaveAttribute("title", "Đóng câu đang mở trước khi hết lượt")
     })
@@ -210,8 +192,6 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // The engine scores the answerer AND the buzzer. The console picks neither:
-        // both presses name the missing seat instead of taking one.
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         await user.click(screen.getByRole("button", { name: "Sai" }))
 
@@ -245,8 +225,6 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
 
-        // The press is the verdict: the card marks the row the engine writes, so no
-        // second flash follows it. The strip still says nothing about the grade.
         expect(screen.queryByRole("status", { name: /Đúng|Sai/ })).toBeNull()
         expect(screen.queryByText(/còn \d+ chỗ|sẵn sàng chốt/)).toBeNull()
 
@@ -261,8 +239,6 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
         const user = userEvent.setup()
         render(<RiengHarness projection={opened} mc={buzzed()} />)
 
-        // The points land at the press, so an "undo" would be a lie — the way back
-        // is the opposite verdict, which the engine books as the net correction.
         expect(screen.queryByText("Bỏ chấm")).toBeNull()
 
         await user.click(cardOf("An"))
@@ -274,7 +250,6 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
     })
 
     it("a closed question shows Đóng câu live and Hết lượt one step later", () => {
-        // The engine's own guard: every seat graded and the race settled.
         render(
             <RiengHarness
                 projection={{ ...opened, capabilities: { canCloseQuestion: true, canEndTurn: false } }}
@@ -303,7 +278,6 @@ describe("VeDichRieng — a turn that scores two seats grades the one the operat
 })
 
 describe("VeDichRieng — the round prints no hint line", () => {
-    // The hint is gone by request: no state of the turn prints a line under the card.
     const HINT = /Chưa mở câu hỏi để chấm|Chưa chấm:|Đã chấm:/
 
     it("prints nothing between questions, and nothing while seats are graded", async () => {

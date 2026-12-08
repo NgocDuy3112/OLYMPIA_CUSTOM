@@ -279,8 +279,6 @@ public class LiveMatchGuardTests
 
         try
         {
-            // The owner's portal cookie rides along on the shared cookie domain, so the
-            // operator who runs the tournament — or any operator — watches its LED view.
             var http = ContextFor(db, staff);
             var match = await LiveMatchGuard.RequireSpectatableAsync(
                 http, seeded.TournamentId.ToString(), seeded.MatchId.ToString());
@@ -378,8 +376,6 @@ public class LiveMatchGuardTests
             var service = ContextFor(db).RequestServices.GetRequiredService<LiveService>();
             var audience = await service.AudienceViewOfAsync(seeded.MatchId);
 
-            // The LED dereferences view.open / view.table / view.stage directly, so these
-            // keys have to sit at the top of the payload, not under a "projection" wrapper.
             Assert.NotNull(audience);
             Assert.True(audience.ContainsKey("open"));
             Assert.True(audience.ContainsKey("table"));
@@ -387,7 +383,6 @@ public class LiveMatchGuardTests
             Assert.True(audience.ContainsKey("version"));
             Assert.True(audience.ContainsKey("roundEnded"));
 
-            // ...and the console's own material stays with the console.
             Assert.False(audience.ContainsKey("projection"));
             Assert.False(audience.ContainsKey("questionMarks"));
             Assert.False(audience.ContainsKey("state"));

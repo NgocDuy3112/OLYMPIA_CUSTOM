@@ -74,8 +74,6 @@ public static class MatchRoutes
             return Results.Json(row, JsonApi.Options);
         });
 
-        // Q1: a manual announcement. Same guard as the config PATCH, because it is the same
-        // operator action — and a real result, because "sent" must not be a guess.
         app.MapPost("/portal/tournaments/{tournamentId}/matches/{matchId}/announce", async (HttpContext http) =>
         {
             var tournamentId = Validate.RouteUuid(http, "tournamentId");
@@ -103,8 +101,6 @@ public static class MatchRoutes
 
             await service.EjectSeatAsync(tournamentId, matchId, userId);
 
-            // The ejected screen is still subscribed: one publish makes every screen of the
-            // match re-read, and the seat that just lost its place lands on its own gate.
             var hub = http.RequestServices.GetRequiredService<MatchHubRegistry>();
             await hub.PublishAsync(matchId);
 
@@ -126,14 +122,9 @@ public static class MatchRoutes
             await service.RequireMatchScopeAsync(tournamentId, matchId);
             var deleted = await service.DeleteMatchAsync(tournamentId, matchId);
 
-            // Whoever is watching this match is still on the socket: the publish is what
-            // tells them the row is gone, so a player lands on "trận đã bị xoá" instead of
-            // a frozen stage. A push that cannot build a view is logged and dropped.
             var hub = http.RequestServices.GetRequiredService<MatchHubRegistry>();
             await hub.PublishAsync(matchId);
 
-            // The row is gone, so the audit points at nothing and carries the match in its
-            // details instead: deleting a match that was on air has to leave a trace.
             var audit = http.RequestServices.GetRequiredService<AuditService>();
             await audit.AuditAsync(http, AuditTarget.None, "match_deleted",
                 new MatchDeletedAudit(matchId, tournamentId, deleted.Label, deleted.Status.ToString()));

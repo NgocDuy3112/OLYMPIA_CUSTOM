@@ -26,8 +26,6 @@ public sealed partial class LiveService
         var answerDrafts = new List<AnswerDraft>();
         if (action is LiveAction.ButPhaFinalize finalize)
         {
-            // Every ticked seat is graded, answer or not — a seat with no draft
-            // is graded wrong (0 points) by the applier, never dropped in silence.
             answerDrafts = await tx.ReadAnswerDrafts(Guid.Parse(finalize.QuestionId));
         }
         var ctx = new ButPhaApplier.ButPhaContext(actorId.ToString(), current.RoundId, now,

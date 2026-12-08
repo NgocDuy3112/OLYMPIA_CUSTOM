@@ -25,7 +25,6 @@ public class DiscordVoiceTests : IDisposable
     private const string GuildId = "999888777666555444";
 
     private readonly List<DiscordCall> calls = [];
-    // Snowflakes must be unique per run: the test schema persists between runs.
     private static long discordSeq = Random.Shared.NextInt64(100_000_000_000_000_000, 900_000_000_000_000_000);
 
     private AOCDbContext db = null!;
@@ -51,8 +50,6 @@ public class DiscordVoiceTests : IDisposable
     private DiscordVoice VoiceWith(Func<DiscordCall, CancellationToken, Task<string?>> send,
         string? envGuild = GuildId)
     {
-        // One context per scope, like the host: the mute and the timer's unmute are dispatched
-        // concurrently, and two dispatches sharing one DbContext would kill each other.
         var services = new ServiceCollection();
         services.AddScoped(_ => AuthTestDb.OpenDb());
         var provider = services.BuildServiceProvider();
@@ -119,8 +116,6 @@ public class DiscordVoiceTests : IDisposable
                 new() { Kind = "user", UserId = unlinked.Id.ToString(), Seed = 3 }
             }),
             RoundConfigs = JsonDefaults.EmptyObject,
-            // questions is a jsonb ARRAY on every real match — `{}` would be an
-            // object and poisons jsonb_array_elements() in queries that scan all matches.
             Questions = JsonDefaults.Serialize(Array.Empty<object>()),
             CreatedAt = now,
             UpdatedAt = now
@@ -192,10 +187,8 @@ public class DiscordVoiceTests : IDisposable
             await WaitForAsync(() => calls.Count >= 2);
 
             Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
-            // The answerer is explicitly made audible (a stale mute must not silence the speaker).
             Assert.Contains(calls, call =>
                 call.Path == MemberPath(seeded.AnswererDiscord) && !IsMute(call));
-            // A contestant without a Discord id is skipped, not an error.
             Assert.DoesNotContain(calls, call => call.Path.Contains(seeded.UnlinkedId.ToString()));
         }
         finally
@@ -221,7 +214,6 @@ public class DiscordVoiceTests : IDisposable
             var tournamentPath = $"/api/v10/guilds/{tournamentGuild}/members/";
             Assert.Contains(calls, call =>
                 call.Path == tournamentPath + seeded.RivalDiscord && IsMute(call));
-            // The env default never leaks in when the tournament names its own server.
             Assert.DoesNotContain(calls, call => call.Path.Contains($"/guilds/{GuildId}/"));
         }
         finally
@@ -234,8 +226,6 @@ public class DiscordVoiceTests : IDisposable
     [DbFact]
     public async Task Without_a_guild_anywhere_no_member_patch_is_sent()
     {
-        // Token present but neither the tournament nor the env names a guild: the call is
-        // skipped (and warned about) rather than fired at a wrong or empty server.
         var seeded = await SeedAsync(voice: VoiceWith(Sender(), envGuild: null));
 
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
@@ -290,8 +280,6 @@ public class DiscordVoiceTests : IDisposable
     public async Task Closing_the_question_unmutes_everyone()
     {
         var seeded = await SeedAsync();
-        // The console mutes the room on Đếm giờ and then, instead of running the 5 s window,
-        // closes the question: nobody may be left muted.
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
             new LiveAction.VeDichStartClock());
@@ -327,7 +315,6 @@ public class DiscordVoiceTests : IDisposable
         var seeded = await SeedAsync(throwing: true);
         var voice = VoiceWith(Sender(throwing: true));
 
-        // Neither the fire-and-forget hook nor the awaited call may throw.
         voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, StartedClock(seeded.AnswererId, Guid.NewGuid())),
             new LiveAction.VeDichStartClock());
@@ -435,8 +422,6 @@ public class DiscordVoiceTests : IDisposable
             Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
             new LiveAction.VeDichStartClock());
 
-        // The solo flow keeps its old rule: the room is muted around the answerer and
-        // there is no race timer to park.
         await WaitForAsync(() => calls.Count >= 1);
         Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
 

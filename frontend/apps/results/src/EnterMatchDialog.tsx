@@ -9,10 +9,6 @@ interface EnterMatchDialogProps {
     onClose: () => void
 }
 
-/**
- * The player's way in: the seats the operator gave them. No room code — a seat is
- * assigned, not typed, so there is nothing to guess.
- */
 export function EnterMatchDialog({ open, onClose }: EnterMatchDialogProps) {
     const navigate = useNavigate()
     const myMatches = useMyMatches({ enabled: open })

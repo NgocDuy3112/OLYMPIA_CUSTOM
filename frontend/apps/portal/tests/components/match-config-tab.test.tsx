@@ -104,8 +104,6 @@ describe("MatchConfigTab", () => {
     })
 
     it("keeps the clock and the channels editable while the match is LIVE", async () => {
-        // Q2: the schedule and the Discord wiring do not shape the competition, so an
-        // operator can still fix them once the match has started.
         renderWithProviders(<MatchConfigTab tournamentId={T} matchId={M} />, {
             routes: { [DETAIL]: { body: detail({ status: "LIVE" }) }, [PATCH]: { body: detail({ status: "LIVE" }) } },
         })

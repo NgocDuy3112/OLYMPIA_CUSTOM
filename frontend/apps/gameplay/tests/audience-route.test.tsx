@@ -55,7 +55,6 @@ afterEach(() => {
 
 describe("gameplay /tournaments/:id/matches/:id/audience", () => {
     it("renders the LED view without the player's session gate", async () => {
-        // Only the public spectate feed is stubbed: the route must not ask for a session.
         stubFetch({ [AUDIENCE]: { body: waitingView } })
         renderAt("/tournaments/t1/matches/m1/audience")
 

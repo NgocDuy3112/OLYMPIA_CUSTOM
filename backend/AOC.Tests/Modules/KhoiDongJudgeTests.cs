@@ -6,8 +6,6 @@ using Xunit;
 
 namespace AOC.Tests.Modules;
 
-// The console's Đúng/Sai are always pressable, so a press must land even on a seat
-// that never submitted: it is graded wrong, never refused with NO_ANSWER.
 public class KhoiDongJudgeTests
 {
     private const string Now = "2026-01-01T00:00:00.000Z";
@@ -22,8 +20,6 @@ public class KhoiDongJudgeTests
     {
         var (started, _) = KhoiDongApplier.Apply(
             new KhoiDongState(), new LiveAction.KhoiDongStart(2), Ctx([]));
-        // The board starts before its first number: advancing is what puts a
-        // question on the table.
         var (opened, _) = KhoiDongApplier.Apply(
             started, new LiveAction.KhoiDongNextQuestion(), Ctx([]));
         return opened;

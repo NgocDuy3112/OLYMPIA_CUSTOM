@@ -110,8 +110,6 @@ describe("AddToMatchDialog — the revision it assembles against", () => {
     })
 
     it("refreshes the bank's assignment chips the moment the dialog closes", async () => {
-        // A page holding the bank list: the chips the desk reads are that list's rows, so a
-        // fresh read is exactly the "reset tức thì" that was missing.
         const { fetchMock } = drawWithBank({ body: { ...match, assemblyRevision: 3, assemblyEvents: [] } })
         const listReads = () =>
             fetchMock!.mock.calls.filter(([url]) => String(url) === BANK_URL).length

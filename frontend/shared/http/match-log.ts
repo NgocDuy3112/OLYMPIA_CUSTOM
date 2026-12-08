@@ -12,11 +12,6 @@ type MatchLogListener = (entry: MatchLogItem) => void
 
 const listeners = new Set<MatchLogListener>()
 
-/**
- * The console stream is owned by `useLive` (one socket per hub — a second one
- * doubles every push), so `match_log` frames are forwarded here and consumers
- * subscribe per mount. The subscription is released on unmount.
- */
 export function subscribeMatchLog(listener: MatchLogListener): () => void {
     listeners.add(listener)
     return () => {
@@ -81,7 +76,6 @@ export function useMatchAuditLog(matchId: string) {
         retry: false,
     })
 
-    // Streamed entries prepend into the same cache — deduped by id, never refetched.
     useEffect(() => {
         if (!matchId) return
         return subscribeMatchLog((entry) => {

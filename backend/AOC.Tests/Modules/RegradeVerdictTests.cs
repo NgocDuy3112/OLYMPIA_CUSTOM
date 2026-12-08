@@ -151,8 +151,6 @@ public class RegradeVerdictTests
     [DbFact]
     public async Task A_regrade_does_not_recompute_the_points_from_the_verdict()
     {
-        // CORRECT with a 0 delta: a recompute would hand out the full score, but the
-        // caller said 0 points, so 0 points is what the record keeps.
         var seeded = await SeedAsync(Verdict.INCORRECT, points: 0);
         try
         {
@@ -180,7 +178,6 @@ public class RegradeVerdictTests
                 seeded.TournamentId, seeded.MatchId, 3, Regrade(seeded, 10, Verdict.CORRECT),
                 seeded.OwnerId);
 
-            // The record starts at zero, so the delta is the whole award.
             var answer = await AnswerOfAsync(seeded);
             Assert.Equal(10, answer.PointsAwarded);
             Assert.Equal(Verdict.CORRECT, answer.Verdict);
@@ -218,9 +215,6 @@ public class RegradeVerdictTests
         var seeded = await SeedAsync(Verdict.CORRECT, points: 10);
         try
         {
-            // Erasing a contestant cascades their rows away but a played match keeps the
-            // seat, so the console can still name it. Writing that id used to hit the
-            // foreign key and take the whole SaveChanges down with it.
             var ghost = Guid.NewGuid();
             var match = await seeded.Harness.Db.Matches.FirstAsync(m => m.Id == seeded.MatchId);
             var seats = match.PlayersList;
@@ -236,7 +230,6 @@ public class RegradeVerdictTests
                     seeded.OwnerId));
 
             Assert.Equal("UNKNOWN_PLAYER", refused.Code);
-            // The real seat's row is untouched: the batch rolled back as a whole.
             Assert.Equal(10, (await AnswerOfAsync(seeded)).PointsAwarded);
         }
         finally
@@ -258,7 +251,6 @@ public class RegradeVerdictTests
             match.Players = JsonDefaults.Serialize(seats);
             await seeded.Harness.Db.SaveChangesAsync();
 
-            // The lobby is where the ghost seat showed up in production: a paused read.
             await seeded.Harness.Db.MatchLive
                 .Where(l => l.MatchId == seeded.MatchId)
                 .ExecuteUpdateAsync(setters => setters
@@ -289,9 +281,6 @@ public class RegradeVerdictTests
         var seeded = await SeedAsync(Verdict.CORRECT, points: 10);
         try
         {
-            // Between rounds the live row holds the waiting marker, and the round keeps its
-            // id. Expanding that marker into a default round state would make the deck read
-            // a started round with no questions in it.
             await seeded.Harness.Db.MatchLive
                 .Where(l => l.MatchId == seeded.MatchId)
                 .ExecuteUpdateAsync(setters => setters
@@ -338,8 +327,6 @@ public class RegradeVerdictTests
     [DbFact]
     public async Task A_record_created_without_a_verdict_still_carries_one()
     {
-        // Ending a round refuses while any answer has no verdict, so the row this regrade
-        // creates must not be the thing that blocks the round.
         var seeded = await SeedAsync(verdict: null, points: 0, answered: false);
         try
         {

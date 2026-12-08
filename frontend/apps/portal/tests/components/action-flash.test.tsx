@@ -51,7 +51,6 @@ describe("action flash — the stage says which action just landed", () => {
 
         const status = screen.getByRole("status")
         expect(status.querySelector(".lucide-bell")).not.toBeNull()
-        // One ring, drawn by the same component every cue uses.
         expect(status.querySelector(".flash-ring-draw")).not.toBeNull()
         expect(status.className).toContain("action-flash-info")
         expect(status.getAttribute("aria-label")).toBe("Bấm chuông — Bình")
@@ -101,7 +100,6 @@ describe("action flash — the stage says which action just landed", () => {
         const status = screen.getByRole("status")
         expect(status.textContent).toContain("Nộp từ khoá")
         expect(status.getAttribute("aria-label")).toBe("Nộp từ khoá — An")
-        // A submission is neither right nor wrong: its cue carries the neutral tone.
         expect(status.className).toContain("action-flash-info")
         expect(status.querySelector(".lucide-send")).not.toBeNull()
     })
@@ -180,7 +178,6 @@ describe("action signals — read off the view, never off a timer", () => {
         expect(buzz[0].seatId).toBe("u2")
         expect(buzz[0].key).toBe("q7:u2")
 
-        // A new question re-arms the bell for the same seat.
         const next = actionSignalsOf(view({
             console: veDichConsole({ buzzerId: "u2", pendingQuestionId: "q8" }),
         }))
@@ -249,7 +246,6 @@ describe("action signals — read off the view, never off a timer", () => {
         expect(submitted[0].detail).toBe("An")
         expect(submitted[0].key).toBe("u1:abc")
 
-        // A corrected keyword is a second press, not the same one.
         const corrected = keywordView("abd").filter((s) => s.kind === "keyword-submitted")
         expect(corrected[0].key).toBe("u1:abd")
     })
@@ -299,11 +295,9 @@ describe("action flash — on the real round screen", () => {
 
         rerender(mod.render(after))
 
-        // The middle of the stage stays clear: the cue belongs to a seat.
         expect(document.querySelector(".action-flash")).toBeNull()
         const cue = document.querySelector("[data-action-cue]")!
         expect(cue.getAttribute("aria-label")).toBe("Ngôi sao hy vọng — An")
-        // And it sits inside An's card, not the other seat's.
         const card = cue.closest("[data-rail-card]")!
         expect(card.textContent).toContain("An")
     })
@@ -317,7 +311,6 @@ describe("action flash — on the real round screen", () => {
             </ActionFlashContext.Provider>,
         )
 
-        // One card wears the cue; the other stays bare.
         expect(screen.getAllByRole("status")).toHaveLength(1)
         const cue = screen.getByRole("status")
         expect(cue.getAttribute("aria-label")).toBe("Ngôi sao hy vọng — Bình")

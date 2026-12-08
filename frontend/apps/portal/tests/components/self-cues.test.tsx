@@ -99,8 +99,6 @@ describe("the seat card a contestant sees", () => {
             </ActionFlashContext.Provider>,
         )
 
-        // The ring owns the card for the beat: the name is faded out under it, the way it
-        // is under a verdict mark — never drawn over.
         expect(screen.getByText("An").closest(".contents-faded")).not.toBeNull()
         expect(screen.getByRole("status").closest(".contents-faded")).toBeNull()
     })

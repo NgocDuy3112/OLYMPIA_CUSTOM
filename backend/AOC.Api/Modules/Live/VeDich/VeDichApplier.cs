@@ -30,9 +30,6 @@ public static class VeDichApplier
         {
             case LiveAction.VeDichStart start:
             {
-                // Phase 2 opens the board left after phase 1 — rebuilding it would
-                // put already-scored questions back in play. The engine state comes
-                // from the live row when the round was already started.
                 if (start.Phase == 2 && state.Players.Count > 0)
                     return (VeDichTurn.BeginPhase2(WithScores(state, ctx.Players)), []);
 
@@ -58,8 +55,6 @@ public static class VeDichApplier
             case LiveAction.VeDichPickBatch pickBatch:
             {
                 var next = VeDichTurn.PickPhase2(state, pickBatch.PlayerId, pickBatch.QuestionIds);
-                // The pick order is the order inside the batch — the round no longer
-                // keeps a turn counter to number it by.
                 var facts = pickBatch.QuestionIds
                     .Select((q, index) => (LiveFact)Facts.Pick(
                         q, pickBatch.PlayerId, ctx.RoundId, "phase-2", index + 1))
@@ -88,9 +83,6 @@ public static class VeDichApplier
             }
 
             case LiveAction.VeDichPickRound pickRound:
-                // No PICK fact here: phase 1 picks one shared batch for the whole
-                // board, so the action carries no question→player mapping to attribute
-                // an event to (Facts.Pick needs a user id).
                 return (VeDichTurn.PickRound(state, pickRound.QuestionIds), []);
 
             case LiveAction.VeDichOpenPending openPending:
@@ -113,18 +105,12 @@ public static class VeDichApplier
                 var open = state.Open ?? throw new RuleError("NOTHING_OPEN", "no question is open");
                 if (state.Phase == 1)
                 {
-                    // The controller's tick is the verdict: judging never requires an
-                    // answer — a seat with no draft is graded exactly as it was ticked.
                     var correct = judge.Correct;
                     var points = VeDichScoring.Points(open.Question.Value, correct, ctx.Rules);
                     return (state, [new JudgeFact(open.Question.Id, judge.PlayerId,
                         correct ? Verdict.CORRECT : Verdict.INCORRECT, points)]);
                 }
-                // Phase 2 books the points at the press, so the row it writes is the whole
-                // payout of the question as it stands — a flipped verdict replaces it.
                 var next = VeDichTurn.Judge(state, judge.PlayerId, judge.Correct, ctx.Rules);
-                // Only the seats this press pays: re-writing a seat it never touched would
-                // overwrite the row that seat already earned.
                 return (next, SeatFacts(next.Open!,
                     VeDichTurn.PaidBy(next.Open!, judge.PlayerId, ctx.Rules)));
             }
@@ -154,9 +140,6 @@ public static class VeDichApplier
                 return (VeDichTurn.SetTurn(state, setTurn.PlayerId), []);
 
             case LiveAction.VeDichBeginPhase2:
-                // The turn order sorts by score, so it must see the points judged in
-                // phase 1 (the judge action only records them as facts). ctx.Players
-                // carries the match totals read from the answers table.
                 return (VeDichTurn.BeginPhase2(WithScores(state, ctx.Players)), []);
 
             case LiveAction.VeDichEndRound:

@@ -139,8 +139,6 @@ public sealed class QuestionsService(AOCDbContext db)
         var questionId = Guid.Parse(id);
         var existing = await RequireQuestionAsync(id);
 
-        // The hint set is only meaningful under its keyword, and the FK is NO ACTION:
-        // drop the hints first, in their own statement, then the keyword itself.
         if (existing.Kind == QuestionKind.KEYWORD)
             await db.QuestionBank.Where(q => q.KeywordId == questionId).ExecuteDeleteAsync();
 

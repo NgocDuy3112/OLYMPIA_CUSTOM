@@ -31,8 +31,6 @@ public static class LiveActionRun
         }
         catch (Exception ex) when (ex is ApiException or RuleError or VeDichRuleError)
         {
-            // Fail-soft on the audit write only: the client must still get the original
-            // refusal, so an audit failure never replaces the error being rethrown.
             try
             {
                 await audit.AuditAsync(http, actorId, AuditTarget.Match(matchId.ToString()),
@@ -50,8 +48,6 @@ public static class LiveActionRun
 
         await hub.PublishAsync(matchId.ToString());
 
-        // Post-commit voice rule for Về Đích Riêng. Fire-and-forget and fail-soft: the
-        // action has already been applied and published, so Discord can only ever be late.
         http.RequestServices.GetService<AOC.Api.Modules.Discord.IDiscordVoice>()
             ?.PostApply(matchId, next.RoundId, next, action);
 
@@ -68,8 +64,6 @@ public static class LiveActionRun
 
     private static object ConsoleErrorDetails(Exception ex, LiveAction action) => ex switch
     {
-        // Status/code follow the real error mapping (ErrorHandlingMiddleware): ApiException
-        // carries its own Status and Error, RuleError/VeDichRuleError answer as 409.
         ApiException api => new
         {
             code = api.Error, status = api.Status, message = api.Message, actionKind = action.Kind

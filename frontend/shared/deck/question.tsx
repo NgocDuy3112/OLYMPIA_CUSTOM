@@ -52,10 +52,6 @@ function MediaWell({ media, mediaHint }: { media: { url: string; type: string };
     const wellClass =
         "ml-auto h-fit min-w-0 flex-1 self-end overflow-hidden rounded-2xl bg-muted ring-1 ring-border flex items-end justify-end"
 
-    // The clip starts the moment the well mounts — that mount IS the reveal, the
-    // same way an image simply appears. keying on the url gives every question a
-    // fresh element, so a re-reveal or a swapped question replays from the top
-    // instead of resuming where the last one stopped.
     if (media.type === "video" && !broken) {
         return (
             <div className={wellClass}>
@@ -88,11 +84,6 @@ function MediaWell({ media, mediaHint }: { media: { url: string; type: string };
     )
 }
 
-// Autoplay WITH sound is only granted while the operator's reveal click is still
-// the active gesture; when the browser refuses we retry muted (muted autoplay is
-// always allowed) so the clip never sits frozen behind a press nobody was asked
-// for. No native controls: the browser's bar carries a seek bar and a volume
-// slider, and a question clip is not something the room may scrub or re-level.
 function AutoplayVideo({ url, onError }: { url: string; onError: () => void }) {
     const ref = useRef<HTMLVideoElement>(null)
 
@@ -103,7 +94,6 @@ function AutoplayVideo({ url, onError }: { url: string; onError: () => void }) {
             try {
                 return Promise.resolve(el.play())
             } catch {
-                // play() only throws where it is unimplemented (the test env).
                 return Promise.resolve(undefined)
             }
         }
@@ -150,11 +140,6 @@ export function KeywordLengthBanner({ length, kind, code, onClick }: { length: n
     )
 }
 
-// The card's size is a prop, not a class merged in afterwards: two sizing classes on
-// one element leave the winner to stylesheet order, which is how a card meant to be
-// 150px ended up fighting a 600px default. Every caller that wants its own names it
-// here — a fixed height like the default, or `flex-1` for a round that shares the
-// column with bars above it (Giải mã) and should still take every pixel left over.
 export const CARD_H = "h-[790px]"
 
 export function QuestionCard({ round, mode, size, mid, right, question, media, face, onReveal, className, height = CARD_H, children }: {

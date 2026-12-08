@@ -109,9 +109,6 @@ describe("railCardsOf — the ring: giai-ma marks the multi-select, other rounds
     })
 
     it("the open question's answerer is the engine's subject — active, never picked", () => {
-        // With a question open, ve-dich's selectedPlayerId is open.Answerer: the
-        // engine naming its own subject, not a console pick. Reading it as
-        // "picked" lit the card while the console held no tick.
         const cards = railCardsOf(input({
             roundId: "ve-dich",
             judgingId: "q1",
@@ -193,8 +190,6 @@ describe("railCardsOf — the live answerer wears the purple card", () => {
     })
 
     it("keeps Về đích's held press off the card — its row is the one mark", () => {
-        // The press is a server verdict in Về đích, so the card must not also flash the
-        // held copy: that played the mark twice, milliseconds apart.
         const veDich = { buzzerId: null, power: null } as unknown as VeDichConsole
         const cards = railCardsOf(input({
             roundId: "ve-dich", veDich, judgingId: "q1", overrides: { "q1:u1": true },
@@ -215,7 +210,6 @@ describe("railCardsOf — the live answerer wears the purple card", () => {
         const buzzer = cards.find((c) => c.id === "u2")
         expect(buzzer?.buzzed).toBe(true)
         expect(buzzer?.buzzMs).toBe(1240)
-        // The card draws the bell itself; no sentence is stored for it.
         expect(buzzer?.answer).toBeUndefined()
         expect(buzzer?.value).toBeUndefined()
         expect(cards.find((c) => c.id === "u1")?.buzzed).toBeUndefined()
@@ -236,8 +230,6 @@ describe("railCardsOf — the live answerer wears the purple card", () => {
 
 describe("railCardsOf — the voice map", () => {
     it("marks a seat from the server map even with no RTC handle", () => {
-        // A device the console's room does not carry (a phone on another network) still
-        // reports its own mic and ear; the card must draw that.
         const cards = railCardsOf(input({
             voice: { u2: { micOn: false, deafen: true } },
         }))
@@ -281,8 +273,6 @@ describe("railCardsOf — badges belong to the round", () => {
             roundId: "giai-ma",
             giaiMa,
             keywordQuestionId: "k1",
-            // The keyword is not the hint on stage: its row lives in the round's whole
-            // answer set, which is where the badge has to read it from.
             rows: [row({ questionId: "h2", userId: "u1", value: { text: "một gợi ý" } })],
             answerRows: [row({ questionId: "k1", userId: "u1", value: { text: "MƯA" } })],
         }))
@@ -295,8 +285,6 @@ describe("railCardsOf — badges belong to the round", () => {
     })
 
     it("never writes the word 'Từ khoá' over a contestant's answer", () => {
-        // Locked but the row has not arrived yet: the card says it was submitted, not
-        // the round's name for the question.
         const giaiMa = {
             players: [{ id: "u1", keywordLocked: true, eliminated: false }],
         } as unknown as GiaiMaConsole
@@ -374,8 +362,6 @@ describe("railCardsOf — peer controls per player", () => {
         }))
 
         const an = cards.find((c) => c.id === "u1")
-        // The card draws MicOff/VolumeX from these two flags; the buttons that used to
-        // route toggles are gone, so nothing is handed over to press.
         expect(an?.micOn).toBe(false)
         expect(an?.audioMuted).toBe(true)
         expect(an?.onToggleAudio).toBeUndefined()
@@ -400,8 +386,6 @@ describe("railCardsOf — the verdicts the card marks", () => {
     it("gives each seat the graded questions of the round, keyed by question", () => {
         const cards = railCardsOf(input({
             roundId: "ve-dich",
-            // The rail shows one question; the card needs the whole round or the
-            // verdict of the question just resolved would never reach it.
             rows: [],
             answerRows: [
                 row({ questionId: "q1", userId: "u1", verdict: "CORRECT" }),

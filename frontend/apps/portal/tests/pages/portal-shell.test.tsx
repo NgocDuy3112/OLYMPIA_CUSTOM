@@ -40,8 +40,6 @@ describe("PortalShell", () => {
     })
 
     it("keeps a name and a tooltip on every nav item when the rail is compact", async () => {
-        // Below lg the rail drops its labels and shows icons only, so the
-        // accessible name and the tooltip have to carry the item on their own.
         renderShell()
 
         for (const label of ["Giải đấu", "Thí sinh", "Câu hỏi", "Khoá MCP", "Người vận hành", "Nhật ký thao tác"]) {

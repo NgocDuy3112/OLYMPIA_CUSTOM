@@ -7,11 +7,6 @@ import { Input } from "@shared/ui/input"
 
 const SNOWFLAKE = /^[0-9]{15,30}$/
 
-/**
- * Discord guild for this tournament: the server the bot mutes/deafens the contestants in.
- * Empty = fall back to the env default (DISCORD_GUILD_ID). Keyed by `updatedAt` like
- * MatchConfigForm — a saved (or refetched) tournament remounts the form with fresh state.
- */
 export function TournamentConfigTab({ tournamentId, tournament }: {
     tournamentId: string
     tournament: TournamentDetail

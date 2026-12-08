@@ -69,10 +69,6 @@ function RootRedirect() {
     return null
 }
 
-// The login pages live on the results host — it owns /login and the Google entry
-// point. This host only forwards there, carrying where the player was as ?next=, so
-// signing in drops them back on this match instead of the results home. Without
-// this route the "Đăng nhập" door on the session gates fell into the 404 page.
 function LoginRedirect() {
     const location = useLocation()
     useEffect(() => {
@@ -91,7 +87,6 @@ function App() {
             <div className="relative z-10">
             <BrowserRouter>
             <Routes>
-                {/* The LED surface stands alone: no player chrome, no session gate. */}
                 <Route
                     path="/tournaments/:tournamentId/matches/:matchId/audience"
                     element={<AudienceRoute />}

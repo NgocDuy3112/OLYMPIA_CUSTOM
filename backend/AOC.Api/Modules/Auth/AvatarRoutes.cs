@@ -25,7 +25,6 @@ public static class AvatarRoutes
         {
             var user = await http.RequireAuthAsync(Surface.GAMEPLAY);
 
-            // Refuse a body that cannot fit before reading it, then let the feature cap the read.
             AssertBodyFits((long?)http.Request.ContentLength);
             RequestLimits.SetBodyLimit(http, MediaStorage.AvatarMaxBytes + FormOverheadBytes);
 

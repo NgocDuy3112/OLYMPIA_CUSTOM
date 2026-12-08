@@ -31,9 +31,7 @@ export interface ComposeRow {
     secondary?: string 
     badge?: string 
     warning?: boolean 
-    /** The short handle the desk says out loud ("KD_15", "BP_3"). */
     code?: string
-    /** The right answer; the row is hard to check against without it. */
     answer?: string
     media?: QuestionMedia | null
 }
@@ -344,11 +342,6 @@ function SortableGroupRow({
     )
 }
 
-/**
- * What the desk has to recognise a question by at a glance. An image gets its own frame, an
- * audio or video question gets the icon that says why there is no frame, and a question with
- * no media gets nothing at all rather than a placeholder that eats the row's width.
- */
 function MediaThumb({ media }: { media: QuestionMedia | null | undefined }) {
     if (!media) return null
     if (media.type === "image") {
@@ -419,8 +412,6 @@ export function BankPickerItem({
             ref={setNodeRef}
             onPointerDown={(event) => listeners?.onPointerDown?.(event)}
             {...attributes}
-            // The add button is the row's tab stop and owns Enter: dnd-kit's
-            // keyboard activator would swallow it on the way up.
             tabIndex={-1}
             className={
                 "rounded-md border border-border bg-background text-sm " + itemCls

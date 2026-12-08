@@ -200,7 +200,6 @@ describe("QuestionsPage", () => {
         const user = userEvent.setup()
         const published = { ...draftRow, status: "PUBLISHED", tags: ["khoi-dong:chung"] }
         stubBank({
-            // The row action only offers a seat to a published question.
             "GET /portal/questions?limit=30&offset=0&bucket=khoi-dong": list([published]),
             "GET /portal/tournaments?limit=50&offset=0": {
                 body: { items: [{ id: "t1", name: "Mùa 2026", format: {} }], total: 1 },

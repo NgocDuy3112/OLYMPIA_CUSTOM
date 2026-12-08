@@ -140,7 +140,6 @@ public class MfaReenrollRouteTests : IDisposable
                 ContextFor(seeded.App, Reenroll, null, new { currentPassword = Password }), seeded.App);
             Assert.Equal(401, anonymous.Status);
 
-            // A gameplay cookie lives on another surface and must not open a portal route.
             var gameplayCookie = $"{CookieNames.For(Surface.GAMEPLAY)}=" + new SessionTokens()
                 .SignSession(Surface.GAMEPLAY,
                     new SessionTokenPayload(seeded.OperatorId.ToString(), "OPERATOR", 2));
@@ -211,8 +210,6 @@ public class MfaReenrollRouteTests : IDisposable
             Assert.Contains(after.TotpSecret!, otpauthUri);
             Assert.Null(after.TotpEnabledAt);
             Assert.Null(after.TotpLastUsedStep);
-            // The live session survives: bumping the version here would sign the operator out
-            // mid-flow, before the new device is confirmed.
             Assert.Equal(before.TokenVersion, after.TokenVersion);
         }
         finally
@@ -248,7 +245,6 @@ public class MfaReenrollRouteTests : IDisposable
             var after = await ReloadAsync(seeded.OperatorId);
             Assert.NotNull(after.TotpEnabledAt);
 
-            // `me` reads the flag the Account page shows: back to true after the confirm.
             var me = new DefaultHttpContext { RequestServices = seeded.App.Services };
             me.Request.Method = "GET";
             me.Request.Path = Me;

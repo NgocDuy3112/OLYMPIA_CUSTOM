@@ -91,8 +91,6 @@ export function useComposeDraft({ tournamentId, match, original, detail, notices
                 conflict: null,
                 notice: `Đã lưu — revision ${result.assemblyRevision}.`,
             })
-            // Questions leave and enter this match here too: the bank's assignment chips
-            // are stale until it is told.
             invalidateQuestionAssignments(queryClient)
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
             void queryClient.invalidateQueries({

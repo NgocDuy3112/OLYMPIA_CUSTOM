@@ -8,7 +8,6 @@ interface Stub {
     unparsable?: boolean
 }
 
-/** What the edge proxy answers when it has no rule for the path: the SPA shell. */
 function stubFetch({ status = 200, contentType, body, unparsable = false }: Stub) {
     vi.stubGlobal("fetch", vi.fn(async () => ({
         ok: status >= 200 && status < 300,

@@ -127,9 +127,6 @@ public static class GoogleAuthRoutes
             Path = RedirectPath,
             MaxAge = TimeSpan.FromSeconds(PendingMaxAgeSeconds)
         };
-        // The Google redirect URI is pinned to one host (GOOGLE_OIDC_REDIRECT_URI), so the
-        // flow can start on results.<host> and finish on audience.<host>. Host-only would
-        // drop the state cookie at the callback — "OAuth state missing or expired".
         var domain = AppConfig.Instance.For(Surface.GAMEPLAY).CookieDomain;
         if (!string.IsNullOrEmpty(domain)) options.Domain = domain;
         http.Response.Cookies.Append(OauthPendingCookie, token, options);

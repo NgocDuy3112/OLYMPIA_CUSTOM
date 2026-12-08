@@ -51,8 +51,6 @@ public class LiveActionDescribeTests
     [Fact]
     public void A_round_start_describes_the_round_it_started()
     {
-        // Once every kind was owed a journal entry, the plain round start got
-        // one too — the reflection test keeps the rest of the kinds honest.
         var described = new LiveAction.VeDichStart(null).Describe("ve-dich")!.Value;
 
         Assert.Equal("round_started", described.Action);

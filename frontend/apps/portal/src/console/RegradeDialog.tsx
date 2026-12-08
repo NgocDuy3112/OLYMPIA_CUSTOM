@@ -91,7 +91,6 @@ function QuestionRow({
 
 export function RegradeDialog({ playerName, rows, loading, loadError, pending, error, onCancel, onSubmit }: {
     playerName: string
-    /** Every question of the match — the desk corrects points on questions nobody answered too. */
     rows: RegradeRow[]
     loading: boolean
     loadError: string | null
@@ -104,8 +103,6 @@ export function RegradeDialog({ playerName, rows, loading, loadError, pending, e
     const [questionId, setQuestionId] = useState<string | null>(null)
     const [delta, setDelta] = useState("")
     const [search, setSearch] = useState("")
-    // One choice per question, so a question the operator visits twice keeps its pick.
-    // No choice means the stored verdict rides the write unchanged.
     const [choices, setChoices] = useState<Record<string, RegradeVerdict>>({})
 
     const needle = search.trim().toLowerCase()
@@ -126,12 +123,10 @@ export function RegradeDialog({ playerName, rows, loading, loadError, pending, e
 
     const parsed = Number.parseInt(delta, 10)
     const typed = delta.trim() !== ""
-    // Rounds score in fives, so a correction does too: 3 points is a typo, not a finer award.
     const onGrid = Number.isInteger(parsed) && parsed % 5 === 0
     let deltaError: string | null = null
     if (typed && !onGrid) deltaError = "Điểm phải là bội số của 5 (−10, 0, 25…)"
     const verdictPicked = questionId !== null && choices[questionId] !== undefined
-    // A zero delta only means something when it carries a verdict.
     const hasEffect = parsed !== 0 || verdictPicked
     const valid = questionId !== null && onGrid && hasEffect
 
@@ -168,7 +163,6 @@ export function RegradeDialog({ playerName, rows, loading, loadError, pending, e
                         type="search"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        // Enter belongs to the search here, not to the delta submit.
                         onKeyDown={(event) => {
                             if (event.key === "Enter") event.preventDefault()
                         }}

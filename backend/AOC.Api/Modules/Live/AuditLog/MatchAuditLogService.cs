@@ -48,8 +48,6 @@ public sealed class MatchAuditLogService(AOCDbContext db)
             .FirstOrDefaultAsync(m => m.Id == matchId)
             ?? throw ApiException.NotFound("match not found");
 
-        // Read-only claim: the same predicate as ClaimControlAsync, but a GET must never
-        // write — no stealing and no renewing the controller lease here (reviewer amendment).
         if (!MatchControl.CanHold(match.ControllerId, actorId, takeover: false))
         {
             var holderName = await db.Users.AsNoTracking()
@@ -87,8 +85,6 @@ public sealed class MatchAuditLogService(AOCDbContext db)
 
         var resolution = new MatchLogEntry.Resolution(match, await MatchLogEntry.NamesAsync(db, userIds));
 
-        // Merge both sources, newest first; ties break on id so the order is stable
-        // (and identical to the per-source queries above).
         var merged = audits
             .Select(row => (Item: MatchLogEntry.AuditItem(resolution, row), Id: row.Id, At: row.CreatedAt))
             .Concat(events.Select(row => (Item: MatchLogEntry.EventItem(resolution, row), Id: row.Id, At: row.At)))

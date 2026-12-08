@@ -91,7 +91,6 @@ public class LiveControlRouteTests : IDisposable
             Players = JsonDefaults.Serialize(Array.Empty<Seat>()),
             RoundConfigs = JsonDefaults.Serialize(new Dictionary<string, RoundConfig>()),
             Questions = JsonDefaults.Serialize(Array.Empty<MatchQuestion>()),
-            // The desk stopped beating ten minutes ago — asleep, or on another page.
             ControllerId = holder.Id,
             ControllerHeartbeatAt = now.AddMinutes(-10),
             CreatedAt = now,

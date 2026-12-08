@@ -204,7 +204,6 @@ export function QuestionAuthorDialog({
                             rows={3}
                             className={AREA}
                         />
-                        {/* Công thức chỉ hiện khi có, để form không thêm một khối trống thường trực. */}
                         {hasMath(draft.questionText) && (
                             <div className="rounded-md border border-input bg-muted/30 px-2 py-1.5 text-sm leading-relaxed">
                                 <MathText text={draft.questionText} />

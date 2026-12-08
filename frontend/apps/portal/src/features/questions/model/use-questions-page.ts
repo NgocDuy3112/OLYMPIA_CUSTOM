@@ -40,8 +40,6 @@ export function useQuestionsPage() {
             return { previous }
         },
         onSuccess: (_question, input) => {
-            // The row just changed under the operator's cursor: drop its tick so the
-            // next bulk action does not pick it up again.
             selection.deselect(input.id)
             dialogs.setFlash(null)
             dialogs.setConfirming(null)
@@ -84,8 +82,6 @@ export function useQuestionsPage() {
             }
             dialogs.setBulkFlash(errorMessage(cause))
         },
-        // Whichever way it ended, the rows it touched are done: leaving them ticked
-        // would feed the same questions into the next bulk action.
         onSettled: () => {
             selection.clearSelection()
             invalidateList(queryClient)
