@@ -5,11 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useLiveMatch, type LiveView } from "@/lib/live"
 import { LiveHubProvider } from "@/components/live-hub-provider"
 
-/**
- * The stream moves the room on; the REST view is the fallback (connect/reconnect,
- * error retry). A slow read that started before a frame can answer *after* it, so
- * the cache must keep the newer of the two instead of repainting the older.
- */
 const state = vi.hoisted(() => ({
     reads: [] as LiveView[],
     latest: undefined as LiveView | undefined,
@@ -56,7 +51,6 @@ class FakeSocket {
         this.onmessage?.({ data: `${JSON.stringify(payload)}\u001e` } as MessageEvent)
     }
 
-    /** One live view frame, wrapped the way the hub delivers it. */
     pushView(view: LiveView) {
         this.push({ target: "message", arguments: [{ type: "view", at: "2026-01-01T00:00:00.000Z", data: { view } }] })
     }

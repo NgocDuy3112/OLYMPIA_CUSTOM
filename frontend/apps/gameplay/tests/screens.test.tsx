@@ -152,7 +152,6 @@ describe("player screens render from a plain fixture", () => {
             <ButPhaAOCPlayer ctx={ctx({ v: view({ roundId: "but-pha", open: [open] }) })} />
         )
 
-        // The player deck never shows the ✓ marker the console uses.
         expect(getByText("1")).toBeTruthy()
         expect(getByText("2")).toBeTruthy()
         expect(container.textContent).not.toContain("✓")
@@ -208,7 +207,6 @@ describe("player screens render from a plain fixture", () => {
     })
 
     it("giải mã — a spent keyword countdown leaves the box open", () => {
-        // §7.2: the countdown prompts the room; it never takes the keyword away.
         const v = view({
             roundId: "giai-ma",
             keyword: { questionId: "k1", question: question("k1", "KEYWORD") },
@@ -291,7 +289,6 @@ describe("player screens render from a plain fixture", () => {
         })
         const { container } = render(<VeDichChungAOCPlayer ctx={ctx({ v })} />)
 
-        // No mid slot: the strip no longer stretches across the middle.
         expect(container.querySelector(".flex-1.items-start.justify-center")).toBeNull()
         const right = container.querySelector(".flex.min-w-0.items-start.gap-\\[1\\.6cqw\\]")
         expect(right).not.toBeNull()
@@ -306,9 +303,6 @@ describe("player screens render from a plain fixture", () => {
     })
 
     it("về đích · lượt cá nhân — the buzz button is the server's call, not the deck's clock", () => {
-        // A spent countdown is not the buzz window closing: the window is open until
-        // the server says it is not. A tablet whose clock is behind, or a frame that
-        // lands on the spent answer clock's zero, would otherwise hide a live window.
         const racing = view({
             roundId: "ve-dich",
             stage: "phase2",
@@ -347,9 +341,6 @@ describe("player screens render from a plain fixture", () => {
             me: { canBuzz: false, pickedTiles: [], hintVerdicts: {} } as PlayerView["me"],
         })
         const { getByRole } = render(<VeDichRiengAOCPlayer ctx={ctx({ v })} />)
-        // The button is stage furniture for the whole question — the server's
-        // canBuzz is what arms it, so the answerer (and anyone early or late)
-        // sees it disabled rather than watching it pop in for 5 seconds.
         expect((getByRole("button", { name: "Bấm chuông" }) as HTMLButtonElement).disabled).toBe(true)
     })
 
@@ -371,7 +362,6 @@ describe("player screens render from a plain fixture", () => {
         const chips = Array.from(container.querySelectorAll("button")).filter((el) =>
             el.className.includes("h-[4.43cqw]"))
         expect(chips).toHaveLength(4)
-        // Same component as the console: fixed width, never stretched.
         for (const chip of chips) {
             expect(chip.className).toContain("w-[7cqw]")
             expect(chip.className).toContain("rounded-lg")
@@ -408,7 +398,6 @@ describe("player screens render from a plain fixture", () => {
         const { queryByText } = render(<VeDichChungPickAOCPlayer ctx={ctx({ v })} />)
         expect(queryByText("Chốt 3 câu")).toBeNull()
         expect(queryByText("Chọn câu này")).toBeNull()
-        // the status line was removed — the picked cells now sit beside the clock
     })
 
     it("rail — the buzzer's card draws a bell and the time they buzzed, never a sentence", () => {
@@ -416,7 +405,6 @@ describe("player screens render from a plain fixture", () => {
         const { getByText, getByLabelText, queryByText } = render(<Rail view={v} myId={null} />)
         expect(getByLabelText("Đã bấm chuông")).toBeTruthy()
         expect(getByText("01.240")).toBeTruthy()
-        // The words are gone: the mark and the time say it.
         expect(queryByText(/Đã bấm chuông/)).toBeNull()
     })
 

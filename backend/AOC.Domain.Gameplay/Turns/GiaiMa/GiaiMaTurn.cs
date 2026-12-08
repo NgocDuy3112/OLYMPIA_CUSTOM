@@ -62,10 +62,6 @@ public static class GiaiMaTurn
             throw Err("WINDOW_OPEN", "the answer window is already running");
         if (KeywordWindowRunning(state, nowIso))
             throw Err("WINDOW_OPEN", "the keyword countdown is running");
-        // Each hint gets its own window, and §7.2 has "Đếm giờ" arm the keyword
-        // clock alongside it — so this replaces the previous window's deadline.
-        // Only a clock that is still running blocks a new window; a spent one is
-        // what the next hint's window exists for.
         return state with
         {
             HintWindow = FreshHintWindow(state).OpenFor(nowIso, state.Rules.HintWindowS),
@@ -82,10 +78,6 @@ public static class GiaiMaTurn
     public static GiaiMaState StartKeywordCountdown(GiaiMaState state, string nowIso)
     {
         if (state.Step != "hints") throw Err("WRONG_STAGE", "hints are over");
-        // Same guard as StartWindow: a clock that is still running blocks a new
-        // one, a spent clock is exactly what the next window exists for. The
-        // 15 s "final chance" (§7.2) must be armable after the last hint's own
-        // window — which armed this clock in the first place — ran out.
         if (KeywordWindowRunning(state, nowIso))
             throw Err("WINDOW_OPEN", "the keyword countdown is already running");
         return state with { KeywordClosesAt = ClosesAfter(nowIso, state.Rules.HintWindowS) };
@@ -132,10 +124,6 @@ public static class GiaiMaTurn
         }).ToList();
 
         var picked = new List<string>(state.Picked) { hint };
-        // Spending the last hint does NOT close the round: §7.2 still owes every
-        // player the keyword, which they may send at any time during the hint
-        // phase and which staff can arm one more 15 s for. The round ends on
-        // `giai-ma.endRound` (EndGiaiMa), never because the hint pool ran dry.
         return state with { Players = players, Picked = picked, OpenHint = null, HintWindow = FreshHintWindow(state) };
     }
 
@@ -146,9 +134,6 @@ public static class GiaiMaTurn
         if (player is { KeywordLocked: true })
             throw Err("ALREADY_SUBMITTED", "this player already submitted a keyword");
 
-        // §7.2 owes every contestant the keyword, including one who never answered a
-        // hint: the round registers them on submit instead of refusing the answer. The
-        // submit route already proved they are seated in this match.
         if (player is null)
             return state with
             {

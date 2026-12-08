@@ -122,7 +122,6 @@ public class DiscordAnnounceTests : IDisposable
         var stored = JsonDefaults.Deserialize<MatchDiscord>(
             await db.Matches.Where(m => m.Id == match.Id).Select(m => m.Discord!.Value).SingleAsync())!;
         Assert.Equal("777888999000111222", stored.AnnouncementMessageId);
-        // The bot's other ids and the operator's channels survive the write.
         Assert.Equal(ChannelId, stored.AnnouncementChannelId);
         Assert.Equal("555666777888999000", stored.LiveBoardMessageId);
         Assert.Equal("222333444555666777", stored.LobbyChannelId);

@@ -12,8 +12,6 @@ import { renderWithProviders } from "../helpers/render"
 const MATCH = "m1"
 const ROUTE = `GET /portal/matches/${MATCH}/audit-log?limit=50`
 
-/** A raw user id in details must never reach the screen — the backend resolves
- *  names and the panel renders none of the details anyway. */
 const RAW_ID = "7f1d4f1e-0000-4000-8000-000000000042"
 
 const judged: MatchLogItem = {
@@ -109,7 +107,6 @@ describe("MatchLogPanel", () => {
         expect(panel).toHaveTextContent("Trần Thị B — Gửi đáp án: Paris")
         expect(panel).toHaveTextContent("· Câu 3")
         expect(panel.textContent).not.toContain("Thủ đô của Pháp")
-        // The millisecond tail survives any timezone — offsets are whole minutes.
         expect(panel.textContent).toMatch(/\d{2}:\d{2}:\d{2}\.123/)
     })
 
@@ -126,7 +123,6 @@ describe("MatchLogPanel", () => {
             expect(screen.getAllByRole("listitem")).toHaveLength(2)
         })
         const rows = screen.getAllByRole("listitem")
-        // newest first
         expect(rows[0]).toHaveTextContent("Bấm chuông")
         expect(rows[1]).toHaveTextContent("Chấm đáp án")
     })
@@ -165,10 +161,6 @@ describe("MatchLogPanel", () => {
     })
 
     it("has a Vietnamese label for every action name the backend can write", () => {
-        // The backend reflection test forces every LiveAction kind through
-        // Describe — this reads those action names straight from that switch so
-        // the two sides cannot drift: a new backend action without a label
-        // fails here instead of falling back to its raw name on screen.
         const names = backendActionNames()
         expect(names.length).toBeGreaterThan(30)
         for (const name of names) {
@@ -177,9 +169,6 @@ describe("MatchLogPanel", () => {
     })
 
     it("has a label for the match audits the routes write, which no LiveAction switch lists", () => {
-        // The control handover, a saved result, an announcement, an ejected seat: routes
-        // write these straight to the audit trail with a match id, so they land in this
-        // panel without ever passing through Describe.
         const names = routeAuditActionNames()
         expect(names).toContain("match_control_taken")
         for (const name of names) {
@@ -188,7 +177,6 @@ describe("MatchLogPanel", () => {
     })
 })
 
-/** The files that write a match-scoped audit row outside the LiveAction switch. */
 const ROUTE_AUDIT_SOURCES = [
     "backend/AOC.Api/Modules/Live/LiveRoutes.cs",
     "backend/AOC.Api/Modules/Matches/MatchRoutes.cs",
@@ -213,9 +201,6 @@ function backendActionNames(): string[] {
 function routeAuditActionNames(): string[] {
     const names: string[] = []
     for (const relative of ROUTE_AUDIT_SOURCES) {
-        // AuditAsync(http, target, "action", details) — the action is the first literal
-        // after the call opens. Only a row that carries a match id lands in this panel: a
-        // delete writes its audit against no match, because the row it described is gone.
         for (const call of sourceOf(relative).split("AuditAsync(").slice(1)) {
             if (!call.slice(0, 240).includes("AuditTarget.Match(")) continue
             const found = call.match(/"([a-z][a-z0-9_]*)"/)

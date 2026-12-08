@@ -41,8 +41,6 @@ public sealed record PowerSet
     public PowerSet Spend(PowerKind kind)
     {
         AssertAvailable(kind);
-        // One power per turn (Về đích Riêng): spending the turn's only power means
-        // nothing else can be spent this turn.
         return this with { Available = [] };
     }
 

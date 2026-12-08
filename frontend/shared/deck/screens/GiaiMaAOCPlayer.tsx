@@ -32,8 +32,6 @@ export function GiaiMaAOCPlayer({ ctx }: { ctx: GiaiMaPlayerCtx }) {
         )
     } else if (keyword && !keywordSubmitted) {
         keywordSlot = (
-            // §7.2: the countdown is a prompt, not a lock — the keyword goes in
-            // whenever the contestant is ready, for as long as the round runs.
             <KeywordBox
                 busy={keywordBusy}
                 onSubmit={(text) => submitKeyword(keyword.questionId, text)}

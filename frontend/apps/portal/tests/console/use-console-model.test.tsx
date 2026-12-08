@@ -299,7 +299,6 @@ describe("useConsoleModel — single controller", () => {
         expect(result.current.control.controllerName).toBe("Minh")
         expect(result.current.control.controllerAnswering).toBe(false)
 
-        // And it never claims in the background: only the banner's button may.
         const claims = () =>
             fetchMock.mock.calls.filter(
                 ([url, init]) => init?.method === "POST" && String(url) === CONTROL_PATH

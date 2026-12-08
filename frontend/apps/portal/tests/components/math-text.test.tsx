@@ -2,11 +2,6 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { MathText } from "@shared/ui/math-text"
 
-/**
- * The stage, the console and the question bank all render through MathText, so a
- * regression here is visible on the projector. KaTeX output is HTML, so the assertions
- * read the rendered DOM rather than text nodes.
- */
 describe("MathText", () => {
     it("renders a formula into KaTeX markup", () => {
         const { container } = render(<MathText text="Tính $x^2$" />)

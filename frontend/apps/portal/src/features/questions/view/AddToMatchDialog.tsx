@@ -68,7 +68,6 @@ function RowUsage({ id }: { id: string }) {
 export function AddToMatchDialog({ rows, onClose, onDone }: {
     rows: BankQuestion[] | null
     onClose: () => void
-    /** The rows are in the match now — the caller drops them from whatever it had ticked. */
     onDone?: () => void
 }) {
     const tournaments = useTournaments({ limit: 50 })
@@ -134,8 +133,6 @@ export function AddToMatchDialog({ rows, onClose, onDone }: {
         retry: false,
         onSuccess: () => {
             setSubmitError(null)
-            // The bank rows carry the "Trận đã gán" chips: a question just assigned has to
-            // say so the moment the dialog closes, not on the next reload.
             invalidateQuestionAssignments(queryClient)
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
             void queryClient.invalidateQueries({

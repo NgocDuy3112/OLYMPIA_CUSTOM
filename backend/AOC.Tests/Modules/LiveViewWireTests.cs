@@ -129,8 +129,6 @@ public class LiveViewWireTests
     [Fact]
     public void Phase1ConsoleFactsLeaveOutTurnPicked()
     {
-        // turnPicked counts the questions the current player staged, which only
-        // exists in phase 2 (phase 1 confirms a shared batch).
         var phase1 = new VeDichState
         {
             Phase = 1,
@@ -170,7 +168,6 @@ public class LiveViewWireTests
     [Fact]
     public void GiaiMa_SecondHintWindow_StillTellsThePlayerItsDeadline()
     {
-        // The deck only enables the answer input when open[0].deadlineAt is set.
         var afterFirst = GiaiMaTurn.StartWindow(
             GiaiMaTurn.PickHint(GiaiMaTurn.StartGiaiMa(["u1"], ["h1", "h2"]), "h1"), T0);
         afterFirst = GiaiMaTurn.ResolveOpenHint(afterFirst,
@@ -205,7 +202,6 @@ public class LiveViewWireTests
         var view = LiveView.BuildPlayerView(new LiveView.ViewInput(
             "m1", "giai-ma", 1, "2026-01-01T12:03:00.000Z", "u1", armed, []));
 
-        // the deck routes on `stage`: "ended" would exile the player to the lobby
         Assert.Equal("hints", view["stage"]);
         Assert.Empty(Assert.IsType<List<object?>>(view["open"]));
         Assert.Equal("2026-01-01T12:03:15.000Z", view["keywordDeadlineAt"]);

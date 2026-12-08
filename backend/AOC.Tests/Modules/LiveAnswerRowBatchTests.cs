@@ -301,8 +301,6 @@ public class LiveAnswerRowBatchTests
 
         try
         {
-            // A question of a round the match is not playing right now, already answered and
-            // scored: the regrade form has to show the mark it holds.
             var earlierQuestionId = Guid.NewGuid();
             var match = await db.Matches.FirstAsync(m => m.Id == seeded.MatchId);
             var questions = match.QuestionsList;
@@ -339,7 +337,6 @@ public class LiveAnswerRowBatchTests
             Assert.Equal("CORRECT", mark.GetProperty("verdict").GetString());
             Assert.False(mark.TryGetProperty("value", out _));
 
-            // The console's answer rows stay limited to the questions on screen.
             var answerRows = JsonSerializer
                 .SerializeToElement(console.Projection["answers"], JsonApi.Options)
                 .EnumerateArray()
@@ -400,8 +397,6 @@ public class LiveAnswerRowBatchTests
             var console = await ServiceFor(counted).ConsoleViewOfAsync(seeded.MatchId);
             Assert.NotNull(console);
 
-            // Two reads: the answer rows of the questions on screen, and the verdict/points
-            // marks of the whole match the regrade form needs. Neither loops per question.
             Assert.Equal(2, counter.Commands.Count);
             Assert.All(counter.Commands, query => Assert.Contains("ANY", query));
         }

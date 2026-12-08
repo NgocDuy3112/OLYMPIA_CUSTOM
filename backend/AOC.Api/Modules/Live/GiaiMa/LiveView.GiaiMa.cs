@@ -124,8 +124,6 @@ public static partial class LiveView
             var verdict = row?.Verdict;
             if (isPicked) hintVerdicts[$"{pair.Value}"] = verdict?.ToString();
 
-            // opened hints: console always, the answering player when correct.
-            // after the keyword is revealed: every hint's answer, everyone.
             var show = keywordRevealed || (isPicked && (consoleView || verdict == Verdict.CORRECT));
             var question = (input.Questions ?? []).FirstOrDefault(q => q.Id == pair.Key);
             if (show && question?.Payload is QuestionPayload.Text textPayload && textPayload.AcceptedAnswers.Count > 0)

@@ -6,11 +6,6 @@ import { parseMath, type MathPiece } from "../lib/math"
 const HTML_CACHE = new Map<string, string | null>()
 const HTML_CACHE_MAX = 600
 
-/**
- * KaTeX output is cached by (mode, tex): the same question is re-rendered on every
- * frame of the operator console and on every keystroke of the author form, and
- * `renderToString` is the expensive half of that.
- */
 function renderTeX(tex: string, display: boolean): string | null {
     const key = `${display ? "d" : "i"}:${tex}`
     const cached = HTML_CACHE.get(key)
@@ -19,8 +14,6 @@ function renderTeX(tex: string, display: boolean): string | null {
     try {
         html = katex.renderToString(tex, {
             displayMode: display,
-            // A broken formula falls back to the raw source text (see MathPiece.source)
-            // instead of KaTeX's red error state — authors read it as content, not as a crash.
             throwOnError: true,
             strict: "ignore",
             trust: false,
@@ -42,19 +35,11 @@ function pieceNode(piece: MathPiece, index: number) {
         <span
             key={`math-${index}`}
             className={cn(piece.display && "my-1 block")}
-            // KaTeX escapes the TeX source itself and `trust: false` blocks \href/\htmlClass.
             dangerouslySetInnerHTML={{ __html: html }}
         />
     )
 }
 
-/**
- * Renders question content with inline/block LaTeX.
- *
- * Accepted syntax: `$…$`, `\(…\)`, `$$…$$`, `\[…\]` and bare `\begin{env}…\end{env}`.
- * Un-delimited formulas are recognised only when they are unambiguous, so prose
- * ("pH", "DNA", "12/03/2026") is never italicised by accident.
- */
 export function MathText({ text, className, style, title, as }: {
     text: string | null | undefined
     className?: string

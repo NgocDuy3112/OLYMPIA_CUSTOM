@@ -7,7 +7,6 @@ import { isUnauthorized, loginLink, useChangePassword, useMe } from "@shared/ses
 import { authNextTarget } from "@shared/results/links"
 import { PasswordForm } from "@shared/settings/PasswordForm"
 
-/** Player floor. The operator floor is 12 — see `apps/portal/src/pages/PasswordPage.tsx`. */
 export const PASSWORD_MIN = 8
 
 function safeNext(raw: string | null): string {
@@ -15,12 +14,6 @@ function safeNext(raw: string | null): string {
     return raw
 }
 
-/**
- * `/password` on the GAMEPLAY and RESULTS apps: talks to `/api/auth/me` and
- * `/api/auth/change-password` (`@shared/session`), i.e. the gameplay surface.
- * The portal has its own page (`apps/portal/src/pages/PasswordPage.tsx`) because
- * it holds a different cookie — see design-review §J4: never a `surface` prop.
- */
 export function ChangePasswordPage({ minLength = PASSWORD_MIN }: { minLength?: number }) {
     const [params] = useSearchParams()
     const navigate = useNavigate()

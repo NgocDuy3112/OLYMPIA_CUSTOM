@@ -12,7 +12,6 @@ import { VeDichChungPickAOCPlayer } from "./screens/VeDichChungPickAOCPlayer"
 import { VeDichRiengPickAOCPlayer } from "./screens/VeDichRiengPickAOCPlayer"
 import { VeDichRiengAOCPlayer } from "./screens/VeDichRiengAOCPlayer"
 
-/** The LED surface: the same player screens, driven by a read-only view. */
 export function AudienceScreen({ view, clock }: { view: PlayerView; clock?: ServerClock }) {
     const ctx = useAudienceCtx(view, clock)
     const screen = playerScreenOf(view)

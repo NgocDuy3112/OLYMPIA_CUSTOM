@@ -37,9 +37,6 @@ export function judgingIdsOf(input: JudgingInput): JudgingIds {    const keyword
         case "giai-ma":
             return { judgingId: firstOrNull(input.openIds) ?? keywordQuestionId, resolvingId: null, keywordQuestionId }
         case "ve-dich": {
-            // The open turn's question is the one being graded, and the rail's tick
-            // set is keyed on it — naming it here is what makes the next question
-            // start unticked (a null id would match the empty pick set forever).
             const openId = firstOrNull(input.openIds)
             return { judgingId: openId, resolvingId: openId, keywordQuestionId }
         }
@@ -48,31 +45,17 @@ export function judgingIdsOf(input: JudgingInput): JudgingIds {    const keyword
     }
 }
 
-/**
- * Về đích scores at most two seats: the player whose turn it is, and — once the
- * buzz window names one — the buzzer. The list is in the order the turn scores
- * them, because a press with nothing ticked grades the first seat still owed a
- * verdict: marking the answerer right has to be reachable without first ticking
- * the answerer's card.
- */
 export function veDichVerdictSeatsOf(
     veDich: { answererId: string | null; buzzerId: string | null } | null
 ): string[] {
     if (veDich === null) return []
     const { answererId, buzzerId } = veDich
-    // Phase 1 leaves the answerer blank on the wire: a blank id is no seat at all.
     const seats: string[] = []
     if (answererId !== null && answererId !== "") seats.push(answererId)
     if (buzzerId !== null && buzzerId !== "" && !seats.includes(buzzerId)) seats.push(buzzerId)
     return seats
 }
 
-/**
- * The seats a press may grade — only Về đích names them, because only its turn
- * scores a fixed set. Every other round grades whatever the operator ticked (or
- * selected), so it passes no list at all: an empty list would take the branch
- * that refuses every press, seat ticked or not, and Bứt phá went dark that way.
- */
 export function verdictSeatsOf(
     roundId: string,
     veDich: { answererId: string | null; buzzerId: string | null } | null

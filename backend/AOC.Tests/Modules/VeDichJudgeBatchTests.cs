@@ -64,9 +64,7 @@ public class VeDichJudgeBatchTests
             Ctx([]));
 
         var judges = facts.OfType<JudgeFact>().ToDictionary(j => j.UserId);
-        // No draft, no tick: the seat still loses the value.
         Assert.Equal(Verdict.INCORRECT, judges["a"].Verdict);
-        // No draft, but ticked correct: judging never requires an answer.
         Assert.Equal(Verdict.CORRECT, judges["ghost"].Verdict);
         Assert.Equal(20, judges["ghost"].PointsAwarded);
     }

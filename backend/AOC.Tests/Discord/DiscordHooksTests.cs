@@ -54,7 +54,6 @@ public class DiscordHooksTests
     [Fact]
     public void A_host_without_the_bot_does_nothing()
     {
-        // Resolved, not required (the wave-2 rule): a partial deployment has no voice service.
         var exception = Record.Exception(() => DiscordHooks.Buzz(ContextWith(null), Guid.NewGuid()));
 
         Assert.Null(exception);
@@ -63,8 +62,6 @@ public class DiscordHooksTests
     [Fact]
     public void A_voice_that_throws_does_not_reach_the_game()
     {
-        // The hook runs after the commit and before the ack: a Discord failure must not skip
-        // the ack or turn a successful buzz into "something went wrong" for the player.
         var exception = Record.Exception(() =>
             DiscordHooks.Buzz(ContextWith(new RecordingVoice { ThrowOnBuzz = true }), Guid.NewGuid()));
 

@@ -131,8 +131,6 @@ describe("VeDichRieng — the powers", () => {
             { open: [{ ...openQ, deadlineAt: "2026-01-01T00:00:12.000Z" }] },
             veDichMc({ phase: 2, clockStarted: true }),
         )
-        // §7.4: no early buzz. The engine would refuse CLOCK_STILL_RUNNING, so the
-        // button stays a label until the countdown this screen ticks reaches zero.
         expect(screen.queryByText("Mở chuông", BUTTON)).toBeNull()
         expect(screen.getByText("Mở chuông").getAttribute("title")).toBe("Chờ hết đồng hồ câu")
     })
@@ -150,9 +148,6 @@ describe("VeDichRieng — the powers", () => {
         expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeCurrentAnswer" })
     })
 
-    // An inert bell that says nothing is a button the operator has to guess about: a
-    // duel's window IS the question clock, an opened window stays open, and an
-    // unstarted clock has nothing to close yet.
     describe("each inert Mở chuông names its own reason", () => {
         const titleOfBell = () => screen.getByText("Mở chuông").getAttribute("title")
 
@@ -198,7 +193,6 @@ describe("VeDichRieng — S8, phase 2 question", () => {
 
         const picked = document.querySelector('[aria-pressed="true"]')
         expect(picked?.textContent).toContain("An")
-        // The seat marked for grading wears the green ring — one colour per meaning.
         expect(picked?.className).toContain("ring-(--success)")
         expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1)
     })
@@ -213,7 +207,6 @@ describe("VeDichRieng — S8, phase 2 question", () => {
         )
 
         expectButtonsInOrder(["Mở chuông", "Đúng", "Sai", "Về sảnh"])
-        // Resolving now would hit a window the engine still holds open (ALREADY_OPEN).
         expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
         await user.click(screen.getByRole("button", { name: "Mở chuông" }))
         expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeCurrentAnswer" })
@@ -229,7 +222,6 @@ describe("VeDichRieng — S8, phase 2 question", () => {
             veDichMc({ phase: 2, openStage: "buzz", clockStarted: true }),
         )
 
-        // The turn cannot end on a question the console has not closed (§7.4).
         expect(screen.queryByRole("button", { name: "Hết lượt" })).toBeNull()
         await user.click(screen.getByRole("button", { name: "Đóng câu" }))
         expect(f.send).toHaveBeenCalledWith({ kind: "ve-dich.closeQuestion" })
@@ -270,8 +262,6 @@ describe("VeDichRieng — S8, phase 2 question", () => {
     })
 })
 
-// Each of these buttons used to be live while the engine would answer 400/409:
-// the screen now asks the engine's own preconditions instead of the clock.
 describe("VeDichRieng — buttons match what the engine will accept", () => {
     const staged = {
         open: [],
@@ -283,8 +273,6 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
     const twoChips = { turnQuestions: ["q1", "q2"], turnValues: [40, 40], picksConfirmed: true }
 
     it("no second Đếm giờ once the clock already started", () => {
-        // Engine: StartClock refuses a window that already started (ALREADY_OPEN) —
-        // an expired clock included, it is a budget, not a stopwatch.
         renderRound(
             "ve-dich", { remaining: 0 },
             { open: [{ questionId: "q1", deadlineAt: "2026-01-01T00:00:00.000Z", question: null }] },
@@ -302,14 +290,12 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
         )
 
         expect(screen.getByRole("button", { name: "Đếm giờ" })).toBeInTheDocument()
-        // One name, one place: the clock is the first thing the operator reaches.
         const first = document.querySelector('button, [role="button"]')
         expect(first?.textContent).toBe("Đếm giờ")
     })
 
     it("a played question stays on the strip but is no longer clickable", async () => {
         const user = userEvent.setup()
-        // Engine: OpenPhase2Question only takes a question still in PendingPicks.
         const f = renderRound(
             "ve-dich", { sendChain: vi.fn() }, staged,
             veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: "q1", ...twoChips }),
@@ -328,7 +314,6 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
     })
 
     it("a pending chip cannot be switched to once the window started", () => {
-        // Engine: SwitchPhase2Question refuses a revealed/clocked question (ALREADY_OPEN).
         renderRound(
             "ve-dich", {},
             {
@@ -373,7 +358,6 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
     })
 
     it("no power is offered once the turn has no question left to open", () => {
-        // Engine: DeclarePower answers NOTHING_OPEN with an empty PendingPicks.
         renderRound(
             "ve-dich", {}, { open: [], board: [] },
             veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: null, picksConfirmed: true }),
@@ -384,7 +368,6 @@ describe("VeDichRieng — buttons match what the engine will accept", () => {
 
     it("Chọn lại is inert when the turn has nothing left to clear", async () => {
         const user = userEvent.setup()
-        // An empty batch would send the screen back to the pick board for nothing.
         const f = renderRound(
             "ve-dich", { send: vi.fn() }, { open: [], board: [] },
             veDichMc({ phase: 2, turnPlayerId: "u1", pendingQuestionId: null, picksConfirmed: true }),

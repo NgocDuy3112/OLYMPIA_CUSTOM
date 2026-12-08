@@ -13,16 +13,6 @@ import type { Projection, QuestionAnswerRow, VeDichConsole } from "@/lib/live"
 import { roundModuleOf } from "@/rounds"
 import { facts, openQ, veDichMc, type ProjectionOverride } from "../helpers/stage-facts"
 
-/**
- * The whole scoring flow of Về Đích Riêng, driven through the pieces the console
- * really runs: the judging hook, the rail builder, the round module's own resolve
- * plan, and the card's flash. Nothing here re-implements a rule — a server push is
- * a re-render with the rows and table the server would send, and the resolve is
- * `useConsolePlans.hetLuot`, the same call the strip's "Hết lượt" makes.
- *
- * The turn is the phase-2 oral question whose buzz window is open: the answerer is
- * graded, the buzzer (once one is recorded) is graded, and the resolve carries both.
- */
 
 const OPEN_ID = "q1"
 const VALUE = 20
@@ -46,7 +36,6 @@ const row = (
     pointsAwarded,
 })
 
-/** The table the server sends: a seat's score is the points its rows awarded. */
 const tableOf = (rows: QuestionAnswerRow[], adjust: Record<string, number> = {}) =>
     SEATS.map((seat) => ({
         ...seat,
@@ -57,7 +46,6 @@ const tableOf = (rows: QuestionAnswerRow[], adjust: Record<string, number> = {})
 
 const opened: ProjectionOverride = { open: [openQ], table: SEATS }
 
-/** The turn as the console sees it while the buzz window is open. */
 const turn = (over: Partial<VeDichConsole> = {}): VeDichConsole =>
     veDichMc({
         phase: 2,
@@ -91,8 +79,6 @@ function Console({
         openIds,
         answerRows: rows,
         send,
-        // The console model hands the hook the seats this turn can grade; the
-        // harness has to do the same or it would test a wiring nobody runs.
         verdictSeats: veDichVerdictSeatsOf(mc),
     })
     const baseCards = railCardsOf({
@@ -115,8 +101,6 @@ function Console({
         khoiDong: null,
     })
     const base = facts({ baseCards }, projection, mc, [], "ve-dich")
-    // `hetLuot` reads only these transport fields, and the console model hands it
-    // exactly these values. The rest of ConsoleTransport is media and queries.
     const transport = {
         roundId: "ve-dich",
         open: base.v.projection.open,
@@ -148,8 +132,6 @@ function Console({
         clearVerdict: judging.clearVerdict,
         hetLuot: plans.hetLuot,
         send,
-        // The console merges the local refusal over the server flash; the harness has
-        // to do the same or it would test a wiring nobody runs.
         flash: judging.verdictRefusal ?? base.flash,
     }
     const module = roundModuleOf("ve-dich")
@@ -159,8 +141,6 @@ function Console({
             {module.render(wired)}
             <span data-testid="verdict-u1">{judging.verdictOf(OPEN_ID, "u1") ?? "none"}</span>
             <span data-testid="verdict-u2">{judging.verdictOf(OPEN_ID, "u2") ?? "none"}</span>
-            {/* The presses the console holds locally. The resolve lands on the answer
-                row, and from that moment this set is empty for the question. */}
             <span data-testid="held">{Object.keys(judging.overrides).join(",")}</span>
         </>
     )
@@ -176,7 +156,6 @@ describe("Về Đích Riêng — a seat is picked, then the verdict is pressed",
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
-        // The engine books the points at the press — nothing waits for Hết lượt.
         expect(sent).toEqual([{ kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: true }] }])
     })
 
@@ -199,12 +178,10 @@ describe("Về Đích Riêng — a seat is picked, then the verdict is pressed",
 
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
-        // The console never picks the seat for the operator.
         expect(screen.getByRole("alert")).toHaveTextContent("Chọn thí sinh trước khi chấm")
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("none")
         expect(screen.getByTestId("held")).toHaveTextContent("")
 
-        // Nothing reaches the server: a press with no seat grades nobody.
         expect(sent).toEqual([])
     })
 
@@ -235,7 +212,6 @@ describe("Về Đích Riêng — the opposite press is the way back", () => {
         const sent: LiveAction[] = []
         render(<Console mc={turn()} projection={opened} rows={[]} table={SEATS} sent={sent} />)
 
-        // The verdict is the payment: an "undo" would be a second, unpaid verdict.
         expect(screen.queryByText("Bỏ chấm")).toBeNull()
 
         await user.click(cardOf("An"))
@@ -245,7 +221,6 @@ describe("Về Đích Riêng — the opposite press is the way back", () => {
         await user.click(screen.getByRole("button", { name: "Sai" }))
 
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("INCORRECT")
-        // One press, one message — the batch keeps a single cue per press.
         expect(sent).toEqual([
             { kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: true }] },
             { kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: false }] },
@@ -263,15 +238,11 @@ describe("Về Đích Riêng — the opposite press is the way back", () => {
         await user.click(screen.getByRole("button", { name: "Đúng" }))
         expect(screen.getByTestId("held")).toHaveTextContent("q1:u1")
 
-        // The judge lands: the server stores the verdict on the answer row and the
-        // points on the table. That push is the whole change.
         const rows = [row("u1", "CORRECT", VALUE)]
         view.rerender(
             <Console mc={turn()} projection={opened} rows={rows} table={tableOf(rows)} sent={sent} />,
         )
 
-        // The local press is dropped — the row is the record now, and there is no
-        // strip press that could unsay it.
         expect(screen.getByTestId("held")).toHaveTextContent("")
         expect(screen.getByTestId("verdict-u1")).toHaveTextContent("CORRECT")
         expect(screen.queryByText("Bỏ chấm")).toBeNull()
@@ -289,8 +260,6 @@ describe("Về Đích Riêng — the card marks the question its verdict lands o
         await user.click(cardOf("An"))
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
-        // The press is the verdict, so the card waits for the row instead of flashing a
-        // placeholder mark first: one press, one animation.
         expect(sent).toEqual([{ kind: "ve-dich.judgeAll", verdicts: [{ playerId: "u1", correct: true }] }])
         expect(within(cardOf("An")).queryByRole("status")).toBeNull()
 
@@ -316,7 +285,6 @@ describe("Về Đích Riêng — the card marks the question its verdict lands o
 
         const mark = within(cardOf("An")).getByRole("status")
         expect(mark.getAttribute("aria-label")).toBe("Sai, tổng 0")
-        // No delta to print: nothing invents a change of 0 points.
         expect(mark.textContent).toBe("")
     })
 
@@ -333,10 +301,8 @@ describe("Về Đích Riêng — the card marks the question its verdict lands o
             />,
         )
 
-        // Opening the view on a graded table prints no mark.
         expect(within(cardOf("An")).queryByRole("status")).toBeNull()
 
-        // A manual adjust moves the score and adds no verdict.
         view.rerender(
             <Console
                 mc={turn()}
@@ -348,7 +314,6 @@ describe("Về Đích Riêng — the card marks the question its verdict lands o
         )
         expect(within(cardOf("An")).queryByRole("status")).toBeNull()
 
-        // A regrade without a verdict rewrites the points only.
         const regraded = [row("u1", "CORRECT", 5)]
         view.rerender(
             <Console
@@ -361,8 +326,6 @@ describe("Về Đích Riêng — the card marks the question its verdict lands o
         )
         expect(within(cardOf("An")).queryByRole("status")).toBeNull()
 
-        // A regrade that flips the verdict of an already-marked question is still a
-        // correction of a landed verdict: the question does not land twice.
         const flipped = [row("u1", "INCORRECT", 0)]
         view.rerender(
             <Console
@@ -420,8 +383,6 @@ describe("Về Đích Riêng — closing the question does not grade it again", 
 
         expect(sent).toEqual([{ kind: "ve-dich.closeQuestion" }])
 
-        // The question leaves the board: no question is open, so nothing can be graded
-        // and the row the engine holds is the only record.
         view.rerender(
             <Console
                 mc={turn({ openStage: null })}

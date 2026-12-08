@@ -39,7 +39,6 @@ describe("refusalOf — an engine refusal is read by its code, never its message
     })
 
     it("never echoes the uuid the engine puts in ALREADY_BUZZED", () => {
-        // The engine's own message is `$"{Buzzer} already buzzed"` — a raw player id.
         const leak = new ApiError(
             409,
             "0f2f5dc2-91f4-4f13-9a1e-6d8a1b3c4d5e already buzzed",
@@ -56,7 +55,6 @@ describe("refusalOf — an engine refusal is read by its code, never its message
     })
 
     it("drops a body's error string when it is not an engine code", () => {
-        // A 500 arrives as Fastify's `{ error: "Internal Server Error" }`.
         expect(refusalOf(new ApiError(500, "Internal Server Error", "Internal Server Error")))
             .toBe("Không thực hiện được — thử lại")
         expect(refusalOf(new ApiError(0, "boom"))).toBe("Không thực hiện được — thử lại")

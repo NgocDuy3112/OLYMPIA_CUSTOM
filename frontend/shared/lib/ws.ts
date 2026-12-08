@@ -5,20 +5,20 @@ import { logError } from "./log"
 const BASE_BACKOFF_MS = 2_000
 const MAX_BACKOFF_MS = 30_000
 
-/**
- * A pre-upgrade 401 never reaches the socket: the browser reports 1006,
- * indistinguishable from a network outage, so stopping would blame the server
- * for a network blip. After `SLOW_PROBE_ATTEMPTS` straight misses the stream
- * settles into one probe per `SLOW_PROBE_MS` — cheap enough to run indefinitely,
- * and it heals on its own once network, server, or session recover.
- */
 const SLOW_PROBE_ATTEMPTS = 5
 const SLOW_PROBE_MS = 60_000
 
-/** Drop the stream silently when an idle socket stops answering pings. */
 const WATCHDOG_MS = 45_000
 
 const STOP_CODES = new Set([4401, 4403])
+
+function closeQuietly(ws: WebSocket): void {
+    try {
+        ws.close()
+    } catch {
+        return
+    }
+}
 
 const RS = "\u001e"
 const HANDSHAKE = `{"protocol":"json","version":1}${RS}`
@@ -111,18 +111,14 @@ function envelopeOf(frame: Frame): unknown {
 }
 
 export type StreamStatus =
-    | "idle"          // not started (no path / disabled)
-    | "connecting"    // first attempt
-    | "live"          // handshake done, frames flowing
-    | "reconnecting"  // dropped, backing off, will retry
-    | "stopped"       // refused by the server (4401/4403) — no retry
+    | "idle"
+    | "connecting"
+    | "live"
+    | "reconnecting"
+    | "stopped"
 
 export interface StreamState {
     status: StreamStatus
-    /**
-     * Bumps every time a *new* connection completes its handshake. Views keyed on
-     * it can refetch once — the stream cannot replay what it missed while down.
-     */
     generation: number
     reconnect: () => void
 }
@@ -140,32 +136,12 @@ export interface HubInvoker extends StreamState {
     invoke: (target: string, args: unknown[], timeoutMs?: number) => Promise<unknown>
 }
 
-/** Server acks are expected within the blink of an eye; never leave a button pending. */
 const INVOKE_TIMEOUT_MS = 8_000
 
 export interface HubOptions {
-    /** Envelopes the invoker does not own (no matching requestId) are handed here. */
     onMessage?: (message: unknown) => void
 }
 
-/**
- * The one SignalR-style connection for a stream path.
- *
- * The hub accepts several subscriptions for the same identity, so a second
- * socket is not refused — it silently doubles every push and races the cache.
- * One connection per client is the goal: everything belonging to a hub shares
- * this socket, passing `onMessage` to consume view frames and `invoke` to talk
- * back.
- *
- * Frames are only delivered while connected; after a drop the caller must
- * resync because the server does not replay missed frames. `generation`
- * changes on every successful (re)connect so a consumer can refetch exactly once.
- *
- * `invoke` is for fast acknowledgements only — every call is bounded by
- * `INVOKE_TIMEOUT_MS` (8 s). Never route a long turn (assistant reply, export,
- * anything the server streams over seconds) through it: it would time out
- * mid-flight and leave the caller with a phantom failure.
- */
 export function useHubInvoker(
     path: string | null,
     enabled: boolean,
@@ -179,8 +155,6 @@ export function useHubInvoker(
         onMessageRef.current = options.onMessage
     }, [options.onMessage])
 
-    // `{ run, ... }` pairs: the effect labels its own run instead of resetting
-    // state from its body, so a new path can never inherit a stale connection.
     const [run, setRun] = useState(0)
     const [reported, setReported] = useState<{ run: number; status: StreamStatus }>({
         run: 0,
@@ -200,7 +174,6 @@ export function useHubInvoker(
         : reported.run === run
             ? reported.status
             : "connecting"
-    // `invoke` re-checks the socket itself; the status is the render-safe truth.
     const ready = status === "live"
 
     useEffect(() => {
@@ -247,8 +220,6 @@ export function useHubInvoker(
         const armWatchdog = (ws: WebSocket) => {
             if (watchdog !== undefined) clearTimeout(watchdog)
             watchdog = setTimeout(() => {
-                // Half-open sockets never fire `onclose`; force one so the
-                // reconnect path runs instead of showing a frozen screen.
                 if (ws.readyState === WebSocket.OPEN) ws.close()
             }, WATCHDOG_MS)
         }
@@ -275,14 +246,10 @@ export function useHubInvoker(
                     }
 
                     if (frame.type === undefined && frame.target === undefined) {
-                        // Handshake response. SignalR answers with a bare object
-                        // (`{}` here; some versions echo `{"protocol":"json"}`), and
-                        // every hub message after it carries `type` or `target`.
                         if (frame.error) {
                             logError("ws", `handshake refused · ${frame.error}`)
                             continue
                         }
-                        // One ack per connection: a repeat is not a new connection.
                         if (readyRef.current) continue
                         readyRef.current = true
                         attempt = 0
@@ -323,7 +290,6 @@ export function useHubInvoker(
                         stop(ws, message.code)
                         continue
                     }
-                    // Not one of ours: a stream frame for the caller.
                     onMessageRef.current?.(envelope)
                 }
             }
@@ -358,11 +324,7 @@ export function useHubInvoker(
             if (timer !== undefined) clearTimeout(timer)
             if (socket) {
                 socket.onclose = null
-                try {
-                    socket.close()
-                } catch {
-                    // already closing
-                }
+                closeQuietly(socket)
             }
             attempt = 0
             connect()
@@ -421,7 +383,6 @@ export function useHubInvoker(
     return { ready, status, generation, reconnect, invoke }
 }
 
-/** Read-only view of a hub stream: no invocations, just frames and status. */
 export function useSocketStream(
     path: string | null,
     enabled: boolean,

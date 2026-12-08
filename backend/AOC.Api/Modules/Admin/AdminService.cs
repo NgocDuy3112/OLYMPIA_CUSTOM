@@ -54,9 +54,6 @@ public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
             pattern: UsernamePattern);
         var displayName = Validate.OptionalString(body, "displayName", minLength: 1, maxLength: 100);
 
-        // Q3: an operator needs an address if forgot/reset-password is ever to reach them —
-        // that flow looks users up by email and requires a stored password
-        // (PasswordResetService). No verification flow exists yet, so this is stored unverified.
         string? email = null;
         if (body.TryGetProperty("email", out var emailEl) && emailEl.ValueKind != JsonValueKind.Null)
         {
@@ -85,7 +82,6 @@ public sealed class AdminService(AOCDbContext db, SessionTokens tokens)
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" })
         {
-            // Two unique columns can trip here: the username, and the email (users.email_unique).
             if (email is not null)
             {
                 var taken = await db.Users.AsNoTracking()

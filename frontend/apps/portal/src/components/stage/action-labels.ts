@@ -1,6 +1,3 @@
-/** Verified against the actions the backend really writes (LiveAction.Describe,
- *  DraftAuditStore, MatchStatusChange, MatchRoutes, MatchCodesService, TieBreakRoutes).
- *  Anything outside this table keeps its raw action name. */
 export const ACTION_LABELS: Record<string, string> = {
     PICK: "Chọn câu hỏi",
     BUZZ: "Bấm chuông",
@@ -28,7 +25,6 @@ export const ACTION_LABELS: Record<string, string> = {
     tiebreak_judged: "Chấm câu hỏi phụ",
     tiebreak_advanced: "Chuyển câu hỏi phụ",
     tiebreak_ended: "Kết thúc câu hỏi phụ",
-    // LiveAction.Describe — mọi kind đều vào nhật ký (backend tự kiểm bằng test reflection)
     round_started: "Bắt đầu vòng",
     round_ended: "Kết thúc vòng",
     round_waiting: "Tạm dừng vòng",

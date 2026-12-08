@@ -149,8 +149,6 @@ public static partial class LiveView
                 open?.Window.Buzzer, allowedIds);
         }
 
-        // The turn belongs to whoever the console designated — not to a seat in the
-        // roster order, so both halves read it from the same place.
         var isMyTurn = !state.Ended && open is null && turnPlayerId == input.UserId;
 
         var me = new Dictionary<string, object?>

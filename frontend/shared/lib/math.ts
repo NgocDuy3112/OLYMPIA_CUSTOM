@@ -1,12 +1,3 @@
-/**
- * LaTeX splitting for every surface that shows question content.
- *
- * The parser is deliberately conservative about *bare* formulas: only runs of
- * tokenised "mathy" text that carry a real signal (`^`, `_`, `{`, `}`, `\`, `=`,
- * a comparison, or an operator next to a variable) are promoted to math. That
- * keeps "pH", "DNA", "COVID-19" or a date like "12/03/2026" as plain text —
- * italicising a word is a visible bug, while a missed formula is not.
- */
 
 export type MathPiece =
     | { kind: "text"; value: string }
@@ -23,7 +14,6 @@ const DELIMITERS: Delimiter[] = [
 
 const ENV_START = "\\begin{"
 
-/** `\` escapes the next character, so `\$5` is a literal dollar and `\\$` is a line break plus a delimiter. */
 function isEscaped(text: string, index: number): boolean {
     let slashes = 0
     let i = index - 1
@@ -43,11 +33,6 @@ function indexOfUnescaped(text: string, needle: string, from: number): number {
     return -1
 }
 
-/**
- * Closing `$` for inline math, following the same guards KaTeX's auto-render uses:
- * no line break inside, no whitespace before it, and no digit right after it
- * (so "giá $5 và $10" never turns into a formula).
- */
 function inlineCloseIndex(text: string, from: number): number {
     let i = from
     while (i < text.length) {
@@ -129,7 +114,6 @@ function matchAt(text: string, index: number): { piece: MathPiece; next: number 
     return null
 }
 
-/** Characters a bare formula may be built from — any Vietnamese diacritic or a long word disqualifies it. */
 const MATHY_TOKEN = /^[A-Za-z0-9\\{}^_()[\]<>+\-*/|.,:!=≤≥×÷·]+$/
 const LETTER_RUN = /[A-Za-z]+/g
 const MAX_TOKEN = 48
@@ -144,8 +128,6 @@ function isMathyToken(token: string): boolean {
 }
 
 function hasMathSignal(chunk: string, tokens: number): boolean {
-    // "v =" on its own is a dangling operator, not a formula — it belongs to whatever
-    // follows, which is parsed separately (often as an explicit $…$ block).
     if (/[=+\-*/<>≤≥|·×÷]\s*$/.test(chunk)) return false
     if (/[\\^_{}=<>≤≥]/.test(chunk)) return true
     const operator = /[+\-*/|×÷·]/.test(chunk)
@@ -153,7 +135,6 @@ function hasMathSignal(chunk: string, tokens: number): boolean {
     return /[A-Za-z]/.test(chunk) || tokens > 1
 }
 
-/** Splits plain text into text / bare-formula pieces, one run of mathy tokens at a time. */
 function splitBare(text: string): MathPiece[] {
     const out: MathPiece[] = []
     const parts = text.split(/(\s+)/)
@@ -183,7 +164,6 @@ function splitBare(text: string): MathPiece[] {
         if (part === "") continue
         const isGap = /^\s+$/.test(part)
         if (isGap) {
-            // A run only continues across a single space: a line break ends it.
             if (part === " " && pending.length > 0) {
                 pending.push(part)
                 continue
@@ -204,7 +184,6 @@ function splitBare(text: string): MathPiece[] {
     return out
 }
 
-/** Turns raw authoring text into text / math pieces ready to render. */
 export function parseMath(text: string): MathPiece[] {
     if (text === "") return []
     const out: MathPiece[] = []
@@ -237,7 +216,6 @@ export function parseMath(text: string): MathPiece[] {
     return mergeText(out)
 }
 
-/** Adjacent text pieces read as one string, and React can render it as one node. */
 function mergeText(pieces: MathPiece[]): MathPiece[] {
     const out: MathPiece[] = []
     for (const piece of pieces) {
@@ -251,7 +229,6 @@ function mergeText(pieces: MathPiece[]): MathPiece[] {
     return out
 }
 
-/** True when the text carries any math at all — lets callers skip syntax highlighting work. */
 export function hasMath(text: string): boolean {
     if (text === "") return false
     return parseMath(text).some((piece) => piece.kind === "math")

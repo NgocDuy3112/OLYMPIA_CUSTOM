@@ -18,7 +18,6 @@ public sealed class AuthService(AOCDbContext db, SessionTokens tokens, AuditServ
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username);
 
-        // Unknown username: nothing to point an audit event at, so no event (never a made-up actor).
         if (user is null) throw Invalid();
 
         if (user.PasswordHash is null || !await PasswordHasher.VerifyAsync(user.PasswordHash, password))
@@ -34,8 +33,6 @@ public sealed class AuthService(AOCDbContext db, SessionTokens tokens, AuditServ
 
         if (user.TotpEnabledAt is null)
         {
-            // Reuse an unconfirmed secret: abandoning an enroll (or a re-enroll) half-way must not
-            // invalidate the QR the player already scanned — they get the same one back.
             var secret = user.TotpSecret;
             if (secret is null)
             {
@@ -79,7 +76,6 @@ public sealed class AuthService(AOCDbContext db, SessionTokens tokens, AuditServ
         var verification = TotpService.VerifyTotpCode(user.TotpSecret, code, user.TotpLastUsedStep);
         if (!verification.Ok)
         {
-            // `reason` is internal (mismatch vs reused) — the client only ever sees one message.
             await audit.AuditAsync(http, actorId: null, AuditTarget.User(user.Id), "auth_mfa_failed",
                 new { surface = surface.ToString(), reason = verification.Reason });
             throw ApiException.Unauthorized(

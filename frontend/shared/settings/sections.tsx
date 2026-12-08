@@ -10,21 +10,13 @@ import { Input } from "@shared/ui/input"
 import type { SettingsMe } from "./types"
 import { useUpdateProfile } from "./use-update-profile"
 
-/** Mirrors `PlayerProfileRules.DisplayName` on the server (design §3.2b). */
 const DISPLAY_NAME_MAX = 100
-/** Mirrors `RosterRoutes.DiscordPattern` — the desk and this form accept one shape. */
 const DISCORD_PATTERN = /^[0-9]{15,30}$/
 
-/** Mirrors `MediaStorage.AvatarMaxBytes` and `AvatarService.Allowed` on the server. */
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"] as const
 const AVATAR_ACCEPT = AVATAR_TYPES.join(",")
 
-/**
- * `POST /api/auth/avatar` — multipart, one file, the session user only. `api()`
- * already leaves the Content-Type to the browser for a `FormData` body and sends
- * `credentials: "include"`, so no second fetch wrapper is needed here.
- */
 function useUploadAvatar() {
     const queryClient = useQueryClient()
     return useMutation({
@@ -39,11 +31,6 @@ function useUploadAvatar() {
     })
 }
 
-/**
- * `DELETE /api/auth/avatar` — clears the stored avatar (200 `{avatarUrl: null}`).
- * A Google account gets one filled back in at its next sign-in, because the
- * Google sync only fills an empty avatar; that is expected, not a bug.
- */
 function useRemoveAvatar() {
     const queryClient = useQueryClient()
     return useMutation({
@@ -54,10 +41,6 @@ function useRemoveAvatar() {
     })
 }
 
-/**
- * What the client can refuse before spending a 2 MB round trip. The server
- * checks the same three things again — this is a courtesy, not the guard.
- */
 function avatarRefusalOf(file: File): string | null {
     if (!AVATAR_TYPES.includes(file.type as (typeof AVATAR_TYPES)[number])) {
         return "Ảnh đại diện phải là PNG, JPEG hoặc WebP."
@@ -72,10 +55,6 @@ function initialOf(name: string): string {
     return last.slice(0, 1).toUpperCase()
 }
 
-/**
- * The server's message is only trustworthy when it was written for players;
- * a conflict carries the other person's id, so it gets the desk's own sentence.
- */
 function errorTextOf(error: unknown, conflict: string): string | null {
     if (!error) return null
     if (error instanceof ApiError) {
@@ -111,8 +90,6 @@ export function ProfileSection({ me }: { me: SettingsMe }) {
     const avatar = useUploadAvatar()
     const avatarRemove = useRemoveAvatar()
     const [draft, setDraft] = useState({ base: me.displayName, value: me.displayName })
-    // What we last saved, not a boolean: the refetch that follows a save is the
-    // proof it landed, and the draft folds back onto it in the same render.
     const [savedName, setSavedName] = useState<string | null>(null)
     const [avatarError, setAvatarError] = useState<string | null>(null)
     const [avatarSaved, setAvatarSaved] = useState(false)
@@ -120,7 +97,6 @@ export function ProfileSection({ me }: { me: SettingsMe }) {
 
     const onPickAvatar = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0]
-        // The same input must be able to send the same file twice (retry after a refusal).
         event.target.value = ""
         if (!file) return
         setAvatarSaved(false)
@@ -318,7 +294,6 @@ export function DiscordSection({ me }: { me: SettingsMe }) {
     const save = useUpdateProfile()
     const current = me.discordId ?? ""
     const [draft, setDraft] = useState({ base: current, value: current })
-    // Same rule as the profile block: the refetch is what proves the save.
     const [savedId, setSavedId] = useState<string | null>(null)
 
     if (draft.base !== current) setDraft({ base: current, value: current })

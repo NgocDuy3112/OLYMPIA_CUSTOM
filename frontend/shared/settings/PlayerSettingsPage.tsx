@@ -5,14 +5,6 @@ import { LoadingState } from "@shared/ui/state"
 import { playerSettingsSections } from "./registry"
 import type { SettingsMe } from "./types"
 
-/**
- * `/settings` — the contestant's own account page (design-player-settings §3.3).
- * Lives in `shared/` so the results app can mount the same page later (Q9);
- * today only the gameplay app routes to it.
- *
- * The page owns the one `Me` query and hands it to every section, so adding a
- * section never adds a request (see `playerSettingsSections`).
- */
 export function PlayerSettingsPage() {
     const me = useMe()
 
@@ -57,8 +49,6 @@ export function PlayerSettingsPage() {
         )
     }
 
-    // Structural, not a cast: the shared `Me` may not carry the optional fields
-    // yet, and it must start showing them the moment they land.
     const view: SettingsMe = me.data
 
     return (

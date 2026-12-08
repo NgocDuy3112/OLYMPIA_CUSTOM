@@ -101,8 +101,6 @@ export function useIssueKeyForm(catalogue: ScopeInfo[]): IssueForm {
         onError: (cause) => setFields((current) => ({ ...current, error: errorMessage(cause) })),
     })
 
-    // The token arrives once, on the issue response: reading it there keeps a
-    // reset from forgetting to clear a copy of it.
     const issued = issue.data?.token ?? null
 
     let reason: string | null = null

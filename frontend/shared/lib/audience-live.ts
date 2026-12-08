@@ -8,14 +8,6 @@ import type { AudienceRead } from "@shared/deck/audience-view"
 const audienceKey = (tournamentId: string, matchId: string) =>
     ["audience", tournamentId, matchId] as const
 
-/**
- * The 2s poll can land behind the event stream that already moved the view on.
- * Mirror the stream's guard: a read older than the cached version never repaints
- * the LED. A read without a version is kept — it proves nothing.
- *
- * Shared with the deck's REST reads (gameplay/src/lib/live.ts) — one definition of
- * "the newer view wins".
- */
 export { keepNewestRead }
 
 interface AudienceFrame {
@@ -23,14 +15,6 @@ interface AudienceFrame {
     data?: { view?: AudienceRead; name?: string; url?: string; stop?: boolean }
 }
 
-/**
- * The public LED feed: the spectate read plus its stream, with the sfx cues the
- * audience screen plays. Public tournaments only — the backend 404s the rest.
- *
- * The feed sits under /api on purpose: that is the one prefix every edge proxy forwards.
- * The gameplay host — where the operator's "Theo dõi" opens the LED — has no rule for a
- * bare /spectate and would answer with the SPA shell: a 200 that parses as nothing.
- */
 export function useAudienceLive(tournamentId: string, matchId: string) {
     const queryClient = useQueryClient()
     const key = audienceKey(tournamentId, matchId)

@@ -3,8 +3,6 @@ import { describe, expect, it, vi } from "vitest"
 import { useConsoleJudging, NO_SEAT_REFUSAL } from "@/console/model/use-console-judging"
 import type { QuestionAnswerRow } from "@/lib/live"
 
-// Về đích grades the open turn's question: the rail's tick set belongs to that
-// question, so ticking cards on one question must not carry into the next.
 function renderJudging(openIds: string[], verdictSeats?: readonly string[]) {
     return renderHook(
         ({ ids }: { ids: string[] }) => useConsoleJudging({
@@ -197,7 +195,6 @@ describe("useConsoleJudging — the press gives way to the stored verdict", () =
         act(() => result.current.setVerdict(true))
         rerender({ ids: ["q1"], rows: [storedRow()] })
 
-        // The server row is the record from here on.
         expect(result.current.overrides).toEqual({})
         expect(result.current.verdictOf("q1", "u1")).toBe("CORRECT")
     })

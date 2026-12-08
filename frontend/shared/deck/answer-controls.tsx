@@ -28,7 +28,6 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
     disabled?: boolean
     busy?: boolean
     error?: string | null
-    // Về đích chung only ever takes a typed answer — no option buttons there.
     typedOnly?: boolean
     onSubmit: (value: AnswerValue) => void
 }) {
@@ -37,7 +36,6 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
     let state = { qid, picked: "", text: "" }
     if (draft.qid === qid) state = draft
 
-    // Once the server echoes the answer back the box is spent for this question.
     const [lastReset, setLastReset] = useState({ qid, answered })
     const stale = lastReset.qid !== qid || lastReset.answered !== answered
     if (stale) {

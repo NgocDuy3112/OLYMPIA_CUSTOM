@@ -18,21 +18,15 @@ export interface RailCardData {
     mine?: boolean
     answer?: string | null
     answeredMs?: number | null
-    /** The seat pressed the bell: the status line draws a bell and the time. */
     buzzed?: boolean
     buzzMs?: number | null
     value?: string
     badge?: { text: string; tone: "primary" | "amber" | "emerald" }
-    /** The verdicts this view holds for the seat. The card marks a question when a
-     *  verdict appears here, and at no other time. */
     verdicts?: SeatVerdicts
-    /** The verdicts the console holds locally — a press awaiting the resolve. The
-     *  card plays the same mark the moment it lands, so a grade is never silent. */
     heldVerdicts?: SeatVerdicts
     icon?: TurnIconKind
     video?: RemoteVideoTrack | null
     selfVideo?: LocalVideoTrack | null
-    /** The seat's own mic/ear state, drawn bottom-right — only when one is off. */
     micOn?: boolean
     audioMuted?: boolean
 }
@@ -87,11 +81,6 @@ function ScoreVerdict({ points, verdicts, heldVerdicts, scoreSize, onFlash }: {
     return <VerdictFlashLayer flash={flash} points={points} size={scoreSize} />
 }
 
-/**
- * The card holds one mark at a time. A verdict mark and an action mark are the same
- * gesture drawn by the same ring, so they share the slot: the name and the score step
- * aside for the beat either one plays, exactly as they do for a verdict.
- */
 function cardMarkPlaying(verdictFlashing: boolean, cue: ActionFlash | null): boolean {
     return verdictFlashing || cue !== null
 }
@@ -166,7 +155,6 @@ function Avatar({ card }: { card: RailCardData }) {
 
 export function PlayerCard({ card, onSelect, onScoreClick, title }: PlayerCardProps) {
     const state = card.state
-    // The console plays one cue per action; a card renders only its own seat's cue.
     const flash = useContext(ActionFlashContext)
     const myFlash = flash !== null && flash.seatId === card.id ? flash : null
     const [verdictFlashing, setVerdictFlashing] = useState(false)
@@ -178,7 +166,6 @@ export function PlayerCard({ card, onSelect, onScoreClick, title }: PlayerCardPr
 
     if (onSelect) {
         const selected = card.state === "picked"
-        // A button may not nest another button: an editable score makes the card a div.
         const nestedButton = Boolean(onScoreClick)
         if (nestedButton) {
             Tag = "div"

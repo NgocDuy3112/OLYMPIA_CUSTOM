@@ -10,7 +10,6 @@ export interface Operator {
     role: "ADMIN" | "OPERATOR"
     disabledAt: string | null
     createdAt: string
-    /** Nullable: operators created before Q3 — and every invite-only account — have none. */
     email: string | null
 }
 
@@ -18,7 +17,6 @@ export const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium"
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/
 const MIN_PASSWORD_LENGTH = 12
-/** Mirrors `PlayerProfileRules.EmailPattern` on the server (client-side first pass only). */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 interface InviteFields {
@@ -99,8 +97,6 @@ export function useInviteOperatorForm(): InviteForm {
         },
     })
 
-    // The token comes back once, on the create response: the dialog reads it from
-    // the mutation instead of copying it into state that a reset can forget.
     const inviteToken = create.data?.inviteToken ?? null
 
     const usernameOk = USERNAME_PATTERN.test(fields.username.trim())

@@ -55,16 +55,6 @@ export function stripCellsOf<T extends { where: string }>(board: readonly T[] | 
     return (board ?? []).filter((cell) => cell.where === "open" || cell.where === "pending")
 }
 
-/**
- * The staged batch, in the order the desk picked it.
- *
- * The board is drawn band by band (20s, then 30s), and its array order is the order the
- * match was assembled — neither is the pick order. Reading the staged set straight off
- * `board` therefore put a question the desk picked last between two picked before it:
- * pick 20, 20, then 30 and the chip strip read 20, 30, 20. `turnQuestions` is the turn's
- * own record, so it is the only truthful order; the board only says which cells are still
- * staged.
- */
 export function pendingPicksOf(
     board: ReadonlyArray<{ questionId: string; where: string }> | null | undefined,
     turnQuestions?: readonly string[] | null
@@ -74,8 +64,6 @@ export function pendingPicksOf(
 
     const staged = new Set(pending)
     const ordered = turnQuestions.filter((id) => staged.has(id))
-    // An older frame, or a pick the record does not name yet, still has to appear: the
-    // rest keep the board's order rather than vanishing from the strip.
     const named = new Set(ordered)
     return [...ordered, ...pending.filter((id) => !named.has(id))]
 }
@@ -88,11 +76,6 @@ export interface TurnChip {
     where: TurnChipState
 }
 
-/**
- * Every question picked for the turn, in pick order, whatever its state.
- * `turnQuestions` is the turn's record; the board only says which one is open.
- * Falls back to the board's open/pending cells for older frames.
- */
 export function turnChipsOf(input: {
     turnQuestions?: string[] | null
     turnValues?: number[] | null
@@ -123,29 +106,17 @@ export function turnChipsOf(input: {
     }))
 }
 
-/**
- * Console copy: there the chip is a button, so a waiting question is named by the
- * command it performs.
- */
 export function turnChipHint(where: TurnChipState, value: number): string {
     if (where === "open") return `Câu ${value} đang mở`
     if (where === "done") return `Câu ${value} điểm đã chơi`
     return `Mở câu ${value} điểm`
 }
 
-/**
- * Player copy: the deck's chip is a record, not a control, so a waiting question
- * describes its state instead of ordering the console's open.
- */
 function playerTurnChipHint(where: TurnChipState, value: number): string {
     if (where === "waiting") return `Câu ${value} điểm — chưa mở`
     return turnChipHint(where, value)
 }
 
-/**
- * The player sees the same strip as the console: every question of the turn,
- * the open one highlighted. Read-only — players never switch questions.
- */
 export function playerTurnChips(view: {
     board?: ReadonlyArray<{ questionId: string; value: number; where: string }> | null
     open?: ReadonlyArray<{ questionId: string }>

@@ -26,7 +26,6 @@ export function VerdictFlashLayer({ flash, points, size }: {
     if (correct) tone = "verdict-flash-good"
     let word = "Sai"
     if (correct) word = "Đúng"
-    // A verdict that pays nothing has no delta to print: the mark alone says it.
     let label = word + ", tổng " + points
     let deltaNode: ReactNode = null
     if (flash.delta !== 0) {

@@ -6,7 +6,6 @@ import { MathText } from "../ui/math-text"
 export function RailAnswerLine({ answer, answeredMs, buzzed, buzzMs }: {
     answer?: string | null
     answeredMs?: number | null
-    /** The seat pressed the bell. The card says so with a bell, never with a word. */
     buzzed?: boolean
     buzzMs?: number | null
 }) {
@@ -15,9 +14,6 @@ export function RailAnswerLine({ answer, answeredMs, buzzed, buzzMs }: {
     const hasBuzz = buzzed === true
     const hasMeta = hasTime || hasBuzz
     if (!hasAnswer && !hasMeta) return null
-    // The card has a fixed height, and the timestamp is the row that must never be
-    // clipped: an answer that carries one gets a single line, an answer on its own keeps
-    // two. The full text is still a hover away.
     const answerLines = hasMeta ? "line-clamp-1" : "line-clamp-2"
     return (
         <>

@@ -157,7 +157,6 @@ public class TournamentLifecycleTests
         var seeded = await SeedAsync(db);
         var service = new MatchesService(db, new MatchAssemblyService(db));
 
-        // A stage to put the match in — the seat list is what this test is about.
         var tournament = await db.Tournaments.FirstAsync(t => t.Id == seeded.TournamentId);
         tournament.Stages = JsonDefaults.Serialize(new[]
         {
@@ -165,7 +164,6 @@ public class TournamentLifecycleTests
         });
         await db.SaveChangesAsync();
 
-        // No seats, then two: the desk hears who plays after making the match.
         var match = await service.CreateMatchAsync(seeded.TournamentId.ToString(),
             new MatchSchemas.CreateMatchInput(
                 Kind: null,

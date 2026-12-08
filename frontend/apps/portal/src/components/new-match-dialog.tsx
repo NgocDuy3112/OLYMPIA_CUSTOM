@@ -42,8 +42,6 @@ export function NewMatchDialog({
         setPicked((current) => Array.from({ length: count }, (_, index) => current[index] ?? ""))
     }
 
-    // Seats are not a condition of creating a match: the desk may hear who plays later and
-    // fill them in from the match list. What it may not do is seat the same person twice.
     const emptySeats = seatCount - chosenPlayers.length
     let reason: string | null = null
     if (new Set(chosenPlayers).size !== chosenPlayers.length) reason = "Một thí sinh chỉ ngồi một ghế"

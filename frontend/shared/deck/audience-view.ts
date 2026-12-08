@@ -1,17 +1,12 @@
 import { useCountdown, type ServerClock } from "@shared/lib/clock"
 import type { PlayerCtx, PlayerView } from "./types"
 
-/** What the LED reads: the player view minus the seat-specific `me` block. */
 export interface AudienceRead extends Omit<PlayerView, "me"> {
     roundEnded: boolean
 }
 
 const noop = () => {}
 
-/**
- * The LED has no clock handshake: spectate deadlines are absolute server times,
- * so the local clock is the only reference and the skew stays zero.
- */
 const AUDIENCE_CLOCK: ServerClock = { sync: noop, skew: () => 0 }
 
 export interface AudienceRemaining {
@@ -19,26 +14,17 @@ export interface AudienceRemaining {
     oralRemaining: number
 }
 
-/** The audience ticks its own countdown; refetching only refreshes the view. */
 export function useAudienceCtx(view: PlayerView, clock: ServerClock = AUDIENCE_CLOCK): PlayerCtx {
     const remaining = useCountdown(view.open[0]?.deadlineAt ?? null, clock)
     const oralRemaining = useCountdown(view.oral?.deadlineAt ?? null, clock)
     return audienceCtx(view, { remaining, oralRemaining }, clock)
 }
 
-/** The console view the feed used to be wrapped in: `{ projection, roundEnded }`. */
 interface ConsoleEnvelope {
     projection?: unknown
     roundEnded?: boolean
 }
 
-/**
- * The LED reads a player view. A reader can still hand over the envelope that view used to
- * sit inside — a server older than the flat feed, or a frame cached from one — so it is
- * unwrapped here, once, instead of every screen below dereferencing `open[0]` on nothing.
- * Nothing is invented: a payload that is neither shape says so in words a operator can act
- * on, rather than dying as "cannot read properties of undefined".
- */
 export function audienceView(read: AudienceRead | ConsoleEnvelope | null | undefined): PlayerView {
     if (read == null) {
         throw new Error("Màn hình khán giả không nhận được dữ liệu nào từ máy chủ")

@@ -54,9 +54,6 @@ function VeDichPickPlayer({ variant, ctx }: { variant: VeDichPlayerVariant; ctx:
     const rieng = variant === "rieng"
     const board = v.board ?? []
     const myPicks = v.me.pendingPicks
-    // The LED view carries no per-player `me.pendingPicks` (audience.ts:21), so the staged set
-    // is read off the public board, where `pending` marks this turn's picks until Xác nhận —
-    // in the turn's own pick order, not the board's band order.
     const stagedIds = myPicks ?? pendingPicksOf(board, v.console?.turnQuestions)
 
     const pickedCells = stagedIds.flatMap((id) => {
@@ -64,7 +61,6 @@ function VeDichPickPlayer({ variant, ctx }: { variant: VeDichPlayerVariant; ctx:
         if (!cell) return []
         return [{ id: cell.questionId, value: cell.value }]
     })
-    // The turn is individual, so name the picker: the deck never shows whose turn it is.
     const turnName = rieng && v.turnPlayerId ? ctx.nameOf(v.turnPlayerId) : null
 
     return (
@@ -116,15 +112,6 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
     }
     let actionSlot: ReactNode = null
     if (openQ) {
-        // The bell is stage furniture: it sits on screen for the whole question so
-        // a 5-second window is never a surprise, and the server's `canBuzz` decides
-        // whether it is pressable — never the deck's countdown, which renders the
-        // deadline and reads 0 while the window is still open (the frame that opens
-        // the window lands on the spent answer clock's zero, an unsynced tablet
-        // runs ahead, a 250 ms tick expires early). A press the server refuses is
-        // pinned next to the button instead of swallowed. A typed answer still
-        // takes the slot when the window is one; the LED wall is a spectator and
-        // gets no controls.
         if (v.me.canAnswer && openQ.question) {
             actionSlot = (
                 <AnswerBand
@@ -144,8 +131,6 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
                         type="button"
                         onClick={() => command({ type: "buzz", questionId })}
                         disabled={v.me.canBuzz !== true || cmdBusy}
-                        // As wide as the question card above it: the bell is the one press
-                        // a contestant has to find without looking.
                         className="flex h-[3.3cqw] w-full items-center justify-center gap-[0.8cqw] rounded-lg bg-destructive px-[2cqw] font-sans text-base font-bold uppercase text-destructive-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60"
                         style={{ borderRadius: STRIP_R }}
                         title={COPY.buzz}
@@ -216,9 +201,6 @@ function VeDichPlayChung({ ctx }: { ctx: VeDichChungPlayerCtx }) {
                 question={openQ?.question?.questionText ?? null}
                 media={openQ?.question?.media ?? null}
             />
-            {/* The LED wall must never paint an answer box: the audience has nobody to
-                answer for, and until now only the `.audience` stylesheet kept the inputs
-                off the wall (review F9). The rieng screen gates the same way. */}
             {openQ?.question && !audience && (
                 <AnswerBand
                     question={openQ.question}

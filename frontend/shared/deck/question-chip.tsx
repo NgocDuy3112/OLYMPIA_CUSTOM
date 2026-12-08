@@ -1,9 +1,5 @@
 import { CHIP_H, CHIP_W, DECK_PAD, TYPE, pt } from "./geometry"
 
-/**
- * The Về đích question chip: a rectangle showing a question's value.
- * Shared by the console and the player deck so both stay identical.
- */
 export function QuestionChip({ value, tone = "gray", clickable, onClick, title, fixedWidth }: {
     value: string | number | null
     tone?: "purple" | "gray"

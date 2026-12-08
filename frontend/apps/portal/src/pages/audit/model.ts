@@ -51,7 +51,6 @@ export interface AuditFilters {
     nextPage: () => void
 }
 
-/** Every filter change restarts the list at page 1 — the offset is part of the same filter state. */
 export function useAuditFilters(): AuditFilters {
     const [input, setInput] = useState<AuditFilterInput>(EMPTY_INPUT)
     const [offset, setOffset] = useState(0)

@@ -31,8 +31,6 @@ public sealed class PasswordChangeService(AOCDbContext db)
 
         var tracked = await db.Users.FirstAsync(u => u.Id == user.Id);
 
-        // No stored hash = an account that never set one (an unaccepted invite, or a
-        // Google-only player): the first password needs no proof of the one that is not there.
         if (tracked.PasswordHash is not null)
         {
             if (currentPassword is null)

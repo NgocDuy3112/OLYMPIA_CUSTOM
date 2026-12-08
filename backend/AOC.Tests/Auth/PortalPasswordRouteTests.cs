@@ -243,12 +243,10 @@ public class PortalPasswordRouteTests : IDisposable
             Assert.True(await PasswordHasher.VerifyAsync(tracked.PasswordHash!, NewPassword));
             Assert.False(await PasswordHasher.VerifyAsync(tracked.PasswordHash!, OldPassword));
 
-            // The route re-signs the PORTAL cookie (not the gameplay one) with the new version.
             var setCookie = http.Response.Headers.SetCookie.ToString();
             Assert.Contains(CookieNames.For(Surface.PORTAL) + "=", setCookie);
             Assert.DoesNotContain(CookieNames.For(Surface.GAMEPLAY) + "=", setCookie);
 
-            // The old portal cookie is dead: the guard compares TokenVersion.
             var me = new DefaultHttpContext { RequestServices = seeded.App.Services };
             me.Request.Method = "GET";
             me.Request.Path = "/portal/auth/me";
@@ -262,7 +260,6 @@ public class PortalPasswordRouteTests : IDisposable
                 () => meEndpoint.RequestDelegate!(me));
             Assert.Equal(401, revoked.Status);
 
-            // ... while the freshly signed one still works.
             var fresh = new DefaultHttpContext { RequestServices = seeded.App.Services };
             fresh.Request.Method = "GET";
             fresh.Request.Path = "/portal/auth/me";

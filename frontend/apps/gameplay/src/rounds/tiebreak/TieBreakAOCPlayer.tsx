@@ -64,8 +64,6 @@ export function TieBreakAOCPlayer({ ctx }: { ctx: PlayerCtx }) {
         )
     }
 
-    // The buzz ack can fail (window closed, lost connection, server timeout).
-    // Without a line here the player sees a dead button and never learns why.
     let buzzError = null
     if (tie.buzz.isError) {
         const message = tie.buzz.error instanceof Error

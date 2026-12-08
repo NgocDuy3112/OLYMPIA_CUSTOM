@@ -5,8 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { playSfx, stopSfx } from "@shared/lib/sfx"
 import { useLiveHub, type LiveView } from "@/lib/live"
 
-// The screen plays whatever cue the server fans out — the lib itself is covered by
-// portal's sfx tests, so this file only pins the frame → speaker wiring.
 vi.mock("@shared/lib/sfx", () => ({
     playSfx: vi.fn(),
     stopSfx: vi.fn(),
@@ -60,8 +58,6 @@ function setup() {
         last().push(HANDSHAKE_ACK)
     })
     return {
-        // The hub delivers every server envelope the way SignalR wraps it: one
-        // `{ target: "message", arguments: [envelope] }` frame per message.
         push: (envelope: unknown) =>
             act(() => last().push({ target: "message", arguments: [envelope] })),
         cached: () => client.getQueryData(["live", "m1"]),

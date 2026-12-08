@@ -77,9 +77,6 @@ describe("VeDichChungPickAOCPlayer — staged picks", () => {
     })
 
     it("orders the LED's staged strip by pick order, not by the board", () => {
-        // The LED has no `me.pendingPicks`, so it reads the staged set off the board — but
-        // the board is laid out band by band, which put a later 30-point pick between two
-        // earlier 20s. The turn record is the only truthful order.
         const led = view({
             me: { pickedTiles: [], hintVerdicts: {} },
             board: [

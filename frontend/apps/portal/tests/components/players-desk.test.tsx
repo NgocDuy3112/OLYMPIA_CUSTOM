@@ -199,7 +199,6 @@ describe("the row's Bỏ — tournament chips and the erasure", () => {
 
         await waitFor(() => expect(callOf(fetchMock!, "DELETE /portal/players/u1")).toBeTruthy())
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-        // Nothing went to the roster endpoint — this is the erasure, not the unenrolment.
         expect(callOf(fetchMock!, "DELETE /portal/tournaments/t1/players/u1")).toBeUndefined()
     })
 

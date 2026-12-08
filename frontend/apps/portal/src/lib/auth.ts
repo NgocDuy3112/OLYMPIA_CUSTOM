@@ -54,11 +54,6 @@ export function loginErrorMessage(error: unknown): string {
 }
 
 
-/**
- * D2 — replace the operator's authenticator. The answer is a pending token plus the new
- * secret's QR; confirming reuses `useVerifyMfa` above (the same `POST /portal/auth/mfa`
- * first-time enrollment goes through), which is what flips `totpEnabled` back to true.
- */
 export function useReenrollMfa() {
     return useMutation({
         mutationFn: (input: { currentPassword: string }) =>

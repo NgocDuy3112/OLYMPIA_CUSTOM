@@ -14,8 +14,6 @@ const cellTone = (where: string, picked: boolean, onPick?: (questionId: string) 
     if (picked) return `${CELL_BASE} bg-primary text-primary-foreground ring-2 ring-(--warning)`
     if (where === "free" && onPick) return `${CELL_BASE} cursor-pointer bg-background/50 ring-border hover:bg-accent`
     if (where === "free") return `${CELL_BASE} bg-background/50 ring-border`
-    // rules.md §7.4: a staged pick is chosen but not yet confirmed — the dashed edge keeps it
-    // apart from a free cell and from one already played.
     if (where === "pending") return `${CELL_BASE} border border-dashed border-primary bg-primary/15 text-foreground ring-primary/30`
     return `${CELL_BASE} bg-muted text-muted-foreground/40 ring-border opacity-50`
 }
@@ -24,14 +22,12 @@ const cellTitle = (value: number, where: string, picked: boolean): string => {
     if (picked) return `Ô câu ${value} điểm — đã chọn`
     if (where === "free") return `Câu ${value} điểm còn trống`
     if (where === "locked") return `Chọn thí sinh trước`
-    // rules.md §7.4: a staged pick is only chosen — it can still be dropped until Xác nhận.
     if (where === "pending") return `Câu ${value} điểm đã chọn — chờ xác nhận`
     return `Câu ${value} điểm đã dùng`
 }
 
 const pickTitle = (value: number): string => `Chọn câu ${value} điểm`
 
-// Rules cap the batch: a free cell past the cap is still free but no longer pickable.
 const fullTitle = (): string => "Đã đủ câu"
 
 const dropTitle = (value: number): string => `Bỏ câu ${value} điểm`
@@ -74,9 +70,7 @@ export function VeDichPickBoard({ cells, pickedIds, values, locked, full, onPick
                                 disabled={disabled}
                                 onClick={onPick ? () => onPick(cell.questionId) : undefined}
                                 title={title}
-                                // The cell only shows its value; the title carries the state.
                                 aria-label={title}
-                                // A picked cell on a live board is a toggle that can be dropped.
                                 aria-pressed={onPick ? picked : undefined}
                                 className={cellTone(where, picked, onPick)}
                                 style={{ ...DECK_PAD, gridColumn: `span ${row.span}` }}

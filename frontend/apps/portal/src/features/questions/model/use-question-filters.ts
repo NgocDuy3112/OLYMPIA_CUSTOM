@@ -13,7 +13,6 @@ export interface QuestionFilters {
     searchNow: () => void
 }
 
-/** The list's filters live in the URL; changing any of them restarts at page 1. */
 export function useQuestionFilters(): QuestionFilters {
     const [state, setState] = useState<UrlState>(() => readUrlState())
     const [searchInput, setSearchInput] = useState(() => state.search)

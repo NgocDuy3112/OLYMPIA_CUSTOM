@@ -156,14 +156,11 @@ public class GiaiMaTurnTests
         Assert.Empty(GiaiMaTurn.RemainingHints(s));
         Assert.Equal(8, s.Picked.Count);
 
-        // the eight hints are the ONLY thing that runs out: the final keyword
-        // chance survives, both to arm (staff) and to send (player).
         var armed = GiaiMaTurn.StartKeywordCountdown(s, At(200));
         Assert.True(GiaiMaTurn.KeywordWindowRunning(armed, At(210)));
         var sent = GiaiMaTurn.LockKeyword(armed, "a");
         Assert.True(sent.Players.First(p => p.Id == "a").KeywordLocked);
 
-        // and only the console's own end-round action closes the round
         Assert.Equal("ended", GiaiMaTurn.EndGiaiMa(sent).Step);
     }
 
@@ -391,7 +388,6 @@ public class GiaiMaTurnTests
         Assert.True(GiaiMaTurn.KeywordWindowRunning(s, At(12)));
         Assert.False(GiaiMaTurn.KeywordWindowRunning(s, At(26)));
 
-        // §7.2: the countdown prompts the room, it does not take the keyword away.
         Assert.False(GiaiMaTurn.IsWindowOpen(s, At(26)));
         Assert.False(GiaiMaTurn.CanPlayerAnswer(s, "a", At(26)));
         Assert.True(GiaiMaTurn.LockKeyword(s, "a").Players.Single(p => p.Id == "a").KeywordLocked);

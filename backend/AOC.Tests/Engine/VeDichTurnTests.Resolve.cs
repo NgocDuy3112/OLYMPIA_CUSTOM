@@ -100,9 +100,6 @@ public partial class VeDichTurnTests
     [Fact]
     public void Phase1_GradingIsAFactNotAnEngineScore()
     {
-        // Phase 1 questions are answered by everyone at once, so there is no single
-        // answerer to book: the console grades each seat with a fact and the answers
-        // table owns the points. The engine only takes the question off the board.
         var state = VeDichTurn.CreateVeDich(Pool, [Player("a", 0)]);
         var opened = VeDichTurn.PickPhase1(state, "a", "30-1");
 
@@ -123,8 +120,6 @@ public partial class VeDichTurnTests
         Assert.False(opened.Open!.Revealed);
         Assert.Null(opened.Open!.Window.OpenedAt);
 
-        // §7.4: revealing only shows the question. The clock opens on "Đếm giờ",
-        // and the buzz window only exists once the console opens it.
         var revealed = VeDichTurn.RevealQuestion(opened, Now);
         Assert.True(revealed.Open!.Revealed);
         Assert.Null(revealed.Open!.Window.OpenedAt);
@@ -275,14 +270,12 @@ public partial class VeDichTurnTests
     [Fact]
     public void Phase2_EverySeatTheQuestionScoresMustBeGradedBeforeItCloses()
     {
-        // A recorded buzzer is a graded seat: the close refuses until it holds a verdict.
         var withBuzz = Picked3();
         var buzzing = VeDichTurn.Buzz(
             ClockRanOut(VeDichTurn.OpenPhase2Question(withBuzz, "50-1")), "a", Now);
         var answererOnly = VeDichTurn.Judge(buzzing, "c", true, buzzing.Rules);
         Assert.Equal("UNJUDGED", CodeOf(() => VeDichTurn.CloseQuestion(answererOnly, At(600))));
 
-        // A seat nobody's buzz named is not gradeable at all.
         var noBuzz = ClockRanOut(VeDichTurn.OpenPhase2Question(Picked3(), "50-1"));
         Assert.Equal("NOT_YOUR_TURN", CodeOf(() =>
             VeDichTurn.Judge(noBuzz, "a", true, noBuzz.Rules)));
@@ -310,8 +303,6 @@ public partial class VeDichTurnTests
         Assert.Equal("30-1", swapped.Open!.Question.Id);
         Assert.Null(swapped.Open!.Window.Seconds);
 
-        // StartClock reads the question that is open when the console presses it, so the
-        // oral turn never carries a stale clock — the safe path stays safe.
         var clocked = VeDichTurn.StartClock(VeDichTurn.RevealQuestion(swapped, Now), Now);
         Assert.Equal(20, clocked.Open!.Window.Seconds);
         Assert.True(clocked.Open!.Window.IsOpen(At(19)));
@@ -372,7 +363,6 @@ public partial class VeDichTurnTests
         var chosen = VeDichTurn.SetTurn(s, s.Players[0].Id);
 
         Assert.Equal(s.Players[0].Id, chosen.SelectedPlayerId);
-        // Clicking the same card again must not throw the turn away.
         Assert.Equal(chosen, VeDichTurn.SetTurn(chosen, s.Players[0].Id));
     }
 
@@ -469,7 +459,6 @@ public partial class VeDichTurnTests
         Assert.Equal(ids[1], second.Open!.Question.Id);
         Assert.Empty(second.PendingPicks);
 
-        // An open question must be closed before the strip advances.
         Assert.Equal("ALREADY_OPEN", CodeOf(() => VeDichTurn.NextQuestion(second)));
 
         var closed = VeDichTurn.CloseQuestion(
@@ -530,7 +519,6 @@ public partial class VeDichTurnTests
             VeDichTurn.PickPhase2(state, "c", ["50-1", "40-1", "30-1"])));
     }
 
-    // ---- Phase 2 after the redesign: a press is the verdict, a close ends the question ----
 
     [Fact]
     public void Phase2_AVerdictPressBooksThePointsAtOnce()
@@ -542,9 +530,7 @@ public partial class VeDichTurnTests
 
         var judged = VeDichTurn.Judge(state, "c", true, state.Rules);
 
-        // The face value at the oral-correct rate lands on the press, not on the close.
         Assert.Equal(before + points, judged.Players.First(p => p.Id == "c").Score);
-        // The question stays open — closing is the operator's own press.
         Assert.NotNull(judged.Open);
         Assert.True(judged.Open!.Verdicts["c"]);
     }
@@ -570,7 +556,6 @@ public partial class VeDichTurnTests
     {
         var s = Picked3();
 
-        // A question is still waiting to be opened, so the turn is not over.
         Assert.False(VeDichTurn.Capabilities(s, Now).CanEndTurn);
 
         var opened = VeDichTurn.OpenPhase2Question(s, "50-1");

@@ -43,11 +43,8 @@ function riengCtx(f: ConsoleFacts): VeDichRiengCtx {
 }
 
 export function hetLuotAction(facts: HetLuotFacts): RoundAction | null {
-    // Phase 1's turn is the whole shared batch, so "Hết lượt" closes its question.
     if (facts.phase !== 2) return { kind: "ve-dich.closeQuestion" }
 
-    // Phase 2's turn ends here: the engine clears the picks and the console falls
-    // back to the pick screen for whoever plays next (VeDichTurn.AdvanceTurn).
     return { kind: "ve-dich.advanceTurn" }
 }
 

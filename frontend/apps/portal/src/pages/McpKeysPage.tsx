@@ -25,7 +25,6 @@ export function McpKeysPage() {
         queryFn: () => api<ScopesResponse>("/portal/mcp-keys/scopes"),
     })
 
-    // One slot, not two flags: issuing a key and revoking one cannot both be open.
     const [dialog, setDialog] = useState<KeyDialog>(null)
 
     const keys = list.data?.items ?? []

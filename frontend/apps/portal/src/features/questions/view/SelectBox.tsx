@@ -53,7 +53,6 @@ export function SelectAllBox({
     )
 }
 
-/** One tick for every row the page is showing, whatever group it sits in. */
 export function SelectAllRowsBox({
     rows,
     selected,

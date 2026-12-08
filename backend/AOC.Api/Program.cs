@@ -55,9 +55,6 @@ else
 if (config.DiscordLog.Configured)
     builder.Logging.AddProvider(new AOC.Api.Logging.DiscordLoggerProvider(config.DiscordLog));
 
-// The bot is REST-only and inert without DISCORD_BOT_TOKEN: no token means every call
-// short-circuits, so a deployment without Discord behaves exactly as before. The guild is
-// resolved per match (the tournament's own, else DISCORD_GUILD_ID) by DiscordVoice.
 builder.Services.AddSingleton(config.DiscordBot);
 builder.Services.AddSingleton(new AOC.Api.Modules.Discord.DiscordRestClient(config.DiscordBot));
 builder.Services.AddSingleton<AOC.Api.Modules.Discord.IDiscordVoice, AOC.Api.Modules.Discord.DiscordVoice>();
@@ -209,8 +206,6 @@ app.MapRtcRoutes();
 
 app.MapHub<PlayerLiveHub>("/api/matches/{matchId}/live/stream");
 app.MapHub<ConsoleLiveHub>("/portal/tournaments/{tournamentId}/matches/{matchId}/live/stream");
-// The public LED feed: one prefix, /api, the only one every edge proxy forwards —
-// without it the audience route on the gameplay host upgrades against the SPA shell.
 app.MapHub<SpectateLiveHub>("/api/spectate/tournaments/{tournamentId}/matches/{matchId}/live/stream");
 app.MapHub<AuditStreamHub>("/portal/audit/stream");
 

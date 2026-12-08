@@ -12,7 +12,6 @@ describe("RailAnswerLine — long answer with a timestamp", () => {
         )
 
         const answer = screen.getByText("Ao ma sao từ khoá không")
-        // The card is a fixed height: two lines of answer pushed the time off the bottom.
         expect(answer.className).toContain("line-clamp-1")
         expect(answer.className).toContain("overflow-hidden")
         expect(answer.className).toContain("shrink")

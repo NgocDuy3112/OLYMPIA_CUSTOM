@@ -18,8 +18,6 @@ describe("railCardState", () => {
     })
 
     it("the seat in the turn, the seat marked for grading and the buzz read differently", () => {
-        // §7.4: a Về đích turn holds at most three kinds of seat, and the operator has to
-        // tell them apart at a glance — one colour each, never two rings the same.
         const active = railCardClass("active")
         const picked = railCardClass("picked")
         const buzzing = railCardClass("buzzing")
@@ -27,12 +25,10 @@ describe("railCardState", () => {
 
         expect(new Set([active, picked, buzzing, submitted]).size).toBe(4)
 
-        // Amber edges the seat whose turn it is; green marks the seat being graded.
         expect(active).toContain("warning")
         expect(picked).toContain("success")
         expect(submitted).toContain("info")
 
-        // The score wears the same hue as the edge, so the card reads at a glance.
         expect(railScoreClass("active")).toContain("warning")
         expect(railScoreClass("picked")).toContain("success")
     })

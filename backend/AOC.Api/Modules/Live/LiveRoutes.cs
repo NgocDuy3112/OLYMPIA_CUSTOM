@@ -79,8 +79,6 @@ public static partial class LiveRoutes
 
             if (before?.Id != controller.Id)
             {
-                // A handover is the one thing a desk can never see coming, so it goes on the
-                // record with both names: "quyền điều khiển bị chiếm" always has an author.
                 var audit = http.RequestServices.GetRequiredService<AuditService>();
                 await audit.AuditAsync(http, AuditTarget.Match(matchId), "match_control_taken",
                     new MatchControlAudit(before?.Id.ToString(), controller.Id.ToString(), takeover));
@@ -114,9 +112,6 @@ public static partial class LiveRoutes
             return Results.Json(payload, JsonApi.Options);
         });
 
-        // The public LED feed. It lives under /api — the one prefix every edge proxy
-        // forwards; the gameplay host (where the operator's "Theo dõi" opens the audience
-        // route) has no /spectate rule there and would answer with the SPA shell.
         app.MapGet("/api/spectate/tournaments/{tournamentId}/matches/{matchId}/live", async (HttpContext http) =>
         {
             var tournamentId = Validate.RouteUuid(http, "tournamentId");

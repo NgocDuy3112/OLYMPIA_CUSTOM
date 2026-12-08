@@ -112,7 +112,6 @@ public class RosterEraseRouteTests : IDisposable
                 .Where(e => e.Action == "player_erased")
                 .OrderByDescending(e => e.CreatedAt)
                 .FirstAsync();
-            // The erased account cannot be a target_id any more — it lives in the details.
             Assert.Null(erased.TargetId);
             Assert.Equal(seeded.PlayerId.ToString(),
                 erased.Details!.Value.GetProperty("playerId").GetString());

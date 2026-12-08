@@ -92,10 +92,7 @@ public sealed class DiscordVoice(
         switch (action)
         {
             case LiveAction.VeDichStartClock:
-                // Only phase 2 is answered out loud around a muted room; phase 1 (Chung)
-                // is ticked on the console and must never touch anyone's mic.
                 if (PhaseOf(record) != 2) break;
-                // Only the player answering out loud stays audible.
                 if (AnswererOf(record) is { } answerer)
                     Dispatch($"mute others of {matchId}", token =>
                         MuteOthersAsync(matchId, answerer, token));
@@ -109,8 +106,6 @@ public sealed class DiscordVoice(
                 OnBuzz(matchId);
                 break;
 
-            // Safety net: every way the question, the turn or the round can end without
-            // travelling through a buzz.
             case LiveAction.VeDichCloseQuestion:
             case LiveAction.VeDichEndRound:
             case LiveAction.VeDichAdvanceTurn:
@@ -191,8 +186,6 @@ public sealed class DiscordVoice(
             .FirstOrDefaultAsync(m => m.Id == matchId, cancellationToken);
         if (match is null) return new VoiceScope(client.DefaultGuildId, []);
 
-        // FirstOrDefaultAsync over a nullable column returns null both for "no tournament"
-        // and "no guild set" — both mean the env default applies.
         var guildId = await db.Tournaments.AsNoTracking()
             .Where(t => t.Id == match.TournamentId)
             .Select(t => t.DiscordGuildId)
@@ -244,8 +237,6 @@ public sealed class DiscordVoice(
                 mute: true, deaf: true, cancellationToken), matchId, member.DiscordId);
         }
 
-        // Whoever may speak is made audible explicitly: a mute left over from an earlier
-        // question (or from a restart) must not silence the person answering.
         foreach (var member in voice.Seated)
         {
             if (!keepAudible.Contains(member.UserId)) continue;
@@ -289,7 +280,6 @@ public sealed class DiscordVoice(
         }
         catch (Exception error)
         {
-            // Failed delivery is swallowed: the show goes on (owner rule 1).
             logger.LogWarning(error, "discord voice update failed ({What})", what);
         }
     }
@@ -302,8 +292,6 @@ public sealed class DiscordVoice(
         }
         catch (Exception error)
         {
-            // A member not in a voice channel, a 429, a dead token — skip that member and
-            // keep going. Mute state is best effort, never a game dependency.
             logger.LogWarning(error,
                 "discord voice call failed for match {MatchId} member {DiscordId}", matchId, discordId);
         }

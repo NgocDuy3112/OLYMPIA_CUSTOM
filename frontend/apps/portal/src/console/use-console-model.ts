@@ -34,13 +34,11 @@ export interface ConsoleControl {
     blocked: boolean
     holding: boolean
     controllerName: string | null
-    /** The other desk still answers its heartbeat; false means it went quiet. */
     controllerAnswering: boolean
     takeover: () => void
 }
 
 type ConsoleModel = {
-    /** Verdict and points each seat holds per question, for the regrade form of every phase. */
     questionMarks: QuestionMark[]
     adjustFor: string | null
     adjustPending: boolean
@@ -143,16 +141,11 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     })
 
     const adjust = useConsoleAdjust({ sendScore: transport.sendScore, projection })
-    // The regrade form lists every question of the match, in the lobby as well as on a
-    // round screen, so the marks ride along on the model instead of the deck facts.
     const questionMarks: QuestionMark[] = projection?.questionMarks ?? []
 
     const me = useMe()
     const controller: MatchController | null = v?.controller ?? null
     const myId = me.data?.id ?? null
-    // Another name on the match — answering or quiet — makes this console a viewer. A lease
-    // that ran out no longer frees the seat: the only way in is the banner's takeover, so a
-    // desk never loses the match to a timer while it is in the middle of a round.
     const blocked = controller !== null && myId !== null && controller.id !== myId
     let controllerName: string | null = null
     let controllerAnswering = false
@@ -174,8 +167,6 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     const liveLoaded = v !== undefined
     useEffect(() => {
         if (!tournamentId || !matchId) return
-        // Wait for the first read: claiming before it would steal a match another desk
-        // already holds. Watching is not claiming — the holder keeps the lease.
         if (!liveLoaded || control.blocked) return
         const ping = () => {
             void postControl(tournamentId, matchId, false).catch(() => {})
@@ -302,8 +293,6 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
         selectedPlayerId: projection.selectedPlayerId ?? null,
     })
 
-    // A viewer may look, not touch: the dialogs behind the rail's score clicks would only
-    // collect a write the server refuses.
     const watchedAdjust = control.blocked
         ? { ...adjust, openAdjust: () => {}, openRegrade: () => {} }
         : adjust

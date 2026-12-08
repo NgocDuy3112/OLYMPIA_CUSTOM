@@ -45,7 +45,6 @@ export function Lobby({
         onEndMatch?: () => void
         endingMatch?: boolean
     }
-    /** The desk's way into a score correction between rounds; player seats pass nothing. */
     onScoreClick?: (userId: string) => void
     hint?: ReactNode
 }) {

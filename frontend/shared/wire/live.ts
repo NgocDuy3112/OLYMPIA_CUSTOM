@@ -135,7 +135,6 @@ export interface PlayerView {
     keyword?: { questionId: string; question: SanitizedQuestion | null } | null
     keywordCode?: string | null
     hintAnswers: Record<string, string>
-    /** The countdown the console armed — a prompt for the room, it never locks the box. */
     keywordDeadlineAt: string | null
     keywordCountdownClosed?: boolean
     keywordLength: number
@@ -149,7 +148,6 @@ export interface PlayerView {
     }>
     tiebreak?: TieBreakView | null
     capabilities?: VeDichCapabilities
-    /** Each seated device's own voice state — the one map every view draws from. */
     voice?: Record<string, { micOn: boolean; deafen: boolean }>
     audioGate?: { allowed: string[] }
     mediaPolicy?: MediaPolicy
@@ -165,11 +163,6 @@ export interface QuestionAnswerRow {
     answeredMs?: number | null
 }
 
-/**
- * Verdict and points a seat holds on a question, without its answer text — the console's
- * regrade form needs it for every round of the match, while `answers` stays limited to the
- * questions being asked right now.
- */
 export interface QuestionMark {
     questionId: string
     userId: string

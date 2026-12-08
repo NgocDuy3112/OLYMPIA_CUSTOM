@@ -60,8 +60,6 @@ public class DiscordRestClientTests
     [Fact]
     public async Task The_guild_is_the_callers_not_the_env_defaults()
     {
-        // The env guild is only a fallback for callers that have no tournament guild;
-        // an explicit guild always wins, so a tournament never mutes into the wrong server.
         var recorder = new Recorder();
         var client = new DiscordRestClient(
             new DiscordBotOptions("bot-token", "111222333444555666"), recorder.Send);

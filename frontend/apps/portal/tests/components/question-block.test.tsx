@@ -52,15 +52,12 @@ describe("QuestionBlock — video", () => {
 
     it("starts playing the moment the well mounts — the reveal is the trigger", () => {
         const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined)
-        // Before the reveal the controller passes no media: nothing is on the card.
         const { container, rerender } = render(<QuestionBlock question="?" media={null} />)
         expect(container.querySelector("video")).toBeNull()
 
-        // The reveal flips media from null to the question's video — same mount an image gets.
         rerender(<QuestionBlock question="?" media={{ url: "https://x/clip.mp4", type: "video" }} />)
         const video = container.querySelector("video")!
         expect(video).not.toBeNull()
-        // No native bar: no seek bar, no volume slider over the question.
         expect(video.hasAttribute("controls")).toBe(false)
         expect(video.hasAttribute("playsinline")).toBe(true)
         expect(video.parentElement!.className).toContain("self-end")

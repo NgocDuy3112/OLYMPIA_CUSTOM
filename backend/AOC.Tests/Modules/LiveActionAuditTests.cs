@@ -25,8 +25,6 @@ public class LiveActionAuditTests
             var described = InstanceOf(type).Describe("khoi-dong");
             Assert.True(described is not null,
                 $"{type.Name} has no Describe branch — every live action must reach the match log");
-            // The name is what the journal panel translates: one outside snake_case
-            // would silently fall back to its raw form on screen.
             Assert.Matches(new Regex("^[a-z][a-z0-9_]*$"), described.Value.Action);
             Assert.NotNull(described.Value.Details);
         }

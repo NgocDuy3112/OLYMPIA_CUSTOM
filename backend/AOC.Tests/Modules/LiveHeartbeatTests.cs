@@ -144,7 +144,6 @@ public class LiveHeartbeatTests
         var seeded = await SeedAsync();
 
         using var db = AuthTestDb.OpenDb();
-        // The desk stopped beating five minutes ago: asleep, offline, or on another page.
         await db.Matches.Where(m => m.Id == seeded.MatchId)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(m => m.ControllerHeartbeatAt, DateTime.UtcNow.AddMinutes(-5)));
@@ -160,7 +159,6 @@ public class LiveHeartbeatTests
             .Select(m => m.ControllerId)
             .FirstAsync());
 
-        // The way in is the banner's button, which says so in the audit log.
         var taken = await Service(quiet).ClaimControlAsync(match, seeded.OtherId, takeover: true);
         Assert.Equal(seeded.OtherId, taken.Id);
     }

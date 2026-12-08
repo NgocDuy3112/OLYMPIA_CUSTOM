@@ -15,7 +15,6 @@ describe("gateOf — the status codes are answers", () => {
 
     it("sends a seat on an erased match to the gone door", () => {
         expect(gateOf({ failureStatus: 404, hasView: false })).toBe("gone")
-        // Even with a view kept from before the erase: the match it painted is gone.
         expect(gateOf({ failureStatus: 404, hasView: true })).toBe("gone")
     })
 

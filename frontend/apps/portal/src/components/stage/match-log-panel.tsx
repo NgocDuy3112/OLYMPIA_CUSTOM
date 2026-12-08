@@ -13,13 +13,10 @@ function timeOf(at: string, withMs = false): string {
     second: "2-digit",
     hour12: false,
   });
-  // A draft carries the millisecond tail: two answers in the same second still
-  // have an order in the journal.
   if (!withMs) return base;
   return `${base}.${String(date.getMilliseconds()).padStart(3, "0")}`;
 }
 
-/** The draft's answer is written into details; anything else on the line stays as it was. */
 function answerOf(details: unknown): string | null {
   if (typeof details !== "object" || details === null) return null;
   const answer = (details as Record<string, unknown>).answer;
@@ -38,12 +35,8 @@ function errorTextOf(error: unknown): string {
 
 function LogLine({ entry }: { entry: MatchLogItem }) {
   const label = ACTION_LABELS[entry.action] ?? entry.action;
-  // The actor speaks first; a draft has no actor, so its subject is the player
-  // it belongs to — and then the target is not repeated in parentheses.
   const subject = entry.actorName ?? entry.targetName;
   const target = entry.actorName !== null ? entry.targetName : null;
-  // A draft prints the answer itself and is timed to the millisecond; it names
-  // the question by number alone — the text is on every other line anyway.
   const isDraft = entry.action === "answer_drafted";
   const answer = isDraft ? answerOf(entry.details) : null;
   const question = entry.questionRef
@@ -85,7 +78,6 @@ export function MatchLogPanel({ matchId }: { matchId: string }) {
   const items = log.data?.items ?? [];
   const newestId = items[0]?.id ?? null;
 
-  // Newest first: every new entry lands at the top, so bring the top into view.
   useEffect(() => {
     if (newestId === null) return;
     if (listRef.current) listRef.current.scrollTop = 0;

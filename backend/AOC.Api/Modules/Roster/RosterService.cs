@@ -249,8 +249,6 @@ public sealed class RosterService(AOCDbContext db)
 
         var erased = (user.Id.ToString(), user.DisplayName);
 
-        // The seat lists are jsonb snapshots, not rows, so nothing cascades into them: an
-        // upcoming match would keep offering a seat to somebody who no longer exists.
         await ReleaseUpcomingSeatsAsync(null, uid);
 
         db.Users.Remove(user);

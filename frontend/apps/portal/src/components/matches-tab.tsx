@@ -64,23 +64,17 @@ export function MatchesTab({
     const remove = useDeleteMatch(tournamentId)
     const me = useMe()
     const isAdmin = me.data?.role === "ADMIN"
-    // Name and seats freeze at LIVE, and only the owner or an admin may move them.
     const canWrite = isAdmin || (me.data?.id !== undefined && tournament.ownerId === me.data.id)
     const allowedSeats = allowedSeatsOf(tournament.format)
 
     const [creating, setCreating] = useState(false)
     const [deleting, setDeleting] = useState<MatchSummary | null>(null)
-    // A match can be made before the lineup is known, and the seats filled in here.
     const [seating, setSeating] = useState<MatchSummary | null>(null)
     const [editing, setEditing] = useState<MatchSummary | null>(null)
-    // A cross-app link is a build-time address: when it was never configured the click used
-    // to throw into the void. Say it out loud instead of a button that does nothing.
     const [linkError, setLinkError] = useState<string | null>(null)
     const transition = useTransitionMatch(tournamentId)
 
     const openStage = (match: { id: string; status: string }) => {
-        // open synchronously inside the click — window.open after the async
-        // transition would be blocked as a popup
         window.open(`/tournaments/${tournamentId}/matches/${match.id}/control`, "_blank")
         if (match.status === "UPCOMING") {
             transition.mutate({ matchId: match.id, status: "LIVE" })
@@ -129,9 +123,6 @@ export function MatchesTab({
                     let questionText = "chưa có câu hỏi"
                     if (match.status === "UPCOMING") questionText = "chưa có câu — nhấn để thêm"
                     if (match.questions.length > 0) questionText = `${match.questions.length} câu hỏi`
-                    // One desk drives; the others watch. A live lease held by someone else
-                    // greys the button out, and the list refetches so it lights up again when
-                    // that desk stops beating.
                     const heldByOther = match.controllerActive && match.controllerId !== me.data?.id
                     let controlTitle = "Mở bàn điều khiển trận này"
                     if (heldByOther) {
@@ -183,8 +174,6 @@ export function MatchesTab({
                             </div>
                         )
                     }
-                    // A match can be erased in any state: a broken one on air is exactly the
-                    // one that has to go, and the dialog makes the cost plain before it does.
                     let deleteTitle = "Xoá trận"
                     if (match.status === "LIVE") deleteTitle = "Xoá trận đang diễn ra"
                     if (match.status === "FINISHED") deleteTitle = "Xoá trận đã kết thúc"

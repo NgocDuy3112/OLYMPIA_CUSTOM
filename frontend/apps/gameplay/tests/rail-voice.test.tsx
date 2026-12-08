@@ -1,10 +1,6 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-/**
- * The player deck must read a seat's voice state exactly the way the console's rail does:
- * a closed mic or a deafened ear draws the same mark, in the same corner.
- */
 const peers = new Map<string, { isMicOn: boolean; isAudioMuted: boolean }>()
 vi.mock("@shared/lib/rtc", () => ({
     useSelfCam: () => ({
@@ -55,7 +51,6 @@ describe("player deck — the voice mark matches the console's", () => {
         const mark = screen.getByLabelText("Bình: tắt mic, tắt tiếng")
         expect(mark.querySelector(".lucide-mic-off")).not.toBeNull()
         expect(mark.querySelector(".lucide-volume-x")).not.toBeNull()
-        // An's own card is healthy (mocked open mic), so only Bình's card carries a mark.
         expect(container.querySelectorAll("[aria-label*='tắt']")).toHaveLength(1)
     })
 
@@ -71,8 +66,6 @@ describe("player deck — the voice mark matches the console's", () => {
     it("draws the server voice map — the LED has no room to read peers from", () => {
         peers.clear()
 
-        // No RTC peer for Bình at all, exactly like the audience screen: the only source
-        // is the map the backend pushes to every view.
         const withVoice = view({
             voice: {
                 u2: { micOn: false, deafen: true },
@@ -105,8 +98,6 @@ describe("player deck — the voice mark matches the console's", () => {
 
         const { container } = render(<Rail view={view()} myId="u1" />)
 
-        // The mock's own state is open and listening: the seat map says otherwise, and
-        // the own card still follows its own broadcast.
         expect(container.querySelector(".lucide-mic-off")).toBeNull()
     })
 })

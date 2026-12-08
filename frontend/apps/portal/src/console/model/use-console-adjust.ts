@@ -11,7 +11,6 @@ interface PendingAdjust {
 interface PendingRegrade {
     questionId: string
     playerId: string
-    /** The points the server will hold once the write lands: the old value plus the delta. */
     expected: number
 }
 
@@ -51,8 +50,6 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
     const adjustConfirmed = adjustAwaiting !== null && adjustPoints !== adjustAwaiting.baseline
     const adjustPending = adjustAwaiting !== null && !adjustConfirmed
 
-    // The mark, not the answer row: the console only carries answers for the questions on
-    // screen, while a correction can land on any question of the match.
     const regradePoints = regradeAwaiting === null
         ? undefined
         : projection?.questionMarks?.find(
@@ -103,9 +100,6 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
         const current = projection?.questionMarks?.find(
             (row) => row.questionId === questionId && row.userId === playerId
         )?.pointsAwarded ?? 0
-        // A write that leaves the points where they are (and carries no verdict) would
-        // never move the frame: the dialog would sit on "Đang lưu…" with its close button
-        // disabled. Refuse it here instead.
         const expected = current + delta
         if (expected === current && verdict === undefined) {
             setRegradeError("Điểm không đổi")
@@ -113,8 +107,6 @@ export function useConsoleAdjust(input: ConsoleAdjustInput): ConsoleAdjust {
         }
         setRegradeError(null)
         setRegradeAwaiting({ questionId, playerId, expected })
-        // An absent verdict keeps the stored one. A verdict the operator picked rides
-        // the same write as the points, and the backend never recomputes one from the other.
         let action: LiveAction = { kind: "answer.regrade", questionId, playerId, delta }
         if (verdict !== undefined) {
             action = { kind: "answer.regrade", questionId, playerId, delta, verdict }

@@ -89,8 +89,6 @@ describe("judgingIdsOf — unknown rounds", () => {
 
 describe("verdictSeatsOf — only ve-dich names the seats a press may grade", () => {
     it("passes no list on the other rounds — an empty one would refuse every press", () => {
-        // Bứt phá went dark exactly this way: seats = [] took the branch that
-        // refuses, so a ticked card still read "choose a contestant first".
         expect(verdictSeatsOf("but-pha", null)).toBeUndefined()
         expect(verdictSeatsOf("khoi-dong", null)).toBeUndefined()
         expect(verdictSeatsOf("giai-ma", null)).toBeUndefined()

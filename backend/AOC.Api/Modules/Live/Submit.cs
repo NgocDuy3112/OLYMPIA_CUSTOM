@@ -124,9 +124,6 @@ public sealed class SubmitService(
 
     private async Task DraftAuditAsync(SubmitContext ctx, string roundId, MatchQuestion question)
     {
-        // The value was parsed on the way in (ParseValue), so it reads back as an
-        // AnswerValue here; the journal line prints the resolved display text —
-        // a choice answers with its option text, never the raw option id.
         var submitted = ctx.Value.Deserialize<AnswerValue>();
         var answer = submitted is null ? null : QuestionView.AnswerRowDisplay(submitted, question);
         await audit.RecordReviseAsync(ctx.MatchId, roundId, ctx.QuestionId, ctx.UserId,
@@ -260,9 +257,6 @@ public sealed class SubmitService(
             var state = LiveState.ParseGiaiMa(current.State);
             if (state.Players.FirstOrDefault(p => p.Id == ctx.UserId.ToString())?.KeywordLocked == true)
                 throw new RuleError("ALREADY_SUBMITTED", "you already submitted a keyword");
-            // The countdown is a prompt, not a gate: §7.2 lets every seated contestant send
-            // their keyword at any point while the round is still taking hints. Only the
-            // round ending (or a second submit) closes it — LockKeyword holds both rules.
 
             var (nextState, facts) = GiaiMaApplier.Apply(state,
                 new LiveAction.GiaiMaSubmitKeyword(

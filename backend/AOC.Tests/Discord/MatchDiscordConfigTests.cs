@@ -113,7 +113,6 @@ public class MatchDiscordConfigTests
         Assert.Equal("666666666666666666", discord.LiveBoardMessageId);
     }
 
-    // ---- Q2: the time is optional at create, and the config survives a LIVE match ----
 
     [Fact]
     public void Create_parses_without_a_scheduled_time()
@@ -145,7 +144,6 @@ public class MatchDiscordConfigTests
         Assert.Null(input.ScheduledAt);
     }
 
-    // ---- BACKLOG #24: PATCH `scheduledAt: null` clears the schedule ----
 
     [Fact]
     public void Update_accepts_an_explicit_null_as_a_clear()
@@ -267,8 +265,6 @@ public class MatchDiscordConfigTests
         var (harness, matchId, tournamentId, service) = await MatchWithStatusAsync(MatchStatus.LIVE);
         using var _ = harness;
 
-        // A patch carrying `label` AND `scheduledAt` is still a competition edit: the safe
-        // answer is "no", not "apply half of it".
         var patch = MatchSchemas.ParseUpdate(Body("""
             { "label": "Đổi tên", "scheduledAt": "2026-12-01T12:30:00.000Z" }
             """));

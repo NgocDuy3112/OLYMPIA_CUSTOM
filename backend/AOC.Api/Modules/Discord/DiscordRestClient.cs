@@ -93,7 +93,6 @@ public sealed class DiscordRestClient
         }
         catch (JsonException)
         {
-            // A PATCH member call answers JSON too, but no id is needed there.
         }
         return null;
     }

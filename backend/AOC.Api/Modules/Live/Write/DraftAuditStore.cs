@@ -41,9 +41,6 @@ public sealed class DraftAuditStore(
             {
                 Action = Action,
                 MatchId = matchId,
-                // The line is written once with the answer as it stood: a resubmit
-                // bumps `attempts` and never rewrites or re-streams the entry, so
-                // the journal and the frame always say the same thing.
                 Details = JsonSerializer.SerializeToElement(new
                 {
                     roundId,
@@ -58,9 +55,6 @@ public sealed class DraftAuditStore(
             db.AuditEvents.Add(entity);
             await db.SaveChangesAsync();
 
-            // The draft row is committed — stream it to the console log of this match,
-            // same fail-soft match-scoped frame as every other match-log entry. A later
-            // resubmit only bumps `attempts` in place and sends no second frame.
             var record = new AuditRecord(
                 entity.Id, Action, null, null, matchId,
                 entity.Details, ip, userAgent, entity.CreatedAt);

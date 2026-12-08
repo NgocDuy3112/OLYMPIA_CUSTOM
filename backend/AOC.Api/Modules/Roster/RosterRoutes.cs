@@ -65,8 +65,6 @@ public static class RosterRoutes
             var service = http.RequestServices.GetRequiredService<RosterService>();
             var (erasedId, erasedName) = await service.DeletePlayerAsync(userId);
 
-            // The row this event would point at is gone, so the erased account lives on in
-            // the details rather than in target_id.
             var audit = http.RequestServices.GetRequiredService<AuditService>();
             await audit.AuditAsync(http, AuditTarget.None, "player_erased",
                 new PlayerErasedAudit(erasedId, erasedName));

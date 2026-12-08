@@ -65,7 +65,6 @@ public class MatchAnnounceRouteTests : IDisposable
     private async Task<Guid> SeedUserAsync(UserRole role)
     {
         var id = await harness.SeedUserAsync(role);
-        // The session cookie carries the token version; the seeded row must agree with it.
         await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(setters =>
             setters.SetProperty(u => u.TokenVersion, 1));
         return id;
@@ -78,8 +77,6 @@ public class MatchAnnounceRouteTests : IDisposable
         var tournamentId = await harness.SeedTournamentAsync(ownerId, Visibility.PRIVATE, "but-pha");
         var matchId = await harness.SeedMatchAsync(tournamentId, status);
 
-        // The endpoint refuses a match with no announcement channel before it reaches Discord, so
-        // the seed has to look like a configured match.
         await db.Matches.Where(m => m.Id == matchId).ExecuteUpdateAsync(setters => setters
             .SetProperty(m => m.Discord, JsonDefaults.Serialize(new MatchDiscord
             {

@@ -38,7 +38,6 @@ class FakeSocket {
         this.onmessage?.({ data: `${JSON.stringify(payload)}\u001e` } as MessageEvent)
     }
 
-    /** One live view frame, wrapped the way the hub delivers it. */
     pushView(view: Partial<LiveView> | null) {
         this.push({ target: "message", arguments: [{ type: "view", at: "2026-01-01T00:00:00.000Z", data: { view } }] })
     }

@@ -8,8 +8,6 @@ import type { ConsoleControl } from "@/console/use-console-model"
 import type { StripItem } from "@shared/deck/stage"
 import { renderWithProviders } from "../helpers/render"
 
-// The shared renderRound helper mounts no ConsoleControlContext, so the blocked
-// strip gets its own tree here instead of a new prop on that helper.
 const lub = vi.fn()
 const mo = vi.fn()
 const ACTIONS: StripItem[] = [

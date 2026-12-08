@@ -5,11 +5,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { FieldDescription, FieldGroup } from "@shared/ui/field"
 import type { PlayerRow } from "@/lib/players"
 
-/**
- * The desk's "Bỏ" — two sizes of leaving in one dialog. A tournament chip with an × takes the
- * contestant off that one tournament and keeps the record; the Bỏ button erases the account
- * from the database, and every row that named it goes with it.
- */
 export function RemovePlayerDialog({
     player,
     removeLabel,

@@ -15,8 +15,6 @@ export function VeDichChungAOCController({ ctx }: { ctx: VeDichChungCtx }) {
 
     const openNow = projection.open[0] ?? null
     const boardCells = projection.board ?? []
-    // The strip shows every question of the turn (N picks, up to one per player),
-    // not just the ones still waiting to be opened.
     const turnChips = turnChipsOf({
         turnQuestions: consoleVeDich?.turnQuestions ?? null,
         turnValues: consoleVeDich?.turnValues ?? null,
@@ -30,8 +28,6 @@ export function VeDichChungAOCController({ ctx }: { ctx: VeDichChungCtx }) {
         return []
     }
 
-    // Grading is always available: a ticked card earns the points, every other
-    // card keeps losing them — no tick means everyone loses.
     const grade = () => {
         const ids = markedIds()
         const actions = projection.table.map((seat) => ({
@@ -59,22 +55,14 @@ export function VeDichChungAOCController({ ctx }: { ctx: VeDichChungCtx }) {
     if (openNow?.deadlineAt) timerRemaining = remaining
 
     const unjudged = rows.some((row) => row.verdict === null)
-    // Leaving an open question is refused while it may still be costing someone
-    // plays: a running clock has contestants who have not submitted yet (they
-    // are absent from `rows`), and anyone who did submit must be graded first.
     const submitted = rows.length > 0
     const settled = submitted && !unjudged
     const untouched = !submitted && !counting && !consoleVeDich?.clockStarted
     const canSwitch = caps.canOpenQuestion || settled || untouched
 
-    // Grading only exists while the question is open (VeDichJudge needs it) and
-    // answers keep arriving until the clock runs out, so Hết lượt waits for both.
     let endTurn: (() => void) | undefined = undefined
     if (caps.canCloseQuestion && !unjudged && !counting) endTurn = () => ctx.hetLuot()
 
-    // The rail arrives as plain cards: stamp the ticked card's ring here so a
-    // click on a card always shows which player it marked (the rieng screen does
-    // the same).
     const ticked = markedIds()
     let cards = baseCards
     if (ticked.length > 0) {

@@ -65,8 +65,6 @@ describe("the controller heartbeat", () => {
         await flush()
         expect(result.current).toBe("match is controlled by Ada")
 
-        // The refusal must not kill the poll: a takeover or a stale lease
-        // lets the next beat succeed, which drops the banner.
         await act(async () => {
             vi.advanceTimersByTime(30_000)
         })

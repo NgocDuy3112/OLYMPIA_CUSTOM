@@ -257,7 +257,6 @@ public class PlayerProfileRouteTests : IDisposable
             Assert.Equal(400, empty.Status);
             Assert.Equal("body must have at least 1 properties", empty.Message);
 
-            // email is the login identifier and Google's account key — never self-service.
             var email = await Assert.ThrowsAsync<ApiException>(() =>
                 SendAsync(seeded, """{"email":"someone-else@example.com"}"""));
             Assert.Equal(400, email.Status);
@@ -294,7 +293,6 @@ public class PlayerProfileRouteTests : IDisposable
         builder.Services.AddSingleton(db);
         builder.Services.AddSingleton(new SessionTokens());
         builder.Services.AddScoped<AOC.Infrastructure.Audit.AuditService>();
-        // PlayerProfileRoutes resolves the service from DI (no more ActivatorUtilities).
         builder.Services.AddSingleton(new PlayerProfileService(db));
 
         var app = builder.Build();

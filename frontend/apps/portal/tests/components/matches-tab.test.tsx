@@ -299,8 +299,6 @@ describe("the two doors: drive it, or watch it", () => {
     })
 
     it("opens the audience screen on the gameplay host, in a new tab", async () => {
-        // The base URL comes from configs/.env, which CI does not have — the test names
-        // its own host instead of depending on a file that is not in the repo.
         vi.stubEnv("VITE_GAMEPLAY_BASE_URL", "https://gameplay.test")
         const open = vi.spyOn(window, "open").mockImplementation(() => null)
         draw({})
@@ -314,9 +312,6 @@ describe("the two doors: drive it, or watch it", () => {
     })
 
     it("says why the audience screen could not be opened instead of doing nothing", async () => {
-        // No VITE_GAMEPLAY_BASE_URL: the build never learned the gameplay host, so the click
-        // has no address to open. Before this it threw inside the handler and the button
-        // looked dead.
         vi.stubEnv("VITE_GAMEPLAY_BASE_URL", "")
         const open = vi.spyOn(window, "open").mockImplementation(() => null)
         draw({})

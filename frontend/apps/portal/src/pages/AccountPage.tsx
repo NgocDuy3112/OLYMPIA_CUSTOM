@@ -24,7 +24,6 @@ function emailBadgeOf(me: Me): { text: string; variant: "secondary" | "outline" 
     return { text: "Chưa xác thực", variant: "destructive" }
 }
 
-/** `me` is read-only on this page (design-portal-account §Q4): no PATCH ships for v1. */
 function ProfileSection({ me }: { me: Me }) {
     const emailBadge = emailBadgeOf(me)
 
@@ -184,11 +183,6 @@ function SessionSection() {
     )
 }
 
-/**
- * `/account` (design-portal-account §6.5) — everything an operator can read about their own
- * account, in three blocks. Read-only in v1 by owner decision Q4; the only writes are the
- * ones with their own pages or dialogs (password, MFA re-enroll, logout).
- */
 export function AccountPage() {
     const me = useMe()
 

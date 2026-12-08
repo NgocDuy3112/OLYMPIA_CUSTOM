@@ -17,18 +17,9 @@ interface ActionCue {
     label: string
 }
 
-/**
- * One cue per action, in the same tones as the verdict mark: green for what the
- * operator grants, red for what it closes, blue for what a contestant hands in.
- * The moves of the round carry no cue — the match log and the buttons say them.
- */
 const CUES: Record<ActionFlashKind, ActionCue> = {
     "power-star": { tone: "good", icon: Star, label: "Ngôi sao hy vọng" },
-    // The bell is a press, not a ruling: it rings in the same blue as a hand-in, so
-    // "somebody acted" reads the same whoever it was and whatever it turns out to be.
     buzz: { tone: "info", icon: Bell, label: "Bấm chuông" },
-    // A submission is neither right nor wrong yet: the seat card says it landed,
-    // the reading lands later as "Từ khoá đúng/sai".
     "keyword-submitted": { tone: "info", icon: Send, label: "Nộp từ khoá" },
     "keyword-correct": { tone: "good", icon: KeyRound, label: "Từ khoá đúng" },
     "keyword-wrong": { tone: "bad", icon: KeyRound, label: "Từ khoá sai" },
@@ -40,14 +31,6 @@ function actionFlashLabel(flash: ActionFlash): string {
     return label + " — " + flash.detail
 }
 
-/**
- * The cue for the action that just landed, drawn on the card of the player it
- * happened to.
- *
- * It plays the same ring and the same label as the stage cue, scaled down to a
- * rail card: the operator reads "Ngôi sao hy vọng — An" on An's own card, not in
- * the middle of the stage where it covers the question.
- */
 export function CardActionCue({ flash }: { flash: ActionFlash }) {
     const cue = CUES[flash.kind]
     const Icon = cue.icon
@@ -74,14 +57,6 @@ export function CardActionCue({ flash }: { flash: ActionFlash }) {
     )
 }
 
-/**
- * The fallback cue: the action that just landed on the round itself, naming no seat.
- * It sits over the stage and takes no pointer events, so the strip underneath stays
- * pressable for the whole beat — a flash never costs the operator a click.
- *
- * Every cue the console produces today belongs to a seat and plays on that card
- * (`CardActionCue`); this layer is what a round-level action would use.
- */
 export function ActionFlashLayer({ flash, size = TYPE.hero }: {
     flash: ActionFlash | null
     size?: number

@@ -22,7 +22,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
 
   const openNow = projection.open[0] ?? null;
   const boardCells = projection.board ?? [];
-  // The strip keeps all three of the turn's questions visible.
   const turnChips = turnChipsOf({
     turnQuestions: consoleVeDich?.turnQuestions ?? null,
     turnValues: consoleVeDich?.turnValues ?? null,
@@ -55,9 +54,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     startClock = () => ctx.send({ kind: "ve-dich.startClock" });
   }
 
-  // A bell that does nothing is not an answer the operator should have to guess at:
-  // every inert state names its own reason (rules §7.4 — the window opens only once
-  // the question's clock has run out).
   let openBuzz: (() => void) | undefined = undefined;
   let openBuzzTitle: string | undefined = undefined;
   if (caps.canOpenBuzz) {
@@ -82,8 +78,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     endTurnTitle = "Đóng câu đang mở trước khi hết lượt";
   else endTurnTitle = "Còn câu chưa chốt trong lượt này";
 
-  // Closing the question is the operator's promise that it has been played out —
-  // the engine checks the same three things, so the button says which one is missing.
   let closeQuestion: (() => void) | undefined = undefined;
   let closeQuestionTitle: string | undefined = undefined;
   if (caps.canCloseQuestion)
@@ -95,9 +89,6 @@ export function VeDichRiengAOCController({ ctx }: { ctx: VeDichRiengCtx }) {
     closeQuestionTitle = "Chốt trả lời (Mở chuông) trước";
   else closeQuestionTitle = "Chấm đủ các thí sinh của câu trước";
 
-  // The operator names the seat on the rail, then presses a verdict. A press is the
-  // verdict itself: the engine books the points at once, and pressing the other way
-  // flips it (that is the undo — there is no "Bỏ chấm" to clear a paid question).
   let cards = baseCards;
   if (ctx.selectedIds.size > 0) {
     cards = baseCards.map((card) => {

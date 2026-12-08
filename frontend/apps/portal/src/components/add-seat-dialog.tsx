@@ -11,10 +11,6 @@ import {
 import type { ContestantRow, MatchSeat, MatchSummary } from "@/lib/tournament"
 import { useUpdateMatch } from "@/lib/tournament"
 
-/**
- * Seats the desk could not name when the match was made: a match may be created empty and
- * filled here, as long as it has not started (the server refuses competition edits after).
- */
 export function AddSeatDialog({
     tournamentId,
     match,

@@ -14,7 +14,6 @@ export interface SurfaceNotices extends SurfaceNoticeState {
     clear: () => void
 }
 
-/** The three lines above the board and the import dialog: one slot, so a save cannot leave a stale flash behind. */
 export function useSurfaceNotices(): SurfaceNotices {
     const [state, setState] = useState<SurfaceNoticeState>(EMPTY)
     return {

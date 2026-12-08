@@ -57,6 +57,4 @@ export function Strip({ items }: { items: StripItem[] }) {
 }
 
 
-// The Về đích question chips live in their own module so the console and the
-// player deck can import the same component.
 export { QuestionChip as Chip, QuestionChips } from "./question-chip"

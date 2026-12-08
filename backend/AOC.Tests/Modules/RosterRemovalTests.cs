@@ -129,7 +129,6 @@ public class RosterRemovalTests
         var upcoming = await db.Matches.AsNoTracking().FirstAsync(m => m.Id == seeded.UpcomingMatchId);
         Assert.Empty(upcoming.PlayersList);
 
-        // A match that already played keeps its snapshot, and the record keeps the player.
         var live = await db.Matches.AsNoTracking().FirstAsync(m => m.Id == seeded.LiveMatchId);
         Assert.Single(live.PlayersList);
         Assert.True(await db.MatchStats.AsNoTracking()
@@ -153,8 +152,6 @@ public class RosterRemovalTests
         Assert.False(await db.MatchStats.AsNoTracking()
             .AnyAsync(s => s.UserId == seeded.UserId));
 
-        // The seat in a match that has not started goes with the account; the match that
-        // already played keeps the snapshot of what was played.
         var upcoming = await db.Matches.AsNoTracking().FirstAsync(m => m.Id == seeded.UpcomingMatchId);
         Assert.Empty(upcoming.PlayersList);
         var live = await db.Matches.AsNoTracking().FirstAsync(m => m.Id == seeded.LiveMatchId);

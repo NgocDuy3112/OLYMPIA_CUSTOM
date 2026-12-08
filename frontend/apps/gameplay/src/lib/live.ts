@@ -71,9 +71,6 @@ export function useLiveHub(
             const frame = message as StreamFrame | null
             if (!frame || typeof frame !== "object") return
 
-            // The room's speaker: the server fans one cue out to every screen of the
-            // match, and this screen plays it — a cue carries no view, so it never
-            // touches the cache.
             if (frame.type === "sfx") {
                 if (frame.data?.stop === true) stopSfx()
                 else if (frame.data?.url) playSfx(frame.data.url)
@@ -118,15 +115,11 @@ export function useLiveMatch(matchId: string, enabled: boolean): UseLiveMatch {
         retry: false,
         staleTime: Infinity,
         refetchOnWindowFocus: false,
-        // A REST read this slow can land behind a stream frame that already moved
-        // the room on: the cache keeps whichever version is newer.
         structuralSharing: (old, next) =>
             keepNewestRead(old as LiveView | undefined, next as LiveView),
         refetchInterval: liveRefetchInterval(hub.status),
     })
 
-    // Missed frames are never replayed: after every (re)connect pull the
-    // authoritative view once, so a drop heals instead of leaving a dead screen.
     const lastGeneration = useRef(-1)
     useEffect(() => {
         if (!matchId) return

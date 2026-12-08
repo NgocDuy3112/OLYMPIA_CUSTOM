@@ -62,7 +62,6 @@ public static partial class LiveView
         {
             open.Add(OpenEntry(qid, DeadlineOnceStarted(p2.Window), QuestionOf(input, qid)));
         }
-        // with Index = -1 nothing is picked yet: qid is null, so no question leaks
 
         var p2me = new Dictionary<string, object?>
         {

@@ -156,7 +156,6 @@ public class SfxTests
     [Fact]
     public void VeDich_RevealingAQuestionIsSilent_TheClockPressPlaysTheMusic()
     {
-        // §7.4: revealing shows the question; the music starts on "Đếm giờ".
         Assert.Null(Sfx.FileFor(
             new LiveAction.VeDichReveal(),
             StateFor(Open(40, AnswerMode.Buzz, openedAt: null)), "ve-dich"));
@@ -185,8 +184,6 @@ public class SfxTests
         Assert.Contains("X-Amz-Signature=", url);
         Assert.Contains("X-Amz-Credential=", url);
 
-        // The SDK signs `Expires = now + 10 min` in whole seconds, so a tick between the
-        // two calls turns 600 into 599. A missing or out-of-window value still fails.
         var expires = Regex.Match(url, "[?&]X-Amz-Expires=(\\d+)");
         Assert.True(expires.Success, $"the signed URL carries no X-Amz-Expires: {url}");
         Assert.InRange(int.Parse(expires.Groups[1].Value), 599, 600);

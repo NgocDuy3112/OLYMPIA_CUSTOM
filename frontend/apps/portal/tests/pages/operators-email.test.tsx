@@ -9,7 +9,6 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-/** Q3: an operator needs an address if account recovery is ever to reach them. */
 describe("OperatorsPage — the optional email on the invite", () => {
     it("sends the email with the create request and lists it afterwards", async () => {
         const user = userEvent.setup()

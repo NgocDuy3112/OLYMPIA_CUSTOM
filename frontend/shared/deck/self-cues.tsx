@@ -3,7 +3,6 @@ import { ActionFlashContext, useActionFlash, type ActionFlash } from "./action-f
 import { selfCueSignals } from "./self-cue-signals"
 import type { PlayerView } from "./types"
 
-/** Plays this seat's own cues on its own card — the contestant's side of the console's ring. */
 export function SelfCueProvider({ view, myId, children }: {
     view: PlayerView | undefined
     myId: string | null

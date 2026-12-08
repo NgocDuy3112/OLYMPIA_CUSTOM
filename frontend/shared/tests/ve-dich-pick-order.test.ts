@@ -9,12 +9,10 @@ const board = [
 
 describe("pendingPicksOf — the staged batch reads in pick order", () => {
     it("follows the turn record, not the board's band/assembly order", () => {
-        // Picked 20, 20, then 30: the board array has the 30 in the middle, the record does not.
         expect(pendingPicksOf(board, ["q20a", "q20b", "q30a"])).toEqual(["q20a", "q20b", "q30a"])
     })
 
     it("keeps a staged cell the record does not name yet, after the named ones", () => {
-        // A frame can land between the pick and the turn record catching up.
         expect(pendingPicksOf(board, ["q20b"])).toEqual(["q20b", "q20a", "q30a"])
     })
 

@@ -28,13 +28,6 @@ type Step =
     | { kind: "password" }
     | { kind: "code"; pendingToken: string; otpauthUri: string }
 
-/**
- * D2 (design-portal-account §6.4) — a lost phone must not lose the account. The operator
- * proves the account password, scans a fresh secret and confirms it with the same
- * `POST /portal/auth/mfa` the first login goes through, so the "MFA on/off" flag is set in
- * exactly one place on the server. The dialog owns nothing after confirm: the caller
- * invalidates `["me"]`, which is what the Security block reads.
- */
 export function MfaReenrollDialog({
     open,
     onClose,

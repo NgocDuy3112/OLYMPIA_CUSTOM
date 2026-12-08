@@ -93,7 +93,6 @@ public class VeDichBuzzFlowTests
             .Select(u => u.Id)
             .FirstAsync();
 
-        // The console presses "Mở chuông".
         await harness.Live.ApplyLiveActionAsync(
             f.TournamentId, f.MatchId, 3, new LiveAction.VeDichCloseCurrentAnswer(), operatorId);
 
@@ -107,7 +106,6 @@ public class VeDichBuzzFlowTests
         var opensIn = DateTimeOffset.Parse(deadline) - DateTimeOffset.UtcNow;
         Assert.InRange(opensIn.TotalSeconds, 3.0, 5.0);
 
-        // The press lands: the rival is the recorded buzzer.
         var db = harness.Db;
         var hub = harness.Hub;
         var submit = new SubmitService(
@@ -157,8 +155,6 @@ public class VeDichBuzzFlowTests
             .Select(u => u.Id)
             .FirstAsync();
 
-        // The question is past its answer window and its 5 s buzz window: only then may
-        // the console grade and close it.
         await ExpireBuzzWindowAsync(harness, f);
 
         var version = await VersionAsync(harness, f);
@@ -179,7 +175,6 @@ public class VeDichBuzzFlowTests
         Assert.Equal(Verdict.CORRECT, afterClose.Verdict);
         Assert.Equal(20, afterClose.PointsAwarded);
 
-        // The row is still one row: closing cannot write a second copy of the grade.
         Assert.Equal(1, await harness.Db.Answers.CountAsync(a =>
             a.MatchId == f.MatchId && a.UserId == f.Answerer));
     }

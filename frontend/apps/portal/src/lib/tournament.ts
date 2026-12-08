@@ -106,8 +106,6 @@ export function useMatches(
                 `/portal/tournaments/${tournamentId}/matches?limit=100`
             ),
         enabled: Boolean(tournamentId),
-        // The controller lease goes stale on its own (90 s), so the list that shows the
-        // "Điều khiển" button has to look again for it to light up when a desk stops.
         refetchInterval: options.watchController === true ? 15_000 : false,
     })
 }
@@ -151,7 +149,6 @@ export function useCreateMatch(tournamentId: string) {
     })
 }
 
-/** Renaming a match and reseating it are the same PATCH, and freeze at the same moment: LIVE. */
 export function useUpdateMatch(tournamentId: string) {
     const queryClient = useQueryClient()
 
@@ -301,8 +298,6 @@ export function useDeleteMatch(tournamentId: string) {
                 method: "DELETE",
             }),
         onSuccess: () => {
-            // Erasing a match releases the questions it carried: the bank's "Trận đã gán"
-            // chips are part of that answer.
             invalidateQuestionAssignments(queryClient)
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
         },

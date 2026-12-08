@@ -3,10 +3,6 @@ import { describe, expect, it } from "vitest"
 import { PlayerVoiceStatus } from "@shared/deck/player-voice-status"
 import { PlayerCard } from "@shared/deck/rail-card-view"
 
-/**
- * The card's voice mark: it says only what is off, in the bottom-right corner, and never
- * shows a camera state — the video is a LiveKit track the card already draws.
- */
 describe("PlayerVoiceStatus — what the card says about a mic and an ear", () => {
     it("draws nothing while the seat has an open mic and can hear", () => {
         const { container } = render(

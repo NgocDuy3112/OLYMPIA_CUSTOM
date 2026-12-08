@@ -52,7 +52,6 @@ describe("verdict flash — the card marks the question its verdict lands on", (
         const status = screen.getByRole("status")
         expect(status.querySelector(".lucide-x")).not.toBeNull()
         expect(status.getAttribute("aria-label")).toContain("Sai")
-        // No delta to print: nothing invents a change of 0 points.
         expect(status.textContent).toBe("")
     })
 
@@ -77,8 +76,6 @@ describe("verdict flash — the card marks the question its verdict lands on", (
         })
         expect(screen.queryByRole("status")).toBeNull()
 
-        // The next question scores the same seat: the mark plays again, with no
-        // delta to print because the points did not move.
         rerender(<Probe points={40} verdicts={{ q1: "CORRECT", q2: "CORRECT" }} />)
         const status = screen.getByRole("status")
         expect(status.querySelector(".lucide-check")).not.toBeNull()
@@ -88,7 +85,6 @@ describe("verdict flash — the card marks the question its verdict lands on", (
     it("marks nothing when only the points move", () => {
         const { rerender } = render(<Probe points={20} verdicts={{ q1: "CORRECT" }} />)
 
-        // A manual adjust and a regrade move the score and add no verdict.
         rerender(<Probe points={35} verdicts={{ q1: "CORRECT" }} />)
         expect(screen.queryByRole("status")).toBeNull()
 
@@ -101,8 +97,6 @@ describe("verdict flash — the card marks the question its verdict lands on", (
         rerender(<Probe points={40} verdicts={{ q1: "CORRECT" }} />)
         expect(screen.getByRole("status")).toBeTruthy()
 
-        // Same keys, a fresh object — exactly what every rail render produces.
-        // The re-render must not cancel the hand-back timer.
         rerender(<Probe points={40} verdicts={{ q1: "CORRECT" }} />)
         act(() => {
             vi.advanceTimersByTime(2100)
@@ -114,12 +108,9 @@ describe("verdict flash — the card marks the question its verdict lands on", (
         const base: RailCardData = { id: "u1", name: "Hữu Khang", points: 0, state: "waiting" }
         const { rerender } = render(<PlayerCard card={{ ...base, verdicts: {} }} />)
 
-        // A verdict lands (wrong, no points): the card fades its own contents.
         rerender(<PlayerCard card={{ ...base, verdicts: { q1: "INCORRECT" } }} />)
         expect(screen.getByText("Hữu Khang").closest(".contents-faded")).not.toBeNull()
 
-        // A re-render mid-beat must not freeze the fade — the name and the
-        // score under it come back when the beat ends.
         rerender(<PlayerCard card={{ ...base, verdicts: { q1: "INCORRECT" } }} />)
         act(() => {
             vi.advanceTimersByTime(2100)
@@ -139,7 +130,6 @@ describe("verdict flash — a press the console holds plays its own mark", () =>
         const status = screen.getByRole("status")
         expect(status.querySelector(".lucide-check")).not.toBeNull()
         expect(status.getAttribute("aria-label")).toContain("Đúng")
-        // No delta to print: the points have not moved yet.
         expect(status.textContent).toBe("")
 
         act(() => {
@@ -159,12 +149,9 @@ describe("verdict flash — a press the console holds plays its own mark", () =>
 
     it("the resolve re-flashes with the points it moved, not the press", () => {
         const { rerender } = render(<Probe points={40} verdicts={{}} held={{}} />)
-        // The press lands first — mark alone.
         rerender(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
         expect(screen.getByRole("status").textContent).toBe("")
 
-        // The resolve stores the verdict, pays the points and empties `held`
-        // in the same render: the delta flash plays over the held mark.
         rerender(<Probe points={50} verdicts={{ q1: "CORRECT" }} held={{}} />)
         const status = screen.getByRole("status")
         expect(status.textContent).toContain("+10")
@@ -187,7 +174,6 @@ describe("verdict flash — a press the console holds plays its own mark", () =>
         rerender(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
         expect(screen.getByRole("status")).toBeTruthy()
 
-        // Every rail render rebuilds the held map — the hand-back must survive it.
         rerender(<Probe points={40} verdicts={{}} held={{ q1: "CORRECT" } } />)
         act(() => {
             vi.advanceTimersByTime(2100)

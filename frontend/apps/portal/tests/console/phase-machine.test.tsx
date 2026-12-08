@@ -178,7 +178,6 @@ describe("the lobby's scores — the same form as a round screen", () => {
 
         expect(await screen.findByText("Sửa điểm câu trả lời")).toBeInTheDocument()
         expect(screen.queryByText("Điều chỉnh điểm")).toBeNull()
-        // The form lists every question of the match, so it asks the match for them.
         await waitFor(() => {
             const asked = fetchMock.mock.calls.some(
                 ([url, init]) =>

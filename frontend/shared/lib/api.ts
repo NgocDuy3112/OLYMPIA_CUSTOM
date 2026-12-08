@@ -165,9 +165,6 @@ async function apiInner<T>(path: string, init: RequestInit): Promise<T> {
         throw new ApiError(res.status, message, code, details, body)
     }
 
-    // A 200 whose body is not JSON is the SPA shell: an edge proxy with no rule for this
-    // path answers with index.html. Returning it as `null` hands every caller a "successful"
-    // read of nothing — the LED died on `null.projection` — so name the real cause here.
     if (body === null && (res.headers.get("content-type") ?? "").includes("text/html")) {
         throw new ApiError(
             res.status,

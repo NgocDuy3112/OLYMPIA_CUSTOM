@@ -15,7 +15,6 @@ export function ConsoleStage({ rail, actions, flash, actionSignals, children }: 
     rail?: ReactNode
     actions: StripItem[]
     flash: string | null
-    /** The cues this round's actions leave behind. The stage plays the newest one. */
     actionSignals?: ActionSignal[]
     children: ReactNode
 }) {
@@ -25,9 +24,6 @@ export function ConsoleStage({ rail, actions, flash, actionSignals, children }: 
     if (control?.blocked) {
         items = actions.map((item) => ({ ...item, onClick: undefined }))
     }
-    // Every cue names a seat today, so it plays on that seat's card (the rail reads the
-    // context). The stage keeps the fallback for a cue that names nobody: the middle of
-    // the stage, where a round-level action would belong.
     let seatFlash: ActionFlash | null = null
     let stageFlash: ActionFlash | null = null
     if (actionFlash !== null) {

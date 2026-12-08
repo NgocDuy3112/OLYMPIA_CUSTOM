@@ -87,8 +87,6 @@ public class VeDichChungAnswerTests
             new() { Id = "u4", Powers = PowerSet.Fresh() },
         };
         var state = VeDichTurn.CreateVeDich(questions, players, RuleBatches.VeDich);
-        // Model A: nothing goes on stage before the console confirms the batch
-        // (one question per player).
         return VeDichTurn.ConfirmPicks(VeDichTurn.PickRound(state, ids));
     }
 
@@ -204,8 +202,6 @@ public class VeDichChungAnswerTests
     [Fact]
     public void Opening_a_question_before_confirm_is_refused()
     {
-        // Model A: the picked set is still editable until the console confirms it,
-        // so nothing of it may go on stage yet.
         var picked = VeDichTurn.PickRound(Phase1PlayerState(), ["q20-0", "q20-1"]);
 
         var error = Assert.Throws<VeDichRuleError>(() => VeDichTurn.OpenPending(picked, "q20-0"));

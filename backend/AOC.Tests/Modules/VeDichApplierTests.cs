@@ -54,7 +54,6 @@ public class VeDichApplierTests
 
         var judge = Assert.Single(facts.OfType<JudgeFact>());
         Assert.Equal("ghost", judge.UserId);
-        // The controller's tick is the verdict — judging never requires an answer.
         Assert.Equal(Verdict.CORRECT, judge.Verdict);
         Assert.Equal(20, judge.PointsAwarded);
     }
@@ -62,7 +61,6 @@ public class VeDichApplierTests
     [Fact]
     public void Judge_AcceptsTheAnswererAndEmitsAJudgeFact()
     {
-        // Any submitted answer counts — no draft/final distinction any more.
         var answered = new List<AnswerDraft> { new("a", 1200) };
 
         var (_, facts) = VeDichApplier.Apply(
@@ -81,8 +79,6 @@ public class VeDichApplierTests
         var (state, _) = VeDichApplier.Apply(
             Phase1Open(), new LiveAction.VeDichJudge("a", true), Ctx([]));
 
-        // The press is the verdict; closing the question is the console's own act.
-        // Phase 1 books it as a fact, so the engine state keeps no verdict map.
         Assert.NotNull(state.Open);
         Assert.Empty(state.Open!.Verdicts);
     }
@@ -114,21 +110,16 @@ public class VeDichApplierTests
                 new VeDichPlayerState { Id = "a", Score = 0, Powers = PowerSet.Fresh() },
                 new VeDichPlayerState { Id = "b", Score = 0, Powers = PowerSet.Fresh() }
             ]);
-        // Model A: confirm one question per player, then play the whole batch.
         var picked = VeDichTurn.ConfirmPicks(
             VeDichTurn.PickRound(state, ["20-1", "20-2"]));
         var opened = VeDichTurn.OpenPending(picked, "20-1");
 
-        // The judge action records points as facts (the answers table is the
-        // source of truth), so phase 2 gets those totals through the context.
         var (_, facts) = VeDichApplier.Apply(
             opened, new LiveAction.VeDichJudge("a", true), Ctx([new("a", 1200)]));
         var sums = facts.OfType<JudgeFact>()
             .GroupBy(f => f.UserId)
             .ToDictionary(g => g.Key, g => g.Sum(f => f.PointsAwarded));
 
-        // The console plays the batch out: reveal each question, start its clock,
-        // close it, then move on to the next one.
         VeDichState CloseOpen(VeDichState state) => VeDichTurn.CloseQuestion(
             VeDichTurn.StartClock(VeDichTurn.RevealQuestion(state, Now), Now));
         var phase1Done = CloseOpen(VeDichTurn.OpenPending(CloseOpen(opened), "20-2"));

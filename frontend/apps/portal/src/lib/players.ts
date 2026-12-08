@@ -98,8 +98,6 @@ export function useDeletePlayer() {
         mutationFn: (userId: string) =>
             api<{ deleted: string }>(`/portal/players/${userId}`, { method: "DELETE" }),
         onSuccess: () => {
-            // The account is gone, so is every row that named it: whatever the desk reads
-            // about a tournament (roster, groups, seats, standings) has one fewer player.
             void queryClient.invalidateQueries({ queryKey: ["players"] })
             void queryClient.invalidateQueries({ queryKey: ["enrolled"] })
             void queryClient.invalidateQueries({ queryKey: ["groups"] })
@@ -122,7 +120,6 @@ export function useRemoveFromTournament() {
             void queryClient.invalidateQueries({ queryKey: ["players"] })
             void queryClient.invalidateQueries({ queryKey: ["enrolled", input.tournamentId] })
             void queryClient.invalidateQueries({ queryKey: ["groups", input.tournamentId] })
-            // The seats of matches that have not started move with the roster row.
             void queryClient.invalidateQueries({ queryKey: ["matches", input.tournamentId] })
             void queryClient.invalidateQueries({ queryKey: ["standings", input.tournamentId] })
         },

@@ -70,8 +70,6 @@ public sealed class PlayerProfileService(AOCDbContext db)
         }
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: "23505" })
         {
-            // Only display_name (not unique) and discord_id are written here, so the sole
-            // unique index this save can trip is the Discord one — a racing claimant.
             throw ApiException.Conflict("Discord ID này đã thuộc về người khác.");
         }
 

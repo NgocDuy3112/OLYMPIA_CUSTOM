@@ -129,7 +129,6 @@ public partial class VeDichTurnTests
 
         var bare = VeDichTurn.BeginPhase2(
             VeDichTurn.CreateVeDich(Pool, [Player("a", 0), Player("b", 0)]));
-        // Nobody designated yet: the engine will not guess a seat, so powers are off.
         Assert.Equal("NO_TURN", CodeOf(() => VeDichTurn.DeclarePower(bare, a, PowerKind.STAR)));
         Assert.Equal("NOTHING_OPEN",
             CodeOf(() => VeDichTurn.DeclarePower(Designate(bare, a), a, PowerKind.STAR)));
@@ -170,26 +169,22 @@ public partial class VeDichTurnTests
     {
         var (state, a, b) = RiengStaged();
 
-        // Câu 1: không chọn — câu sau vẫn còn quyền.
         var opened1 = VeDichTurn.OpenPhase2Question(state, "40-1");
         var after1 = Resolve(ClockRanOut(opened1), true, null, Now);
         Assert.Equal([PowerKind.STAR], after1.Players.First(p => p.Id == a).Powers.Available);
 
-        // Câu 2: chọn rồi huỷ — quyền được trả lại, chọn lại được.
         var staged = VeDichTurn.DeclarePower(after1, a, PowerKind.STAR);
         var canceled = VeDichTurn.DeclarePower(staged, a, null);
         Assert.Null(TurnOf(canceled).Powers.Staged);
         var star = VeDichTurn.DeclarePower(canceled, a, PowerKind.STAR);
         Assert.Equal(PowerKind.STAR, TurnOf(star).Powers.Staged!.Power);
 
-        // Câu 2 dùng STAR: hết quyền cho cả lượt.
         var opened2 = VeDichTurn.OpenPhase2Question(star, "50-1");
         var after2 = Resolve(ClockRanOut(opened2), true, null, Now);
         Assert.Empty(after2.Players.First(p => p.Id == a).Powers.Available);
         Assert.Equal("POWER_UNAVAILABLE", CodeOf(() =>
             VeDichTurn.DeclarePower(after2, a, PowerKind.STAR)));
 
-        // Sang thí sinh khác: quyền lại đầy.
         var next = Designate(VeDichTurn.AdvanceTurn(after2), b);
         Assert.Equal([PowerKind.STAR], TurnOf(next).Powers.Available);
     }
@@ -215,8 +210,6 @@ public partial class VeDichTurnTests
             VeDichTurn.DeclarePower(state, a, PowerKind.STAR), "40-1");
         s = Resolve(ClockRanOut(s), true, null, Now);
 
-        // Câu còn lại trong lượt: một power/lượt đã dùng nên không chọn thêm được
-        // (không phải vì "đã chọn ở câu này" — quyền lượt đã hết).
         Assert.True(s.PendingPicks.Count > 0);
         Assert.Equal("POWER_UNAVAILABLE", CodeOf(() =>
             VeDichTurn.DeclarePower(s, a, PowerKind.STAR)));
@@ -234,7 +227,6 @@ public partial class VeDichTurnTests
         Assert.Equal(false, s.Players.First(p => p.Id == a).Powers.UsedThisTurn);
         Assert.Null(s.Players.First(p => p.Id == a).Powers.Staged);
 
-        // The console designates the seat again: the turn's power is armed anew.
         var next = s.Players.First(p => p.Id == a).Id;
         s = VeDichTurn.PickPhase2(Designate(s, next), next,
             s.Remaining.Take(3).Select(q => q.Id).ToList());

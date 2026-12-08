@@ -18,7 +18,6 @@ export function roundGlowOf(roundId: string): GlowKey {
 export function glowKeyOf(roundId: string, stage: string): GlowKey {
     if (!isKnownRound(roundId)) return "lobby"
     if (isWaitingStage(stage)) return "lobby"
-    // Về đích Riêng plays under a darker, single-spotlight stage.
     if (roundId === "ve-dich" && stage === "phase2") return "ve-dich-rieng"
     return roundGlowOf(roundId)
 }

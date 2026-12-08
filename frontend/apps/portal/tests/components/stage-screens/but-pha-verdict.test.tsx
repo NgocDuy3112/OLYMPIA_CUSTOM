@@ -10,8 +10,6 @@ import type { LiveAction } from "@/lib/live-actions"
 import { roundModuleOf } from "@/rounds"
 import { TWO_PLAYERS, facts, openQ } from "../../helpers/stage-facts"
 
-// The hook the console really runs, wired the way use-console-model wires it:
-// Bứt phá gets no seat list at all, so a ticked card must reach the finalize.
 function ButPhaHarness({ send }: { send: (action: LiveAction) => void }) {
     const judging = useConsoleJudging({
         roundId: "but-pha",
@@ -81,7 +79,6 @@ describe("ButPha — a verdict press grades the card the operator ticked", () =>
         await user.click(screen.getByRole("button", { name: "Đúng" }))
 
         expect(screen.queryByRole("alert")).toBeNull()
-        // The held press plays its mark right away — a grade is never silent.
         expect(screen.getByRole("status", { name: /Đúng/ })).toBeTruthy()
         expect(send).toHaveBeenCalledWith({
             kind: "but-pha.finalize",

@@ -65,7 +65,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
     })
 
     it("Đếm giờ does not re-arm once the clock already started", () => {
-        // Engine: StartClock refuses an already started window (ALREADY_OPEN).
         renderRound(
             "ve-dich",
             { remaining: 0 },
@@ -77,8 +76,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
     })
 
     it("keeps Hết lượt locked while the clock is still running", () => {
-        // Closing now would close the window the contestants are answering into:
-        // their points could no longer be graded (VeDichJudge needs an open one).
         renderRound(
             "ve-dich",
             { remaining: 12, rows: [] },
@@ -114,8 +111,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
     })
 
     it("Hết lượt stays inert until the question's clock started", () => {
-        // Engine: CloseQuestion refuses NOT_REVEALED / CLOCK_NOT_STARTED, and an
-        // untouched question is not played yet — the turn must not move on.
         renderRound(
             "ve-dich",
             { hetLuot: vi.fn(), rows: [] },
@@ -271,7 +266,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
 
         const picked = document.querySelector('[aria-pressed="true"]')
         expect(picked?.textContent).toContain("An")
-        // The seat marked for grading wears the green ring — one colour per meaning.
         expect(picked?.className).toContain("ring-(--success)")
         expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1)
     })
@@ -317,7 +311,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
             }),
         )
 
-        // Chung may stage one question per player — up to four.
         expect(screen.getAllByTitle(/^Câu \d+ đang mở$/)).toHaveLength(1)
         const chips = document.querySelectorAll('button[title^="Câu 30 điểm đã chơi"], button[title^="Mở câu "]')
         expect(chips.length).toBe(3)
@@ -431,7 +424,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
             veDichMc({ phase: 1, revealed: true, clockStarted: true }),
         )
 
-        // Contestants are still typing: their answers are not in `rows` yet.
         const other = screen.getByRole("button", { name: /^30$/ })
         expect(other).toHaveAttribute("aria-disabled", "true")
         await user.click(other)
@@ -454,8 +446,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
         )
 
         await user.click(screen.getByRole("button", { name: /^30$/ }))
-        // Engine: CloseQuestion refuses a question whose clock never started; OpenPending
-        // swaps the untouched question back into the batch itself, so no close is sent.
         expect(f.sendChain).toHaveBeenCalledWith([
             { kind: "ve-dich.openPending", questionId: "q2" },
             { kind: "ve-dich.reveal" },
@@ -464,9 +454,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
 
     it("a played question stays on the strip but is no longer clickable", async () => {
         const user = userEvent.setup()
-        // Engine: OpenPending only takes a question still in PendingPicks — a closed
-        // one left the turn for good, so clicking it would close the open question
-        // and then fail on a question the engine no longer has.
         const f = renderRound(
             "ve-dich",
             { sendChain: vi.fn(), rows: [] },
@@ -490,8 +477,6 @@ describe("VeDichChung — S7, phase 1 question", () => {
         expect(f.sendChain).not.toHaveBeenCalled()
 
         await user.click(screen.getByTitle("Mở câu 40 điểm"))
-        // The open question was never clocked, so OpenPending swaps it back instead of
-        // closing it (CloseQuestion: CLOCK_NOT_STARTED).
         expect(f.sendChain).toHaveBeenCalledWith([
             { kind: "ve-dich.openPending", questionId: "q3" },
             { kind: "ve-dich.reveal" },

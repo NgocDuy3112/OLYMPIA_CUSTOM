@@ -99,7 +99,6 @@ describe("useConsoleAdjust — a regrade that would move nothing", () => {
         })
         expect(result.current.regradePending).toBe(true)
 
-        // 3 - 10 = -7 lands as written: no clamp, no waiting for a value that never comes.
         rerender({ data: projection(10, -7) })
 
         expect(result.current.regradePending).toBe(false)
@@ -131,7 +130,6 @@ describe("useConsoleAdjust — a regrade carries the verdict the operator picked
         act(() => result.current.openRegrade("u1"))
         act(() => result.current.submitRegrade("q1", 5))
 
-        // An absent verdict keeps the stored one, so it must not ride the wire as null.
         expect(sendScore).toHaveBeenCalledWith({
             kind: "answer.regrade", questionId: "q1", playerId: "u1", delta: 5,
         })

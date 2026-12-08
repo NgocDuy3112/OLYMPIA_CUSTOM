@@ -22,7 +22,6 @@ public abstract record LiveAction
             new RegradeDetails(roundId, regrade.QuestionId, regrade.PlayerId, regrade.Delta,
                 regrade.Verdict)),
 
-        // giai-ma
         GiaiMaStart start => ("round_started", new { roundId, players = start.PlayerIds }),
         GiaiMaOpenHint => ("open_hint", new { roundId }),
         GiaiMaStartKeywordWindow => ("start_keyword_window", new { roundId }),
@@ -48,7 +47,6 @@ public abstract record LiveAction
         }),
         GiaiMaEndRound => ("round_ended", new { roundId }),
 
-        // but-pha
         ButPhaStart => ("round_started", new { roundId }),
         ButPhaOpenQuestion => ("open_question", new { roundId }),
         ButPhaCloseQuestion => ("close_question", new { roundId }),
@@ -62,7 +60,6 @@ public abstract record LiveAction
                 .Select(v => new { playerId = v.PlayerId, correct = v.Correct }).ToList()
         }),
 
-        // khoi-dong
         KhoiDongStart => ("round_started", new { roundId }),
         KhoiDongRecordOral oral => ("record_oral",
             new { roundId, playerId = oral.PlayerId, correct = oral.Correct }),
@@ -74,7 +71,6 @@ public abstract record LiveAction
         KhoiDongNextQuestion => ("next_question", new { roundId }),
         KhoiDongEndRound => ("round_ended", new { roundId }),
 
-        // ve-dich
         VeDichStart => ("round_started", new { roundId }),
         VeDichBeginPhase2 => ("begin_phase_2", new { roundId }),
         VeDichOpenQuestion open => ("open_question", new { roundId, questionId = open.QuestionId }),
@@ -103,7 +99,6 @@ public abstract record LiveAction
         }),
         VeDichBuzz buzz => ("buzz", new { roundId, playerId = buzz.PlayerId }),
 
-        // round-wide
         RoundGoTo => ("go_to_round", new { roundId }),
         RoundWaiting => ("round_waiting", new { roundId }),
 

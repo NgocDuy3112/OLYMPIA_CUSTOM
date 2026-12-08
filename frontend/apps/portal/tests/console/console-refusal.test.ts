@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { ApiError } from "@shared/lib/api"
 import { CONSOLE_REFUSAL_COPY, consoleRefusalOf } from "@/console/model/console-refusal"
 
-/** The sentence the operator must read, per engine code. */
 const EXPECTED: Record<string, string> = {
     WRONG_PHASE: "Sai giai đoạn — vòng này không nhận thao tác đó",
     WRONG_PHASE_FOR_POWER: "Quyền năng chỉ dùng ở Về đích Riêng",
@@ -45,7 +44,6 @@ describe("consoleRefusalOf — the operator reads Vietnamese, keyed by code", ()
 
     for (const [code, sentence] of Object.entries(EXPECTED)) {
         it(`${code} → "${sentence}"`, () => {
-            // The engine's English message is irrelevant — only the code is read.
             expect(consoleRefusalOf(new ApiError(409, "the assignment state is wrong", code))).toBe(
                 sentence
             )
@@ -64,7 +62,6 @@ describe("consoleRefusalOf — the operator reads Vietnamese, keyed by code", ()
     })
 
     it("turns a dead connection into a sentence about the connection", () => {
-        // The three messages a browser throws when the network is gone, one per engine.
         const browserText = [
             "Failed to fetch",
             "Load failed",

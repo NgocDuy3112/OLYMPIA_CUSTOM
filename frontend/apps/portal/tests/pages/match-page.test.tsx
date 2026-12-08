@@ -10,7 +10,6 @@ afterEach(() => {
 })
 
 function renderPending() {
-    // Never resolves: the page stays in its pending branch.
     vi.stubGlobal("fetch", () => new Promise(() => {}))
 
     return renderWithProviders(
@@ -30,9 +29,6 @@ describe("MatchPage loading", () => {
     })
 
     it("loads inside the portal page frame, not on its own measure", () => {
-        // Regression: the pending branch used to return the standalone
-        // LoadingState wrapper (max-w-360, no sm/lg gutter), so the skeleton sat
-        // on a different measure and inset than every other page.
         renderPending()
 
         const status = screen.getByRole("status", { name: "Đang tải trận" })
@@ -44,8 +40,6 @@ describe("MatchPage loading", () => {
     it("shows the list skeleton, not one tall loading block", () => {
         const { container } = renderPending()
 
-        // ListSkeleton rows={3}: three bars. The standalone LoadingState drew a
-        // single h-96 block instead.
         expect(container.querySelectorAll(".animate-pulse")).toHaveLength(3)
         expect(container.querySelector(".h-96")).toBeNull()
     })

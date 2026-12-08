@@ -13,8 +13,6 @@ export const veDichAOC: RoundModule = {
             if (ctx.stage === "phase2") return <VeDichRiengPickAOCPlayer ctx={ctx} />
             return <VeDichChungPickAOCPlayer ctx={ctx} />
         }
-        // Both answer screens tolerate an open question vanishing between frames
-        // (resolve / switch) — they read `open[0] ?? null`.
         if (which === "ve-dich-rieng") {
             return <VeDichRiengAOCPlayer ctx={ctx as VeDichRiengPlayerCtx} />
         }

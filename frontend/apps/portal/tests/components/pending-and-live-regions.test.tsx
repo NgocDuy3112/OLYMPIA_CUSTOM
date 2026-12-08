@@ -12,7 +12,6 @@ afterEach(() => {
 describe("NewTournamentDialog — one submit per click", () => {
     it("refuses a second create while the first is still in flight", async () => {
         const user = userEvent.setup()
-        // A response that never settles keeps the mutation pending.
         const fetchMock = vi.fn(() => new Promise(() => {}))
         vi.stubGlobal("fetch", fetchMock)
 

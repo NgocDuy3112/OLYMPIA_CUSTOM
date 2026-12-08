@@ -11,11 +11,6 @@ interface ScreenModule {
     screenOf: (view: ScreenView) => LayoutKey
 }
 
-/**
- * Once the console confirms the picks the board is closed for good
- * (rules.md §7.4) — the player waits on the screen of the phase the
- * room is playing, even before the next question opens.
- */
 function veDichScreen(view: ScreenView): LayoutKey {
     const { stage, open } = view
     if (open.length > 0) {

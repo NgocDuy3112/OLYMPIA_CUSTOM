@@ -104,9 +104,6 @@ public class McpCatalogueTests
 
         await service.VerifyMcpTokenAsync(issued.Token, "10.0.0.2");
         var second = await StampAsync(db, issued.Key.Id);
-        // The coalesce keeps the stale stamp: equal to within one microsecond —
-        // Postgres stores µs, so the ticks below that die on the round trip and an
-        // exact ticks comparison fails whenever the clock has a non-zero sub-µs digit.
         var drift = Math.Abs((second.LastUsedAt - stale).Ticks);
         Assert.True(drift < TimeSpan.TicksPerMillisecond / 1000,
             $"expected {stale:O}, got {second.LastUsedAt:O}");

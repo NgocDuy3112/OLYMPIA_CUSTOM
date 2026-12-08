@@ -45,7 +45,6 @@ describe("VeDichPickBoard", () => {
     it("a full batch stops offering picks — the free cells say so", () => {
         render(<VeDichPickBoard cells={cells} pickedIds={["a"]} full onPick={() => {}} />)
 
-        // Still free, but past the rule's cap: the hint must not promise a pick.
         expect(screen.queryAllByTitle(/^Chọn câu/)).toHaveLength(0)
         expect(screen.getAllByTitle("Đã đủ câu")).toHaveLength(10)
         expect(screen.getByTitle("Bỏ câu 20 điểm")).toBeInTheDocument()
@@ -54,7 +53,6 @@ describe("VeDichPickBoard", () => {
     it("says a staged pick apart from a used question", () => {
         render(<VeDichPickBoard cells={cells} pickedIds={[]} />)
 
-        // rules.md §7.4: `pending` = chosen but not confirmed — it can still be dropped.
         expect(screen.getAllByTitle("Câu 20 điểm đã chọn — chờ xác nhận")).toHaveLength(1)
         expect(screen.getAllByTitle("Câu 20 điểm đã dùng")).toHaveLength(1)
     })

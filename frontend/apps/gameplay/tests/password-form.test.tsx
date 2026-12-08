@@ -3,12 +3,6 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { PasswordForm } from "@shared/settings/PasswordForm"
 
-/**
- * `PasswordForm` is the fields half of both `/password` pages (portal at 12 chars, gameplay
- * at 8). It is rendered here from the gameplay project because `frontend/shared/tests` runs
- * in a node environment with no DOM — this is the closest jsdom home that imports it by the
- * same `@shared` path the pages use.
- */
 function draw(over: Partial<React.ComponentProps<typeof PasswordForm>> = {}) {
     const onSubmit = vi.fn()
     render(<PasswordForm hasPassword minLength={8} pending={false} error={null} onSubmit={onSubmit} {...over} />)

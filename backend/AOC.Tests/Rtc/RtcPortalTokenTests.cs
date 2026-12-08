@@ -126,8 +126,6 @@ public class RtcPortalTokenTests : IDisposable
         var seeded = await SeedAsync();
         try
         {
-            // Staff-wide writes (1a): the operator who did not create the tournament still
-            // watches and drives it, so the console's camera grant is theirs too.
             var http = ContextFor(seeded.App, seeded, seeded.StrangerId);
             await EndpointOf(seeded.App).RequestDelegate!(http);
 

@@ -1,13 +1,5 @@
 import { ApiError } from "@shared/lib/api"
 
-/**
- * What a player reads when the server refuses a press, keyed by the engine's error
- * **code** — never by its message. Engine messages are English, and one of them
- * (`ALREADY_BUZZED`) carries the uuid of whoever won the race, which the player who
- * lost it must never see. Only codes whose meaning is unambiguous across the rounds
- * belong here: `ALREADY_OPEN` for instance means "a question is already open" in a
- * dozen places, so it takes the generic line with its code instead.
- */
 const REFUSAL_COPY: Record<string, string> = {
     ALREADY_BUZZED: "Người khác đã bấm chuông trước",
     TOO_LATE: "Đã trễ — cửa sổ bấm chuông vừa đóng",
@@ -18,10 +10,8 @@ const REFUSAL_COPY: Record<string, string> = {
 
 const GENERIC_REFUSAL = "Không thực hiện được — thử lại"
 
-/** Engine codes are SCREAMING_SNAKE; anything else is noise the player should not read. */
 const ENGINE_CODE = /^[A-Z][A-Z0-9_]*$/
 
-/** What the browser says when the request never reached the server. */
 const TRANSPORT_FAILURES = new Set([
     "Failed to fetch",
     "Load failed",

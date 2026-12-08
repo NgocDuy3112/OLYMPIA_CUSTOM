@@ -16,16 +16,13 @@ export interface MatchSummary {
     slot: number | null
     label: string
     status: MatchStatus
-    /** Null = not scheduled yet (Q2): the match exists, nobody has set a time. */
     scheduledAt: string | null
     players: MatchSeat[]
     questions: MatchQuestion[]
     assemblyRevision: number
     assembledAt: string | null
-    /** The desk holding the controller lease — null when nobody has claimed the match. */
     controllerId: string | null
     controllerName: string | null
-    /** False once the holder stopped beating (90 s), so the button can light up again. */
     controllerActive: boolean
 }
 
@@ -41,11 +38,6 @@ export interface MatchAssemblyEvent {
     at: string
 }
 
-/**
- * `matches.discord` — per-match Discord wiring (`AOC.Domain.Contracts.MatchDiscord`).
- * The three channel ids are what the operator sets on the match page; the two message ids
- * are written by the bot only, so the form round-trips them untouched.
- */
 export interface MatchDiscord {
     announcementChannelId?: string | null
     announcementMessageId?: string | null

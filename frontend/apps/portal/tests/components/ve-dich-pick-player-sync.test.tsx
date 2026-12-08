@@ -72,7 +72,6 @@ describe("VeDich pick players — staged picks from the server", () => {
 
     it("rieng: draws the 40s and 50s the turn can pick from", () => {
         render(<VeDichRiengPickAOCPlayer ctx={ctx(view())} />)
-        // The tiles carry no text of their own, so their state lives in the title.
         expect(screen.getAllByTitle("Câu 40 điểm còn trống")).toHaveLength(1)
         expect(screen.getAllByTitle("Ô câu 40 điểm — đã chọn")).toHaveLength(2)
         expect(screen.getAllByTitle("Câu 50 điểm còn trống")).toHaveLength(2)

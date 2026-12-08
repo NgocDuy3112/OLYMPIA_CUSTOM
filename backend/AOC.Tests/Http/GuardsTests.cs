@@ -89,8 +89,6 @@ public class GuardsTests : IDisposable
         var app = BuildApp();
         try
         {
-            // Before C1 this could answer 409 PASSWORD_CHANGE_REQUIRED and the client bounced to
-            // /password. The flag and its column are gone, so the route simply works.
             var http = ContextFor(app, player, """{"displayName":"Không còn bị chặn"}""");
             await EndpointOf(app, "/api/auth/profile").RequestDelegate!(http);
 

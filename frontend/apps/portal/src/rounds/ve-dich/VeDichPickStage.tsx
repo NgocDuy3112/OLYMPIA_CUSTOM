@@ -26,10 +26,6 @@ export function VeDichPickStage({ variant, ctx }: { variant: "rieng" | "chung"; 
         setSeenPending(pendingKey)
         setChosen(pendingIds)
     }
-    // A refused batch leaves the local picks ahead of the server and the pending key
-    // untouched (the server never took them). A failed action is what raises `flash`,
-    // and the view it carries is the last server truth — fold back onto it rather than
-    // keep picks the server rejected.
     if (flash !== null && !sameIds(chosen, pendingIds)) setChosen(pendingIds)
 
     const boardCells = projection.board ?? []
@@ -40,12 +36,7 @@ export function VeDichPickStage({ variant, ctx }: { variant: "rieng" | "chung"; 
     }
 
     const openNow = projection.open[0] ?? null
-    // The rule allows AT MOST `pickCount` questions per turn — one is already a
-    // batch. The engine owns that number (Rules), so read it from the wire and
-    // only fall back while the view does not carry it yet.
     const maxPicks = consoleVeDich?.pickCount ?? 3
-    // rules.md §7.4: phase 1 stages one open question per player — the server
-    // counts the same way (VeDichTurn.ConfirmPicks wants Players.Count picks).
     const need = projection.table.length
     const full = rieng ? chosen.length >= maxPicks : need > 0 && chosen.length >= need
     const pickedThisTurn = (consoleVeDich?.turnPicked ?? 0) >= 1
@@ -96,14 +87,10 @@ export function VeDichPickStage({ variant, ctx }: { variant: "rieng" | "chung"; 
             confirmPicks = () => ctx.send({ kind: "ve-dich.confirmPicks" })
         }
     }
-    // Xác nhận locks the whole batch server-side, so it also waits for the server to
-    // hold exactly that batch: VeDichTurn.ConfirmPicks refuses any count but Players.Count.
     const ready = full && pendingIds.length === need
 
     return (
         <ConsoleStage
-            // Phase 1 has no per-player turn — the batch is shared, so a rail click has
-            // no server action behind it and must not offer one.
             rail={rieng
                 ? <Rail cards={baseCards} onSelect={(id) => ctx.send({ kind: "ve-dich.setTurn", playerId: id })} onScoreClick={ctx.openRegrade} />
                 : <Rail cards={baseCards} onScoreClick={ctx.openRegrade} />}
@@ -148,7 +135,6 @@ export function VeDichPickStage({ variant, ctx }: { variant: "rieng" | "chung"; 
                                 id: cell.questionId,
                                 label: String(cell.value),
                                 active: true,
-                                // A staged pick is not on stage yet — only the open question breathes.
                                 clickable: rieng ? picking : true,
                                 title: `Bỏ câu ${cell.value} điểm`,
                             }))}
