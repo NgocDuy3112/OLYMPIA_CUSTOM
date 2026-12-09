@@ -88,6 +88,7 @@ builder.Services.AddScoped<GroupTablesService>();
 builder.Services.AddScoped<MatchesService>();
 builder.Services.AddScoped<MatchAssemblyService>();
 builder.Services.AddScoped<MatchScoringService>();
+builder.Services.AddScoped<ContestantVoidService>();
 builder.Services.AddScoped<MatchTransitionService>();
 builder.Services.AddScoped<AssemblePatchService>();
 builder.Services.AddScoped<RosterService>();

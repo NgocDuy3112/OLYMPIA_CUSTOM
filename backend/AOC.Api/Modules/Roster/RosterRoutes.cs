@@ -63,11 +63,11 @@ public static class RosterRoutes
                 throw ApiException.BadRequest("an account cannot erase itself");
 
             var service = http.RequestServices.GetRequiredService<RosterService>();
-            var (erasedId, erasedName) = await service.DeletePlayerAsync(userId);
+            var (erasedId, erasedName, voided) = await service.DeletePlayerAsync(userId);
 
             var audit = http.RequestServices.GetRequiredService<AuditService>();
             await audit.AuditAsync(http, AuditTarget.None, "player_erased",
-                new PlayerErasedAudit(erasedId, erasedName));
+                new PlayerErasedAudit(erasedId, erasedName, voided.MatchIds.Count));
 
             return Results.Json(new { deleted = erasedId }, JsonApi.Options);
         });
@@ -108,11 +108,11 @@ public static class RosterRoutes
             await TournamentAccess.RequireWriteAsync(http, tournamentId);
 
             var service = http.RequestServices.GetRequiredService<RosterService>();
-            await service.RemoveContestantAsync(tournamentId, userId);
+            var voided = await service.RemoveContestantAsync(tournamentId, userId);
 
             var audit = http.RequestServices.GetRequiredService<AuditService>();
             await audit.AuditAsync(http, AuditTarget.None, "player_removed",
-                new PlayerRemovedAudit(tournamentId, userId));
+                new PlayerRemovedAudit(tournamentId, userId, voided.MatchIds.Count));
 
             return Results.Json(new { removed = userId }, JsonApi.Options);
         });
@@ -173,9 +173,9 @@ public static class RosterRoutes
 
     private sealed record PlayerEnrolledAudit(string TournamentId, int Enrolled);
 
-    private sealed record PlayerRemovedAudit(string TournamentId, string RemovedContestant);
+    private sealed record PlayerRemovedAudit(string TournamentId, string RemovedContestant, int VoidedMatches);
 
-    private sealed record PlayerErasedAudit(string PlayerId, string DisplayName);
+    private sealed record PlayerErasedAudit(string PlayerId, string DisplayName, int VoidedMatches);
 
     private sealed record GroupAssignedAudit(string TournamentId, string UserId, string? Group);
 }

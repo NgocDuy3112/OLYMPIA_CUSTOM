@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Http;
+using AOC.Api.Modules.Standings;
 using AOC.Domain.Contracts;
 using AOC.Domain.Gameplay;
 using AOC.Infrastructure.Data;
@@ -8,8 +9,17 @@ using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Matches;
 
-public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembly)
+public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembly, ContestantVoidService voided)
 {
+    /// <summary>
+    /// The lineup edit needs the results it may have to void; a caller that only reads and
+    /// writes match rows gets the same wiring without naming it.
+    /// </summary>
+    public MatchesService(AOCDbContext db, MatchAssemblyService assembly)
+        : this(db, assembly, new ContestantVoidService(db, new StandingsService(db)))
+    {
+    }
+
     public sealed record MatchScope(TournamentEntity Tournament, MatchEntity Match);
 
 
@@ -194,7 +204,22 @@ public sealed class MatchesService(AOCDbContext db, MatchAssemblyService assembl
                     | System.Globalization.DateTimeStyles.AssumeUniversal)
                 : null;
         if (patch.HasPlayers && patch.Players is not null)
+        {
+            var seatedBefore = tracked.PlayersList
+                .Where(seat => seat.Kind == "user")
+                .Select(seat => seat.UserId)
+                .ToHashSet();
             tracked.Players = JsonDefaults.Serialize(patch.Players);
+            var dropped = patch.Players
+                .Where(seat => seat.Kind == "user")
+                .Select(seat => seat.UserId)
+                .ToHashSet();
+            var gone = seatedBefore
+                .Where(userId => !dropped.Contains(userId))
+                .Select(Guid.Parse)
+                .ToList();
+            if (gone.Count > 0) await voided.VoidInMatchAsync(Guid.Parse(matchId), gone);
+        }
         if (patch.HasRoundConfigs && patch.RoundConfigs is not null)
             tracked.RoundConfigs = JsonDefaults.Serialize(patch.RoundConfigs);
         if (patch.HasDiscord)

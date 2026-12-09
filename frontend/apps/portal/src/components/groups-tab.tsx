@@ -152,7 +152,7 @@ export function GroupsTab({ tournamentId }: { tournamentId: string }) {
                 <ConfirmDeleteDialog
                     title="Gỡ thí sinh khỏi giải?"
                     subject={removing.displayName}
-                    description="Thí sinh rời danh sách của giải và mất suất ở các trận chưa đấu. Kết quả đã thi đấu vẫn được giữ."
+                    description="Thí sinh rời danh sách của giải và mất suất ở các trận chưa đấu. Thành tích của họ ở các trận đã đấu bị rút khỏi bảng — các thí sinh xếp dưới được đôn lên một bậc."
                     error={removeError}
                     pending={remove.isPending}
                     onCancel={() => {

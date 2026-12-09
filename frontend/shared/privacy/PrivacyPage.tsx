@@ -110,10 +110,9 @@ export function PrivacyPage() {
                     />
                     <p>
                         <b>Xoá tài khoản</b>: bạn có thể yêu cầu ban tổ chức xoá tài khoản (tên đăng
-                        nhập, băm mật khẩu, email nếu có, phiên đăng nhập). Kết quả thi đấu của bạn —
-                        câu trả lời, điểm,
-                        thứ hạng — <b>giữ lại</b>: chúng là biên bản của kỳ thi và không thể xoá riêng
-                        lẻ (mục 9).
+                        nhập, băm mật khẩu, email nếu có, phiên đăng nhập). Dòng thành tích của bạn
+                        trong các trận đã đấu cũng được <b>rút khỏi bảng điểm</b> của giải; các thí
+                        sinh xếp dưới được đôn lên một bậc (mục 9).
                     </p>
                 </Section>
 
@@ -196,7 +195,7 @@ export function PrivacyPage() {
                     <Bullets
                         items={[
                             "Dữ liệu thi đấu (câu trả lời, điểm, kết quả) được giữ cùng với giải, vì đó là biên bản của kỳ thi.",
-                            "Tài khoản thí sinh được giữ cho tới khi bạn yêu cầu xoá (mục 3); kết quả thi đấu vẫn ở lại.",
+                            "Tài khoản thí sinh được giữ cho tới khi bạn yêu cầu xoá (mục 3); khi xoá, dòng thành tích của bạn trong bảng điểm cũng được rút.",
                             "Hình và tiếng không được lưu trên máy chủ của chúng tôi.",
                             "Nhật ký máy chủ được giữ trong thời gian cần thiết để điều tra sự cố.",
                         ]}
@@ -210,13 +209,13 @@ export function PrivacyPage() {
                             "Yêu cầu sửa tên hiển thị hoặc email (ban điều hành sửa trực tiếp trong tab Thí sinh).",
                             "Từ chối hoặc thu hồi quyền camera/micro bất cứ lúc nào.",
                             "Yêu cầu xoá khỏi danh sách thí sinh khi chưa thi đấu.",
-                            "Yêu cầu xoá tài khoản của bạn — kết quả thi đấu vẫn được giữ (mục 3).",
+                            "Yêu cầu xoá tài khoản của bạn — dòng thành tích của bạn trong bảng điểm cũng được rút (mục 3).",
                             "Khiếu nại về việc xử lý dữ liệu với ban tổ chức.",
                         ]}
                     />
                     <p>
-                        Lưu ý: sau khi bạn đã thi đấu, kết quả của bạn là một phần biên bản của giải nên
-                        không thể xoá riêng lẻ — hệ thống chặn việc xoá thí sinh đã có kết quả.
+                        Lưu ý: rút thành tích là thao tác không hoàn tác được — người xếp dưới bạn được
+                        đôn lên và bảng điểm của giải được tính lại.
                     </p>
                 </Section>
 
