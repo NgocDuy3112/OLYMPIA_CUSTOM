@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using AOC.Api.Modules.Matches;
 using AOC.Api.Modules.Roster;
+using AOC.Api.Modules.Standings;
 using AOC.Api.Modules.Tournaments;
 using AOC.Domain.Contracts;
 using AOC.Infrastructure.Data;
@@ -17,6 +18,9 @@ namespace AOC.Tests.Modules;
 /// </summary>
 public class RosterRemovalTests
 {
+    private static RosterService RosterOf(AOCDbContext db)
+        => new(db, new ContestantVoidService(db, new StandingsService(db)));
+
     private sealed record Seeded(Guid TournamentId, Guid UserId, Guid UpcomingMatchId, Guid LiveMatchId);
 
     private static async Task<Seeded> SeedAsync(AOCDbContext db)
@@ -119,7 +123,7 @@ public class RosterRemovalTests
         using var db = AuthTestDb.OpenDb();
         var seeded = await SeedAsync(db);
 
-        await new RosterService(db).RemoveContestantAsync(
+        await RosterOf(db).RemoveContestantAsync(
             seeded.TournamentId.ToString(), seeded.UserId.ToString());
 
         db.ChangeTracker.Clear();
@@ -142,10 +146,10 @@ public class RosterRemovalTests
         using var db = AuthTestDb.OpenDb();
         var seeded = await SeedAsync(db);
 
-        var erased = await new RosterService(db).DeletePlayerAsync(seeded.UserId.ToString());
+        var erased = await RosterOf(db).DeletePlayerAsync(seeded.UserId.ToString());
 
         db.ChangeTracker.Clear();
-        Assert.Equal(seeded.UserId.ToString(), erased.UserId);
+        Assert.Equal(seeded.UserId.ToString(), erased.Item1);
         Assert.False(await db.Users.AsNoTracking().AnyAsync(u => u.Id == seeded.UserId));
         Assert.False(await db.TournamentPlayers.AsNoTracking()
             .AnyAsync(p => p.UserId == seeded.UserId));
@@ -178,7 +182,7 @@ public class RosterRemovalTests
         await db.SaveChangesAsync();
 
         var refused = await Assert.ThrowsAsync<TournamentError>(
-            () => new RosterService(db).DeletePlayerAsync(operatorId.ToString()));
+            () => RosterOf(db).DeletePlayerAsync(operatorId.ToString()));
         Assert.Equal(TournamentErrorCode.VALIDATION, refused.Code);
         Assert.True(await db.Users.AsNoTracking().AnyAsync(u => u.Id == operatorId));
     }

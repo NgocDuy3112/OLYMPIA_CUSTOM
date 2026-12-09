@@ -232,7 +232,7 @@ export function MatchesTab({
                                             <button
                                                 type="button"
                                                 aria-label={`Gỡ ${nameOf(userId)} khỏi trận`}
-                                                title="Gỡ khỏi trận — thí sinh vào nhầm mã"
+                                                title="Gỡ khỏi trận — thí sinh vào nhầm mã; thành tích của họ trong trận bị rút, người dưới đôn lên"
                                                 disabled={eject.isPending}
                                                 onClick={() =>
                                                     eject.mutate({ matchId: match.id, userId })

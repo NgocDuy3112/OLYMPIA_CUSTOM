@@ -50,7 +50,7 @@ export function RemovePlayerDialog({
                             onClick={() => onTournamentRemove(entry.tournamentId)}
                             disabled={busy}
                             aria-label={chipTitle}
-                            title={`${chipTitle} — kết quả đã thi đấu vẫn được giữ`}
+                            title={`${chipTitle} — thành tích trong các trận đã đấu bị rút, người dưới đôn lên`}
                             className="inline-flex h-6 max-w-56 items-center gap-1 rounded-full border border-input bg-secondary px-2 text-xs font-medium text-secondary-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                         >
                             <span className="truncate">{label}</span>
@@ -80,8 +80,9 @@ export function RemovePlayerDialog({
                                 </p>
                             )}
                             <FieldDescription>
-                                Bấm × để gỡ khỏi một giải. Kết quả đã thi đấu vẫn được giữ;
-                                suất ở các trận chưa đấu được trả lại.
+                                Bấm × để gỡ khỏi một giải. Suất ở các trận chưa đấu được trả lại;
+                                thành tích đã thi đấu bị rút khỏi bảng và các thí sinh xếp dưới được
+                                đôn lên một bậc.
                             </FieldDescription>
                             {removeError !== null && (
                                 <p role="alert" className="text-sm text-destructive">

@@ -24,10 +24,8 @@ public sealed class MatchScoringService(AOCDbContext db)
         }
 
         var questionById = match.QuestionsList.ToDictionary(q => q.Id);
-        var competitors = match.PlayersList
-            .Where(s => s.Kind == "user")
-            .Select(s => s.UserId)
-            .ToList();
+        var competitors = MatchScoring.CompetitorsOf(
+            match.PlayersList, await RosterOfAsync(match.TournamentId));
 
         var adjustmentRows = await db.ScoreAdjustments.AsNoTracking()
             .Where(a => a.MatchId == matchId)
@@ -118,10 +116,8 @@ public sealed class MatchScoringService(AOCDbContext db)
             throw new MatchError(MatchErrorCode.VALIDATION,
                 "match is already finished; results are frozen");
 
-        var seated = match.PlayersList
-            .Where(s => s.Kind == "user")
-            .Select(s => s.UserId)
-            .ToList();
+        var seated = MatchScoring.CompetitorsOf(
+            match.PlayersList, await RosterOfAsync(match.TournamentId));
 
         var given = totals.Select(t => t.UserId).ToHashSet();
         if (given.Count != totals.Count)
@@ -154,6 +150,13 @@ public sealed class MatchScoringService(AOCDbContext db)
 
         return match;
     }
+
+    private async Task<HashSet<Guid>> RosterOfAsync(Guid tournamentId)
+        => (await db.TournamentPlayers.AsNoTracking()
+                .Where(p => p.TournamentId == tournamentId)
+                .Select(p => p.UserId)
+                .ToListAsync())
+            .ToHashSet();
 
     private async Task<MatchEntity> MatchAsync(string tournamentId, string matchId)
         => await db.Matches.AsNoTracking().FirstOrDefaultAsync(m =>

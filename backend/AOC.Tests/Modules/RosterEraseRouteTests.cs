@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using AOC.Api.Http;
+using AOC.Api.Modules.Matches;
 using AOC.Api.Modules.Roster;
+using AOC.Api.Modules.Standings;
 using AOC.Infrastructure.Auth;
 using AOC.Infrastructure.Configuration;
 using AOC.Infrastructure.Data;
@@ -59,6 +61,8 @@ public class RosterEraseRouteTests : IDisposable
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddSingleton(db);
         builder.Services.AddSingleton(new SessionTokens());
+        builder.Services.AddScoped<StandingsService>();
+        builder.Services.AddScoped<ContestantVoidService>();
         builder.Services.AddScoped<RosterService>();
         builder.Services.AddScoped<AOC.Infrastructure.Audit.AuditService>();
 

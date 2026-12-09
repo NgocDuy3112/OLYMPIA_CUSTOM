@@ -19,12 +19,19 @@ public sealed class StandingsService(AOCDbContext db)
             select new { m.Id, m.StageId, m.Slot, r.Results }
         ).ToListAsync();
 
+        var enrolled = (await db.TournamentPlayers.AsNoTracking()
+                .Where(p => p.TournamentId == tournamentId)
+                .Select(p => p.UserId)
+                .ToListAsync())
+            .ToHashSet();
+
         return rows.Select(row => new StandingsBuilder.MatchResultInput(
             row.Id.ToString(),
             row.StageId,
             row.Slot,
             JsonDefaults.Deserialize<List<ResultEntry>>(row.Results)?
                 .Where(e => e.Kind == "user" && !string.IsNullOrEmpty(e.UserId))
+                .Where(e => enrolled.Count == 0 || (Guid.TryParse(e.UserId, out var uid) && enrolled.Contains(uid)))
                 .Select(e => new StandingsBuilder.ResultRow(e.UserId, e.TotalScore, e.Rank))
                 .ToList() ?? []
         )).ToList();

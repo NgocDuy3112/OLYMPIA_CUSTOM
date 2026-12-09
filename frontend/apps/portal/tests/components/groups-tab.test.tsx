@@ -189,7 +189,7 @@ describe("GroupsTab — taking a contestant out of the tournament", () => {
 
         await user.click(await screen.findByRole("button", { name: "Gỡ An khỏi giải" }))
         const dialog = await screen.findByRole("dialog")
-        expect(within(dialog).getByText(/Kết quả đã thi đấu vẫn được giữ/)).toBeInTheDocument()
+        expect(within(dialog).getByText(/được đôn lên một bậc/)).toBeInTheDocument()
         await user.click(within(dialog).getByRole("button", { name: "Xoá" }))
 
         await waitFor(() =>

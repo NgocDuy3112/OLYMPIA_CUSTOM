@@ -1,4 +1,5 @@
 using AOC.Domain.Contracts;
+using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Matches;
 
@@ -61,6 +62,35 @@ public static class MatchScoring
             .ThenBy(row => row.UserId, StringComparer.Ordinal)
             .ToList();
     }
+
+    /// <summary>
+    /// Re-ranks a recorded result list by total score after some of its lines were taken out —
+    /// a contestant who left the tournament leaves the field one shorter, so everyone below
+    /// them takes a place. Scores are untouched; only <see cref="ResultEntry.Rank"/> moves.
+    /// </summary>
+    public static List<ResultEntry> ReRank(IEnumerable<ResultEntry> entries)
+    {
+        var rows = entries.ToList();
+        var ranks = DenseRanks(rows.Select(row => (row.UserId, row.TotalScore)));
+        return rows
+            .Select(row => row with { Rank = ranks.GetValueOrDefault(row.UserId, row.Rank) })
+            .OrderBy(row => row.Rank)
+            .ThenBy(row => row.UserId, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The seats a match may score: contestants still on the tournament roster. A seat taken
+    /// before the contestant left stays in the match snapshot, but they are no longer part of
+    /// the field — a match that has not been scored yet drops them here rather than at the
+    /// roster, which is what lets a live match finish cleanly.
+    /// </summary>
+    public static List<string> CompetitorsOf(IEnumerable<Seat> seats, IReadOnlySet<Guid> roster)
+        => seats
+            .Where(seat => seat.Kind == "user" && Guid.TryParse(seat.UserId, out _))
+            .Select(seat => seat.UserId)
+            .Where(userId => roster.Count == 0 || roster.Contains(Guid.Parse(userId)))
+            .ToList();
 
     public static List<ResultEntry> BuildMatchResults(MatchResultInput input)
     {

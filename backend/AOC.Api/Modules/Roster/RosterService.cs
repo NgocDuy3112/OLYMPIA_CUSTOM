@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using AOC.Api.Modules.Matches;
 using AOC.Api.Modules.Tournaments;
 using AOC.Api.Shared;
 using AOC.Domain.Contracts;
@@ -9,7 +10,7 @@ using AOC.Infrastructure.Data.Entities;
 
 namespace AOC.Api.Modules.Roster;
 
-public sealed class RosterService(AOCDbContext db)
+public sealed class RosterService(AOCDbContext db, ContestantVoidService voided)
 {
     private const string PlaceholderDomain = "@players.invalid";
 
@@ -212,7 +213,7 @@ public sealed class RosterService(AOCDbContext db)
     /// started are released with them. A live or finished match keeps its snapshot —
     /// taking a seat out of a match already under way would rewrite what was played.
     /// </summary>
-    public async Task RemoveContestantAsync(string tournamentId, string userId)
+    public async Task<ContestantVoidService.VoidReport> RemoveContestantAsync(string tournamentId, string userId)
     {
         var tid = Guid.Parse(tournamentId);
         var uid = Guid.Parse(userId);
@@ -229,6 +230,10 @@ public sealed class RosterService(AOCDbContext db)
             db.TournamentPlayers.Remove(row);
             await db.SaveChangesAsync();
         }
+
+        var report = await voided.VoidAsync(tid, uid);
+        await voided.RecomputeAsync([tid]);
+        return report;
     }
 
     /// <summary>
@@ -238,7 +243,7 @@ public sealed class RosterService(AOCDbContext db)
     /// operator is deactivated, never deleted, because questions, tournaments and audit rows
     /// hang off them. Returns who was erased, for the audit trail that survives them.
     /// </summary>
-    public async Task<(string UserId, string DisplayName)> DeletePlayerAsync(string userId)
+    public async Task<(string UserId, string DisplayName, ContestantVoidService.VoidReport Voided)> DeletePlayerAsync(string userId)
     {
         var uid = Guid.Parse(userId);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == uid)
@@ -250,6 +255,11 @@ public sealed class RosterService(AOCDbContext db)
         var erased = (user.Id.ToString(), user.DisplayName);
 
         await ReleaseUpcomingSeatsAsync(null, uid);
+        var enrolledIn = await db.TournamentPlayers.AsNoTracking()
+            .Where(p => p.UserId == uid)
+            .Select(p => p.TournamentId)
+            .ToListAsync();
+        var voidedReport = await voided.VoidAsync(null, uid);
 
         db.Users.Remove(user);
         try
@@ -263,7 +273,8 @@ public sealed class RosterService(AOCDbContext db)
                 "this contestant still owns rows the delete cannot cascade — erase those first");
         }
 
-        return erased;
+        await voided.RecomputeAsync(enrolledIn.Concat(voidedReport.TournamentIds));
+        return (erased.Item1, erased.Item2, voidedReport);
     }
 
     /// <summary>
