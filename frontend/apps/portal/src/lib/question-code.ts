@@ -13,6 +13,7 @@ export interface CodedQuestion {
     kind: QuestionKind
     position: number
     points: number
+    hintIndex?: number
 }
 
 export function questionCodeOf(question: CodedQuestion): string {
@@ -23,6 +24,9 @@ export function questionCodeOf(question: CodedQuestion): string {
     }
     if (question.roundId === "giai-ma" && question.kind === "KEYWORD") {
         return `${prefix}_KEY`
+    }
+    if (question.roundId === "giai-ma" && question.hintIndex !== undefined) {
+        return `${prefix}_${question.hintIndex}`
     }
     if (question.roundId === "ve-dich") return `${prefix}_${question.points}_${n}`
     return `${prefix}_${n}`

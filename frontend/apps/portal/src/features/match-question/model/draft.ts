@@ -7,15 +7,23 @@ import type { Entry } from "./types"
 export function toComposeRows(entries: Entry[]): ComposeRow[] {
     const seen = new Map<string, number>()
     const hintsOf = new Map<string, number>()
+    const hintOrdinal = new Map<string, number>()
     for (const entry of entries) {
         if (entry.kind !== "TEXT" || !entry.keywordId) continue
-        hintsOf.set(entry.keywordId, (hintsOf.get(entry.keywordId) ?? 0) + 1)
+        const next = (hintsOf.get(entry.keywordId) ?? 0) + 1
+        hintsOf.set(entry.keywordId, next)
+        if (!hintOrdinal.has(entry.sourceId)) hintOrdinal.set(entry.sourceId, next)
     }
     return entries.map((entry) => {
         const nth = (seen.get(entry.sourceId) ?? 0) + 1
         seen.set(entry.sourceId, nth)
+        const isKey = entry.kind === "KEYWORD" && entry.roundId === "giai-ma"
+        const isHint = entry.kind === "TEXT" && entry.keywordId != null
+        const hintIndex = isHint ? hintOrdinal.get(entry.sourceId) : undefined
         const bits: string[] = []
-        if (entry.position !== undefined) bits.push(`#${entry.position + 1}`)
+        if (isKey) bits.push("#KEY")
+        else if (hintIndex !== undefined) bits.push(`#${hintIndex}`)
+        else if (entry.position !== undefined) bits.push(`#${entry.position + 1}`)
         if (entry.points !== undefined) bits.push(`${entry.points}đ`)
         const row: ComposeRow = {
             id: `${entry.sourceId}~${nth}`,
@@ -26,6 +34,7 @@ export function toComposeRows(entries: Entry[]): ComposeRow[] {
                 kind: (entry.kind ?? "TEXT") as QuestionKind,
                 position: entry.position ?? 0,
                 points: entry.points ?? 0,
+                ...(hintIndex !== undefined ? { hintIndex } : {}),
             }),
         }
         if (entry.answer) row.answer = entry.answer
