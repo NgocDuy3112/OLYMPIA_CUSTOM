@@ -11,9 +11,9 @@ type ButPhaPlayerCtx = PlayerCore & {
 const TOTAL_QUESTIONS = 4
 
 export function ButPhaAOCPlayer({ ctx }: { ctx: ButPhaPlayerCtx }) {
-    const { v, remaining, myId, flash, answerBusy, submitAnswer } = ctx
+    const { v, remaining, myId, flash, answerBusy, submitAnswer, audience } = ctx
     const submissions: SubmissionEntry[] = []
-    if (v.me.mySubmission) {
+    if (!audience && v.me.mySubmission) {
         submissions.push({ kind: "answer", answer: v.me.mySubmission.answer, elapsedS: v.me.mySubmission.elapsedS })
     }
     const openQ = ctx.open[0] ?? null
@@ -45,7 +45,7 @@ export function ButPhaAOCPlayer({ ctx }: { ctx: ButPhaPlayerCtx }) {
                 question={openQ?.question?.questionText ?? null}
                 media={openQ?.question?.media ?? null}
             />
-            {openQ && (
+            {openQ && !audience && (
                 <AnswerBand
                     question={openQ.question}
                     answered={v.me.answerState === "answered"}

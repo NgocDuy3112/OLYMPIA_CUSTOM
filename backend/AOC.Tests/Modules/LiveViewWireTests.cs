@@ -52,6 +52,40 @@ public class LiveViewWireTests
         keys.UnionWith(facts.Keys);
     }
 
+    [Fact]
+    public void Giai_ma_facts_carry_the_hint_tiles_in_position_order()
+    {
+        var questions = new List<MatchQuestion>
+        {
+            new()
+            {
+                Id = "k1", RoundId = "giai-ma", TurnId = "t1", Position = 3,
+                Mode = QuestionMode.text, Kind = QuestionKind.TEXT,
+                QuestionText = "hint 3", Points = 10,
+                Payload = new QuestionPayload.Text(["a"]), SourceId = "s3"
+            },
+            new()
+            {
+                Id = "k0", RoundId = "giai-ma", TurnId = "t1", Position = 1,
+                Mode = QuestionMode.text, Kind = QuestionKind.TEXT,
+                QuestionText = "hint 1", Points = 10,
+                Payload = new QuestionPayload.Text(["b"]), SourceId = "s1"
+            },
+            new()
+            {
+                Id = "kw", RoundId = "giai-ma", TurnId = "t1", Position = 2,
+                Mode = QuestionMode.text, Kind = QuestionKind.KEYWORD,
+                QuestionText = "keyword", Points = 20,
+                Payload = new QuestionPayload.Keyword("ABCDEF"), SourceId = "s2"
+            }
+        };
+
+        var facts = LiveFacts.ConsoleFacts("giai-ma", Raw(GiaiMa()), T0, questions);
+
+        Assert.NotNull(facts);
+        Assert.Equal(new List<string> { "k0", "k1" }, facts["hintIds"]);
+    }
+
     private static GiaiMaState GiaiMa() => new()
     {
         Players = [new GiaiMaPlayer { Id = "u1" }],

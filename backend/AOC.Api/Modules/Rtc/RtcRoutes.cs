@@ -25,6 +25,15 @@ public static class RtcRoutes
             return Results.Json(MintFor(matchId, RtcRole.Player, user.Id, user.DisplayName), JsonApi.Options);
         });
 
+        app.MapPost("/api/spectate/tournaments/{tournamentId}/matches/{matchId}/rtc/token",
+            async (HttpContext http) =>
+        {
+            var tournamentId = Validate.RouteUuid(http, "tournamentId");
+            var matchId = Validate.RouteUuid(http, "matchId");
+            await LiveMatchGuard.RequireSpectatableAsync(http, tournamentId, matchId);
+            return Results.Json(MintFor(matchId, RtcRole.Spectator), JsonApi.Options);
+        }).RequireRateLimiting("public60");
+
         app.MapPost("/portal/tournaments/{tournamentId}/matches/{matchId}/rtc/token", async (HttpContext http) =>
         {
             var user = await http.RequireRoleAsync(Surface.PORTAL, "ADMIN", "OPERATOR");

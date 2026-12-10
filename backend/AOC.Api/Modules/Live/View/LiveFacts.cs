@@ -27,7 +27,8 @@ public static class LiveFacts
         };
     }
 
-    public static Dictionary<string, object?>? ConsoleFacts(string roundId, JsonElement raw, string now)
+    public static Dictionary<string, object?>? ConsoleFacts(string roundId, JsonElement raw, string now,
+        IReadOnlyList<MatchQuestion>? questions = null)
     {
         if (IsWaitingState(raw)) return null;
         if (raw.ValueKind != JsonValueKind.Object || !raw.EnumerateObject().Any()) return null;
@@ -50,7 +51,8 @@ public static class LiveFacts
                         ["id"] = p.Id,
                         ["keywordLocked"] = p.KeywordLocked,
                         ["eliminated"] = p.Eliminated
-                    }).ToList()
+                    }).ToList(),
+                    ["hintIds"] = HintIdsOf(questions)
                 };
             }
             case "ve-dich":
@@ -112,6 +114,13 @@ public static class LiveFacts
                 return new Dictionary<string, object?>();
         }
     }
+
+    private static List<string> HintIdsOf(IReadOnlyList<MatchQuestion>? questions)
+        => (questions ?? [])
+            .Where(q => q.RoundId == "giai-ma" && q.Kind != QuestionKind.KEYWORD)
+            .OrderBy(q => q.Position)
+            .Select(q => q.Id)
+            .ToList();
 
     private static string StageOf(Flow flow) => flow == Flow.rieng ? "phase1" : "phase2";
 

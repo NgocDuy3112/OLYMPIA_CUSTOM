@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import App from "@/App"
 
 const AUDIENCE = "GET /api/spectate/tournaments/t1/matches/m1/live"
+const LOBBY = "GET /api/spectate/tournaments/t1/matches/m1/lobby"
+const RTC = "POST /api/spectate/tournaments/t1/matches/m1/rtc/token"
 
 const waitingView = {
     matchId: "m1",
@@ -60,6 +62,65 @@ describe("gameplay /tournaments/:id/matches/:id/audience", () => {
 
         expect(await screen.findByText("Chờ lên sân khấu")).toBeInTheDocument()
         expect(screen.queryByText("Không tìm thấy trang")).toBeNull()
+    })
+
+    // The shape the backend returns before any round has started: a flat view the deck already
+    // draws as its lobby, so "Theo dõi" opens the match instead of an error.
+    const lineup = [
+        { id: "u1", displayName: "Trần Minh An", points: 0, rank: 1 },
+        { id: "u2", displayName: "Lê Bảo Châu", points: 0, rank: 2 },
+        { id: "u3", displayName: "Nguyễn Gia Hân", points: 0, rank: 3 },
+        { id: "u4", displayName: "Phạm Quốc Khánh", points: 0, rank: 4 },
+    ]
+
+    const lobbyView = {
+        matchId: "m1",
+        roundId: "",
+        version: 0,
+        stage: "waiting",
+        open: [],
+        table: lineup,
+        roundEnded: false,
+    }
+
+    const lobbyDoc = {
+        title: "Chung kết Olympia 2026",
+        label: "Trận 3 — Bảng A",
+        status: "LIVE",
+        roundId: "khoi-dong",
+        rounds: [
+            { id: "khoi-dong", name: "Khởi động", status: "new" },
+            { id: "giai-ma", name: "Giải mã", status: "new" },
+        ],
+        table: lineup.map((seat) => ({ id: seat.id, displayName: seat.displayName, points: seat.points, rank: seat.rank })),
+        connected: [],
+    }
+
+    it("falls back to the lineup when the lobby document cannot be read", async () => {
+        stubFetch({ [AUDIENCE]: { body: lobbyView }, [RTC]: { status: 503, body: { message: "rtc off" } } })
+        renderAt("/tournaments/t1/matches/m1/audience")
+
+        expect(await screen.findByText("Chờ lên sân khấu")).toBeInTheDocument()
+        for (const seat of lineup) {
+            expect(screen.getByText(seat.displayName)).toBeInTheDocument()
+        }
+        expect(screen.queryByText("Chưa có màn hình")).toBeNull()
+    })
+
+    it("paints the desk's lobby with the buttons taken off", async () => {
+        stubFetch({
+            [AUDIENCE]: { body: lobbyView },
+            [LOBBY]: { body: lobbyDoc },
+            [RTC]: { status: 503, body: { message: "rtc off" } },
+        })
+        renderAt("/tournaments/t1/matches/m1/audience")
+
+        expect(await screen.findByText(lobbyDoc.title)).toBeInTheDocument()
+        expect(screen.getByText(lobbyDoc.label)).toBeInTheDocument()
+        for (const seat of lineup) {
+            expect(screen.getByText(seat.displayName)).toBeInTheDocument()
+        }
+        expect(screen.queryByRole("button")).toBeNull()
     })
 
     it("says there is no screen instead of a blank stage", async () => {

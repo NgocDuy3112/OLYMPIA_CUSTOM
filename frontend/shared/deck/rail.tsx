@@ -11,7 +11,9 @@ function turnIconFor(view: PlayerView, id: string): TurnIconKind | undefined {
         if (staged.power === "STAR" && view.turnPlayerId === id) return "star"
         return undefined
     }
-    if (view.me.power === "STAR" && view.answererId === id) return "star"
+    const power = view.facts?.power ?? view.me.power
+    const answerer = view.facts?.answererId ?? view.answererId
+    if (power === "STAR" && answerer === id) return "star"
     return undefined
 }
 
@@ -34,9 +36,10 @@ export function Rail({ view, myId, currentQid }: {
     const cardFor = (row: PlayerView["table"][number]): RailCardData => {
         const mine = myId !== null && row.id === myId
         const isSelected = view.selectedPlayerId === row.id
-        const keywordSubmitted = mine && view.me.keywordLocked === true
+        const seatFacts = view.facts?.players?.find((p) => p.id === row.id)
+        const keywordSubmitted = seatFacts?.keywordLocked ?? (mine && view.me.keywordLocked === true)
         const activeRun = view.oral?.playerId === row.id
-        const buzzed = view.me.buzzer === row.id
+        const buzzed = (view.facts?.buzzerId ?? view.me.buzzer) === row.id
 
         let revealedAnswer: string | null = null
         let revealedMs: number | null = null
@@ -58,7 +61,7 @@ export function Rail({ view, myId, currentQid }: {
 
         let buzzMs: number | null = null
         if (buzzed) {
-            const ms = view.me.buzzerMs
+            const ms = view.facts?.buzzerMs ?? view.me.buzzerMs
             if (ms !== null) {
                 if (ms !== undefined) buzzMs = ms
             }
@@ -81,6 +84,7 @@ export function Rail({ view, myId, currentQid }: {
             points: row.points,
             verdicts: verdictsOf(row.id),
             state: railCardState({
+                locked: seatFacts?.eliminated === true,
                 buzzing: buzzed,
                 submitted: keywordSubmitted,
                 active: isSelected || activeRun,

@@ -245,7 +245,7 @@ public sealed partial class LiveService
             LiveFacts.IsRoundEnded(live.RoundId, live.State),
             hub.ConnectedUsers(matchId.ToString()),
             LiveFacts.ConsoleFacts(live.RoundId, live.State,
-                DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")),
+                DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"), match.QuestionsList),
             await scope.ControllerOfAsync(matchId, ControllerOfAsync));
     }
 
@@ -265,8 +265,39 @@ public sealed partial class LiveService
         var view = full.Projection;
         view.Remove("answers");
         view.Remove("questionMarks");
+        view["facts"] = full.Console;
         view["roundEnded"] = full.RoundEnded;
         return view;
+    }
+
+    /// <summary>
+    /// What the LED reads before any round has started: a view the deck already knows how to
+    /// draw as its lobby, so opening the audience screen on a match that has not begun shows
+    /// the match rather than an error. Same shape as a round view — flat, `open`/`table`
+    /// arrays present — because the screen dereferences them before it looks at the stage.
+    /// </summary>
+    public static Dictionary<string, object?> SpectateLobby(Guid matchId, List<RankedScore> table) => new()
+    {
+        ["matchId"] = matchId.ToString(),
+        ["roundId"] = "",
+        ["version"] = 0,
+        ["stage"] = "waiting",
+        ["open"] = new List<object?>(),
+        ["table"] = table,
+        ["roundEnded"] = false
+    };
+
+    /// <summary>
+    /// The lobby with the lineup on it: the LED shows who is on stage before the first round
+    /// starts, the same way the console does. It carries the ranked table only — the roster
+    /// and the scores are already public on the results site, while the console's lobby facts
+    /// (round statuses, connected seats) stay behind the desk.
+    /// </summary>
+    public async Task<Dictionary<string, object?>> SpectateLobbyOfAsync(Guid matchId)
+    {
+        var match = await matches.GetMatchByIdAsync(matchId.ToString());
+        var board = await ScoreTableAsync(match, live: null);
+        return SpectateLobby(matchId, LiveView.RankTable(board.Rows, board.TieBreak));
     }
 
     public sealed record Lobby(
@@ -277,6 +308,18 @@ public sealed partial class LiveService
         List<object> Rounds,
         List<RankedScore> Table,
         List<string> Connected);
+
+    /// <summary>
+    /// The desk's lobby, narrowed to what a wall may read: the connected list is filtered to
+    /// the seats already named in the table, so the feed never hands out the id of a staff
+    /// session or of a player who is not on stage.
+    /// </summary>
+    public async Task<Lobby> SpectateLobbyViewOfAsync(Guid matchId)
+    {
+        var lobby = await LobbyOfAsync(matchId);
+        var seats = lobby.Table.Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
+        return lobby with { Connected = lobby.Connected.Where(seats.Contains).ToList() };
+    }
 
     public async Task<Lobby> LobbyOfAsync(Guid matchId)
     {
