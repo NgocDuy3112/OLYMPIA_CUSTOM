@@ -26,14 +26,21 @@ import { MathText } from "@shared/ui/math-text"
 
 
 export interface ComposeRow {
-    id: string 
-    primary: string 
-    secondary?: string 
-    badge?: string 
-    warning?: boolean 
+    id: string
+    primary: string
+    secondary?: string
+    badge?: string
+    warning?: boolean
     code?: string
     answer?: string
     media?: QuestionMedia | null
+    removesHints?: number
+}
+
+function removeLabel(row: ComposeRow): string {
+    const hints = row.removesHints ?? 0
+    if (hints === 0) return `Gỡ khỏi trận: ${row.primary}`
+    return `Gỡ khỏi trận: ${row.primary} — kèm ${hints} gợi ý của bộ này`
 }
 
 interface ActiveData {
@@ -331,7 +338,8 @@ function SortableGroupRow({
                     <button
                         type="button"
                         onClick={() => onRemove(row.id)}
-                        aria-label={`Gỡ khỏi trận: ${row.primary}`}
+                        aria-label={removeLabel(row)}
+                        title={removeLabel(row)}
                         className="shrink-0 text-muted-foreground hover:text-destructive"
                     >
                         <X className="size-4" />
