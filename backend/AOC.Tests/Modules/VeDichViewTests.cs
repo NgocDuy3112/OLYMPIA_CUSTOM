@@ -83,17 +83,6 @@ public class VeDichViewTests
         LiveView.BuildPlayerView(new LiveView.ViewInput(
             "m1", "ve-dich", 1, now, userId, state, [], Questions: questions ?? Questions()));
 
-    /// <summary>A TEXT question carrying a choice face for the wall.</summary>
-    private static List<MatchQuestion> ChoiceQuestions(string questionId) =>
-        Questions().Select(q => q.Id == questionId
-            ? q with
-            {
-                Kind = QuestionKind.TEXT,
-                Payload = new QuestionPayload.Choice(
-                    [new ChoiceOption("a", "A"), new ChoiceOption("b", "B")], ["a"])
-            }
-            : q).ToList();
-
     private static SanitizedQuestion ShippedQuestion(Dictionary<string, object?> view) =>
         Assert.IsType<SanitizedQuestion>(
             Assert.IsType<Dictionary<string, object?>>(
@@ -184,35 +173,6 @@ public class VeDichViewTests
         var buzzed = VeDichTurn.Buzz(racing, "u2", buzzAt);
         Assert.Equal("u2", buzzed.Open!.Window.Buzzer);
         Assert.Equal(false, MeOf(ViewOf(buzzed, "u1", buzzAt))["canBuzz"]);
-    }
-
-    [Fact]
-    public void AFallenChoiceQuestionShipsNoOptionsOnTheOralTurn()
-    {
-        var state = VeDichTurn.RevealQuestion(
-            VeDichTurn.OpenPhase2Question(
-                VeDichTurn.PickPhase2(VeDichTurn.SetTurn(
-                    VeDichTurn.BeginPhase2(
-                        VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")])),
-                    "u1"), "u1", ["40-1"]), "40-1"), Now);
-
-        var question = ShippedQuestion(ViewOf(state, "u2", Now, ChoiceQuestions("40-1")));
-
-        Assert.Null(question.Payload.Options);
-        Assert.Equal("Câu 40", question.QuestionText);
-    }
-
-    [Fact]
-    public void AChoiceQuestionOnTheTypedChungTurnKeepsItsOptions()
-    {
-        var chung = VeDichTurn.ConfirmPicks(VeDichTurn.PickRound(
-            VeDichTurn.CreateVeDich(Board(), [Player("u1"), Player("u2")]), ["20-1", "20-2"]));
-        var state = VeDichTurn.RevealQuestion(
-            VeDichTurn.OpenPending(chung, "20-1"), Now);
-
-        var question = ShippedQuestion(ViewOf(state, "u1", Now, ChoiceQuestions("20-1")));
-
-        Assert.Equal(2, question.Payload.Options!.Count);
     }
 
     [Fact]

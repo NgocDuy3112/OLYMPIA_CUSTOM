@@ -40,7 +40,7 @@ describe("QuestionAuthorDialog", () => {
         })
     })
 
-    it("still asks for options in the audience-face groups", async () => {
+    it("saves an ORAL group with accepted answers alone — no audience options", async () => {
         const user = userEvent.setup()
         const onSave = vi.fn()
         const dialog = renderDialog("ve-dich:40", onSave)
@@ -48,7 +48,10 @@ describe("QuestionAuthorDialog", () => {
         await user.type(within(dialog).getByLabelText("Câu hỏi"), "Câu hỏi khán giả")
         await user.type(within(dialog).getByLabelText(/Đáp án chấp nhận/), "Đáp án")
 
-        expect(within(dialog).getByRole("button", { name: "Lưu" })).toBeDisabled()
+        expect(within(dialog).queryByLabelText(/Lựa chọn/)).toBeNull()
+        await user.click(within(dialog).getByRole("button", { name: "Lưu" }))
+        const saved = onSave.mock.calls[0][0] as AuthorSave
+        expect(saved.payload).toEqual({ acceptedAnswers: ["Đáp án"] })
     })
 
     it("does not write payload.type", async () => {

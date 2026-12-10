@@ -12,15 +12,7 @@ public sealed class QuestionPayloadConverter : JsonConverter<QuestionPayload>
         if (root.ValueKind != JsonValueKind.Object) throw new JsonException("question payload must be an object");
 
         QuestionPayload? payload = null;
-        if (root.TryGetProperty("correctSet", out _))
-        {
-            var optionsList = root.TryGetProperty("options", out var opts)
-                ? opts.Deserialize<List<ChoiceOption>>(options) ?? []
-                : [];
-            var correctSet = root.GetProperty("correctSet").Deserialize<List<string>>(options) ?? [];
-            payload = new QuestionPayload.Choice(optionsList, correctSet);
-        }
-        else if (root.TryGetProperty("code", out var code))
+        if (root.TryGetProperty("code", out var code))
         {
             payload = new QuestionPayload.Keyword(code.GetString() ?? "");
         }
@@ -39,12 +31,6 @@ public sealed class QuestionPayloadConverter : JsonConverter<QuestionPayload>
         writer.WriteStartObject();
         switch (value)
         {
-            case QuestionPayload.Choice choice:
-                writer.WritePropertyName("options");
-                JsonSerializer.Serialize(writer, choice.Options, options);
-                writer.WritePropertyName("correctSet");
-                JsonSerializer.Serialize(writer, choice.CorrectSet, options);
-                break;
             case QuestionPayload.Text text:
                 writer.WritePropertyName("acceptedAnswers");
                 JsonSerializer.Serialize(writer, text.AcceptedAnswers, options);

@@ -8,7 +8,7 @@ export {
     VerdictIcon,
 } from "./primitives"
 
-export { AudienceFace, KeywordLengthBanner, QuestionCard } from "./question"
+export { KeywordLengthBanner, QuestionCard } from "./question"
 
 export { QuestionChip, QuestionChips } from "./question-chip"
 

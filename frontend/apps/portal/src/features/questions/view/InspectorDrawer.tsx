@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 import { X } from "lucide-react"
-import { cn } from "cn"
 import { api } from "@shared/lib/api"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@shared/ui/dialog"
-import { bucketLabel, bucketOf, dateFormat, hasChoiceFace, kindLabelOf } from "../model"
+import { bucketLabel, bucketOf, dateFormat, kindLabelOf } from "../model"
 import { errorMessage } from "@shared/lib/error-text"
 import type { BankQuestion } from "../model"
 import { StatusBadge } from "./StatusBadge"
@@ -33,15 +32,11 @@ export function InspectorDrawer({ row, onClose }: { row: BankQuestion | null; on
     if (!row) return null
 
     const payload = row.payload as {
-        options?: Array<{ id: string; text: string }>
-        correctSet?: string[]
         acceptedAnswers?: string[]
         code?: string
     }
-    const correct = new Set(payload.correctSet ?? [])
     const items = usage.data?.items ?? []
     const bucket = bucketLabel(bucketOf(row))
-    const audienceVisible = Boolean(payload.acceptedAnswers)
     let usageText = `${items.length} trận`
     if (usage.isPending) usageText = "…"
 
@@ -54,7 +49,6 @@ export function InspectorDrawer({ row, onClose }: { row: BankQuestion | null; on
                 <header className="flex items-start justify-between gap-3 border-b px-5 py-3">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <Badge variant="outline">{kindLabelOf(row)}</Badge>
-                        {hasChoiceFace(row) && <Badge variant="secondary">mặt lựa chọn</Badge>}
                         <StatusBadge status={row.status} />
                         {bucket && <Badge variant="secondary">{bucket}</Badge>}
                     </div>
@@ -79,55 +73,6 @@ export function InspectorDrawer({ row, onClose }: { row: BankQuestion | null; on
                     </p>
 
                     <div className="mt-5 grid min-w-0 gap-5 text-sm">
-                        {payload.options && payload.options.length > 0 && (
-                            <section className="grid min-w-0 gap-2">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className={SECTION_LABEL}>Lựa chọn</span>
-                                    {audienceVisible && (
-                                        <Badge variant="secondary" className="h-4 px-1.5 text-[10px] font-normal">
-                                            Khán giả thấy
-                                        </Badge>
-                                    )}
-                                </div>
-                                <ul className="grid min-w-0 gap-1.5">
-                                    {payload.options.map((option, index) => {
-                                        const isCorrect = correct.has(option.id)
-                                        return (
-                                            <li
-                                                key={option.id}
-                                                className={cn(
-                                                    "flex min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2",
-                                                    isCorrect && "border-primary/40 bg-primary/5"
-                                                )}
-                                            >
-                                                <span
-                                                    className={cn(
-                                                        "mt-px shrink-0 text-xs font-semibold text-muted-foreground tabular-nums",
-                                                        isCorrect && "text-primary"
-                                                    )}
-                                                >
-                                                    {String.fromCharCode(65 + index)}
-                                                </span>
-                                                <MathText
-                                                    className="line-clamp-3 min-w-0 flex-1 leading-relaxed break-words"
-                                                    title={option.text}
-                                                    text={option.text}
-                                                />
-                                                {isCorrect && (
-                                                    <span
-                                                        className="shrink-0 text-xs font-medium text-primary"
-                                                        aria-label="Đáp án đúng"
-                                                    >
-                                                        ✓
-                                                    </span>
-                                                )}
-                                            </li>
-                                        )
-                                    })}
-                                </ul>
-                            </section>
-                        )}
-
                         {payload.acceptedAnswers && payload.acceptedAnswers.length > 0 && (
                             <section className="grid min-w-0 gap-1.5">
                                 <span className={SECTION_LABEL}>Đáp án chấp nhận</span>

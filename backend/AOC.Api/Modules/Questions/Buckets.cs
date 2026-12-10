@@ -150,35 +150,6 @@ public static class Buckets
             throw Fail($"{type} questions require non-empty strings in payload.acceptedAnswers");
     }
 
-    private static void RequireChoices(JsonElement p, int minOptions, bool exactlyOneCorrect)
-    {
-        if (!p.TryGetProperty("options", out var options) || options.ValueKind != JsonValueKind.Array
-            || options.GetArrayLength() < minOptions)
-            throw Fail($"payload.options needs at least {minOptions} entries" +
-            (exactlyOneCorrect ? " — the audience picks exactly one" : ""));
-
-        var ids = options.EnumerateArray()
-            .Select(o => o.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
-                ? id.GetString()
-                : null)
-            .ToList();
-        if (ids.Any(id => string.IsNullOrEmpty(id)))
-            throw Fail("every payload option needs a non-empty string id");
-        if (ids.Distinct().Count() != ids.Count)
-            throw Fail("payload option ids must be unique");
-
-        if (!p.TryGetProperty("correctSet", out var correctSet) || correctSet.ValueKind != JsonValueKind.Array
-            || correctSet.GetArrayLength() == 0)
-            throw Fail("payload.correctSet must name the correct option(s)");
-        var correct = correctSet.EnumerateArray().Select(c => c.ToString()).ToList();
-        if (exactlyOneCorrect && correct.Count != 1)
-            throw Fail("payload.correctSet must name exactly one correct choice");
-        var unknown = correct.Where(id => !ids.Contains(id)).ToList();
-        if (unknown.Count > 0)
-            throw Fail("payload.correctSet must reference existing option ids",
-                unknown.Select(id => $"unknown option id \"{id}\"").ToList());
-    }
-
     public static void AssertPayloadForKind(QuestionKind kind, JsonElement payload)
     {
         var p = payload.ValueKind == JsonValueKind.Object ? payload : default;
@@ -189,9 +160,6 @@ public static class Buckets
         {
             case QuestionKind.TEXT:
                 RequireAccepted(p, kind.ToString());
-                if (p.TryGetProperty("options", out var opts) && opts.ValueKind == JsonValueKind.Array
-                    && opts.GetArrayLength() > 0)
-                    RequireChoices(p, 2, exactlyOneCorrect: true);
                 return;
             case QuestionKind.KEYWORD:
                 if (!p.TryGetProperty("code", out var code) || code.ValueKind != JsonValueKind.String
@@ -248,23 +216,5 @@ public static class Buckets
         if (!kinds.Contains(parsedKind))
             return $"kind {rawKind} does not fit slot {where} (expected {string.Join(" or ", kinds)})";
         return null;
-    }
-
-    public static List<(string Id, string Text)>? AudienceFace(JsonElement payload)
-    {
-        if (payload.ValueKind != JsonValueKind.Object
-            || !payload.TryGetProperty("options", out var options)
-            || options.ValueKind != JsonValueKind.Array || options.GetArrayLength() == 0)
-            return null;
-
-        var face = new List<(string, string)>();
-        foreach (var option in options.EnumerateArray())
-        {
-            if (!option.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String
-                || !option.TryGetProperty("text", out var text) || text.ValueKind != JsonValueKind.String)
-                return null;
-            face.Add((id.GetString()!, text.GetString()!));
-        }
-        return face;
     }
 }

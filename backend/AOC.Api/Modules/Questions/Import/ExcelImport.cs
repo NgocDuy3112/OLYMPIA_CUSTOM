@@ -170,7 +170,7 @@ public static class ExcelImport
 
         if (OralBuckets.Contains(bucket))
             return new BuiltRow(input,
-                $"{bucket} is an ORAL group — stored with accepted answers but no audience choices yet; give it its face in the dialog so the wall shows the options");
+                $"{bucket} is an ORAL group — stored with its accepted answers; the desk reads it and judges, nothing to type and nothing to pick");
 
         return new BuiltRow(input, null);
     }

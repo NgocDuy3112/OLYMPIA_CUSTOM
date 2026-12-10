@@ -1,4 +1,4 @@
-export type PayloadShape = "choice" | "keyword" | "text"
+export type PayloadShape = "keyword" | "text"
 export type QuestionKind = "TEXT" | "KEYWORD"
 
 export interface QuestionMedia {
@@ -10,8 +10,6 @@ export interface AuthorDraft {
     bucket: string
     questionText: string
     accepted: string
-    options: Array<{ id: string; text: string }>
-    correct: string[]
     code: string
     keywordId: string
     media: QuestionMedia | null
@@ -71,16 +69,8 @@ export const BUCKET_VALUES = new Set(BUCKET_GROUPS.flatMap((g) => g.choices.map(
 
 export function payloadShapeOf(bucket: string, linked: boolean): PayloadShape {
     if (linked) return "text"
-    switch (bucket) {
-        case "khoi-dong:rieng":
-        case "ve-dich:40":
-        case "ve-dich:50":
-            return "choice"
-        case "giai-ma":
-            return "keyword"
-        default:
-            return "text"
-    }
+    if (bucket === "giai-ma") return "keyword"
+    return "text"
 }
 
 export function kindFor(shape: PayloadShape, keywordId: string): QuestionKind {
@@ -89,24 +79,11 @@ export function kindFor(shape: PayloadShape, keywordId: string): QuestionKind {
     return "TEXT"
 }
 
-export function nextOptionId(existing: string[]): string {
-    for (let i = 0; i < 26; i += 1) {
-        const id = String.fromCharCode(97 + i)
-        if (!existing.includes(id)) return id
-    }
-    return `o${existing.length}`
-}
-
 export function draftFrom(row: AuthorRow | null | undefined, bucket?: string, presetKeywordId?: string): AuthorDraft {
     const base: AuthorDraft = {
         bucket: bucket ?? "",
         questionText: row?.questionText ?? "",
         accepted: "",
-        options: [
-            { id: "a", text: "" },
-            { id: "b", text: "" },
-        ],
-        correct: [],
         code: "",
         keywordId: row?.keywordId ?? presetKeywordId ?? "",
         media: row?.media ?? null,
@@ -124,14 +101,6 @@ export function draftFrom(row: AuthorRow | null | undefined, bucket?: string, pr
     }
     if (!row?.payload) return base
     const payload = row.payload
-    if (Array.isArray(payload.options)) {
-        base.options = (payload.options as Array<{ id: string; text: string }>).map((o) => ({
-            id: o.id,
-            text: o.text,
-        }))
-        base.correct = []
-        if (Array.isArray(payload.correctSet)) base.correct = [...(payload.correctSet as string[])]
-    }
     if (Array.isArray(payload.acceptedAnswers)) {
         base.accepted = (payload.acceptedAnswers as string[]).join("\n")
     }
@@ -149,15 +118,7 @@ export function buildPayload(shape: PayloadShape, draft: AuthorDraft): Record<st
         .map((line) => line.trim())
         .filter(Boolean)
     if (acceptedAnswers.length === 0) return null
-    if (shape === "text") return { acceptedAnswers }
-    const options = draft.options
-        .filter((o) => o.text.trim())
-        .map((o) => ({ id: o.id, text: o.text.trim() }))
-    if (options.length < 2) return null
-    const ids = new Set(options.map((o) => o.id))
-    const correct = draft.correct.filter((id) => ids.has(id))
-    if (correct.length !== 1) return null
-    return { acceptedAnswers, options, correctSet: correct }
+    return { acceptedAnswers }
 }
 
 export function stripBridge(value: Record<string, unknown>): Record<string, unknown> {
@@ -168,9 +129,6 @@ export function stripBridge(value: Record<string, unknown>): Record<string, unkn
 }
 
 export function reasonFor(shape: PayloadShape): string {
-    if (shape === "choice") {
-        return "Nhóm này cần một dòng đáp án, ít nhất 2 lựa chọn và đúng một lựa chọn đúng (mặt khán giả)."
-    }
     if (shape === "keyword") return "Từ khoá cần có mã."
     return "Nhóm này cần ít nhất một đáp án chấp nhận (mỗi dòng một đáp án)."
 }

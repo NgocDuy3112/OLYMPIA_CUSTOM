@@ -51,17 +51,6 @@ describe("the question code the regrade form shows", () => {
 })
 
 describe("the answer line of the regrade form", () => {
-    it("letter-prefixes the correct choices", () => {
-        const text = answerTextOf({
-            options: [
-                { id: "a", text: "Hà Nội" },
-                { id: "b", text: "Huế" },
-            ],
-            correctSet: ["b"],
-        })
-        expect(text).toBe("B. Huế")
-    })
-
     it("joins the accepted answers of a text question", () => {
         expect(answerTextOf({ acceptedAnswers: ["1945", "năm 1945"] })).toBe("1945 · năm 1945")
     })
