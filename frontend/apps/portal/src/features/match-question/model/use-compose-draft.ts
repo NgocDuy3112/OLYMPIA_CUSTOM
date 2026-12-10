@@ -6,7 +6,7 @@ import { ApiError, api, type PageResult } from "@shared/lib/api"
 import { errorMessage } from "@shared/lib/error-text"
 import type { MatchDetail, MatchSummary } from "@/lib/tournament"
 import { ALL_GROUPS, badgeOfRow } from "./catalogue"
-import { diffCount, flatten, spliceInto } from "./draft"
+import { diffCount, flatten, removeEntry, spliceInto } from "./draft"
 import type { BankRow, Entry } from "./types"
 import type { SurfaceNotices } from "./use-surface-notices"
 
@@ -185,23 +185,7 @@ export function useComposeDraft({ tournamentId, match, original, detail, notices
     const handleRemove = (bucket: string, rowId: string) => {
         setDraft((current) => {
             if (!current) return current
-            const entries = current[bucket] ?? []
-            const seen = new Map<string, number>()
-            let index = -1
-            for (let i = 0; i < entries.length; i += 1) {
-                const nth = (seen.get(entries[i].sourceId) ?? 0) + 1
-                seen.set(entries[i].sourceId, nth)
-                if (`${entries[i].sourceId}~${nth}` === rowId) {
-                    index = i
-                    break
-                }
-            }
-            if (index < 0) return current
-
-            const removed = entries[index]
-            let next = entries.filter((_, i) => i !== index)
-            if (removed.kind === "KEYWORD") next = entries.filter((entry) => entry.kind !== "TEXT")
-            return { ...current, [bucket]: next }
+            return { ...current, [bucket]: removeEntry(current[bucket] ?? [], rowId) }
         })
     }
 
