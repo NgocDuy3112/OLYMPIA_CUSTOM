@@ -11,19 +11,42 @@ public sealed class QuestionPayloadConverter : JsonConverter<QuestionPayload>
         var root = doc.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new JsonException("question payload must be an object");
 
-        QuestionPayload? payload = null;
         if (root.TryGetProperty("code", out var code))
-        {
-            payload = new QuestionPayload.Keyword(code.GetString() ?? "");
-        }
-        else if (root.TryGetProperty("acceptedAnswers", out var answers))
-        {
-            payload = new QuestionPayload.Text(answers.Deserialize<List<string>>(options) ?? []);
-        }
+            return new QuestionPayload.Keyword(code.GetString() ?? "");
 
-        if (payload is null) throw new JsonException("unknown question payload shape");
+        if (root.TryGetProperty("acceptedAnswers", out var answers))
+            return new QuestionPayload.Text(answers.Deserialize<List<string>>(options) ?? []);
 
-        return payload;
+        // Payloads written before the choice face was dropped carry options and a correct set
+        // and no accepted answers. The answer they meant is the correct options' own text —
+        // derive it here rather than throw, so a row the migration missed fails at the desk's
+        // eyes (an answer it can correct) instead of a 500 on the projector.
+        var derived = DeriveAccepted(root, options);
+        if (derived is not null) return new QuestionPayload.Text(derived);
+
+        // Nothing to read at all: an old bridge key, an empty object. An empty answer list is a
+        // question the desk judges by ear, not a reason to lose the request.
+        return new QuestionPayload.Text([]);
+    }
+
+    private static List<string>? DeriveAccepted(JsonElement root, JsonSerializerOptions options)
+    {
+        if (!root.TryGetProperty("options", out var optionsElement)
+            || optionsElement.ValueKind != JsonValueKind.Array) return null;
+        if (!root.TryGetProperty("correctSet", out var correctElement)
+            || correctElement.ValueKind != JsonValueKind.Array) return null;
+
+        var correct = correctElement.Deserialize<List<string>>(options) ?? [];
+        var texts = new List<string>();
+        foreach (var option in optionsElement.EnumerateArray())
+        {
+            if (!option.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String) continue;
+            if (!correct.Contains(id.GetString() ?? "")) continue;
+            if (!option.TryGetProperty("text", out var text) || text.ValueKind != JsonValueKind.String) continue;
+            var value = text.GetString() ?? "";
+            if (value.Trim().Length > 0) texts.Add(value);
+        }
+        return texts.Count > 0 ? texts : null;
     }
 
     public override void Write(Utf8JsonWriter writer, QuestionPayload value, JsonSerializerOptions options)
