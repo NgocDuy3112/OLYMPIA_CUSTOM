@@ -1,3 +1,4 @@
+import { AudienceLobby } from "./audience-lobby"
 import { playerScreenOf } from "./dispatch"
 import { Gate } from "./primitives"
 import type { PlayerView } from "./types"
@@ -12,12 +13,17 @@ import { VeDichChungPickAOCPlayer } from "./screens/VeDichChungPickAOCPlayer"
 import { VeDichRiengPickAOCPlayer } from "./screens/VeDichRiengPickAOCPlayer"
 import { VeDichRiengAOCPlayer } from "./screens/VeDichRiengAOCPlayer"
 
-export function AudienceScreen({ view, clock }: { view: PlayerView; clock?: ServerClock }) {
+export function AudienceScreen({ view, clock, tournamentId }: {
+    view: PlayerView
+    clock?: ServerClock
+    tournamentId?: string
+}) {
     const ctx = useAudienceCtx(view, clock)
     const screen = playerScreenOf(view)
 
     switch (screen) {
         case "lobby":
+            if (tournamentId) return <AudienceLobby tournamentId={tournamentId} matchId={view.matchId} table={view.table} />
             return <Gate title="Chờ lên sân khấu" body="Vòng thi chưa bắt đầu — màn hình tự cập nhật." />
         case "khoi-dong-chung":
             return <KhoiDongChungAOCPlayer ctx={ctx} />

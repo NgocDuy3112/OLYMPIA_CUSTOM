@@ -118,6 +118,43 @@ export interface PlayerMe {
     buzzerMs?: number | null
 }
 
+export interface RoundFacts {
+    stage?: string
+    ended?: boolean
+    phase2Begun?: boolean
+    phase2Closed?: boolean
+    questionIndex?: number
+    questionCount?: number
+    windowOpen?: boolean
+    hintsRemaining?: number
+    hintsPicked?: string[]
+    openHintId?: string | null
+    keywordWindowOpen?: boolean
+    hintsLocked?: boolean
+    players?: Array<{ id: string; keywordLocked: boolean; eliminated: boolean }>
+    hintIds?: string[]
+    questionId?: string | null
+    opened?: boolean
+    clockStarted?: boolean
+    phase?: number
+    turnPlayerId?: string | null
+    openStage?: string | null
+    revealed?: boolean
+    answererId?: string | null
+    buzzerId?: string | null
+    buzzerMs?: number | null
+    power?: string | null
+    pendingQuestionId?: string | null
+    pendingValues?: number[]
+    turnQuestions?: string[]
+    turnValues?: string[]
+    picksConfirmed?: boolean
+    pickCount?: number
+    powersLeft?: string[]
+    stagedPower?: StagedPower | null
+    turnPowerUsed?: boolean
+}
+
 export interface PlayerView {
     matchId: string
     roundId: string
@@ -125,6 +162,7 @@ export interface PlayerView {
     stage: string
     open: OpenEntry[]
     table: PlayerScoreRow[]
+    facts?: RoundFacts | null
     oral?: OralRun | null
     board?: BoardCell[]
     selectedPlayerId?: string | null

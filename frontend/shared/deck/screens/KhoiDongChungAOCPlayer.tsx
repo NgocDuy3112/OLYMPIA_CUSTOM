@@ -8,13 +8,16 @@ type KhoiDongChungPlayerCtx = PlayerCore & {
 }
 
 export function KhoiDongChungAOCPlayer({ ctx }: { ctx: KhoiDongChungPlayerCtx }) {
-    const { v, remaining, myId, flash, answerBusy, submitAnswer } = ctx
+    const { v, remaining, myId, flash, answerBusy, submitAnswer, audience } = ctx
+    const facts = v.facts ?? {}
     const submissions: SubmissionEntry[] = []
-    if (v.me.mySubmission) {
+    if (!audience && v.me.mySubmission) {
         submissions.push({ kind: "answer", answer: v.me.mySubmission.answer, elapsedS: v.me.mySubmission.elapsedS })
     }
     const openQ = ctx.open[0]
-    const windowOpen = v.me.windowOpen === true
+    const windowOpen = facts.windowOpen ?? (v.me.windowOpen === true)
+    const questionIndex = facts.questionIndex ?? v.me.questionIndex ?? 0
+    const questionCount = facts.questionCount ?? v.me.questionCount ?? 6
     const locked = !windowOpen || remaining <= 0
     let timerRemaining: number | null = null
     if (windowOpen) timerRemaining = remaining
@@ -29,9 +32,9 @@ export function KhoiDongChungAOCPlayer({ ctx }: { ctx: KhoiDongChungPlayerCtx })
                 right={
                     <>
                         <QuestionStepper
-                            total={v.me.questionCount ?? 6}
-                            done={v.me.questionIndex ?? 0}
-                            active={v.me.questionIndex ?? 0}
+                            total={questionCount}
+                            done={questionIndex}
+                            active={questionIndex}
                             next={null}
                             showDone={false}
                         />
@@ -41,7 +44,7 @@ export function KhoiDongChungAOCPlayer({ ctx }: { ctx: KhoiDongChungPlayerCtx })
                 question={openQ?.question?.questionText ?? ""}
                 media={openQ?.question?.media ?? null}
             />
-            {openQ && (
+            {openQ && !audience && (
                 <AnswerBand
                     question={openQ.question}
                     answered={v.me.answerState === "answered"}

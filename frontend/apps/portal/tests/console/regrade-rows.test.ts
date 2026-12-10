@@ -40,6 +40,15 @@ describe("the question code the regrade form shows", () => {
             .toBe("GM_4")
     })
 
+    it("numbers a hint inside its set when the set is known", () => {
+        const coded = (position: number, hintIndex: number) => questionCodeOf({
+            roundId: "giai-ma", turnId: "phase1", kind: "TEXT", position, points: 10, hintIndex
+        })
+
+        expect(coded(1, 1)).toBe("GM_1")
+        expect(coded(8, 8)).toBe("GM_8")
+    })
+
     it("carries the về đích value, because the same question number repeats per value", () => {
         expect(questionCodeOf(question({ roundId: "ve-dich", position: 1, points: 30 })))
             .toBe("VD_30_2")

@@ -41,21 +41,76 @@ afterEach(() => {
 })
 
 describe("the LED never paints an answer box", () => {
-    it("ve-dich-chung shows the question without the typed-answer band", () => {
-        const deadlineAt = new Date(Date.now() + 15_000).toISOString()
-        render(
+    const deadlineAt = new Date(Date.now() + 15_000).toISOString()
+    const openView = (roundId: string, stage: string, over: Partial<PlayerView> = {}) =>
+        view({ roundId, stage, open: [{ questionId: "q1", deadlineAt, question }], ...over })
+
+    const cases: Array<[string, PlayerView]> = [
+        ["ve-dich chung", openView("ve-dich", "phase1")],
+        ["khởi động chung", openView("khoi-dong", "chung")],
+        ["khởi động riêng", openView("khoi-dong", "phase1")],
+        ["giải mã gợi ý", openView("giai-ma", "hint")],
+        [
+            "giải mã từ khoá",
+            openView("giai-ma", "keyword", {
+                keyword: { questionId: "k1", question: { ...question, kind: "KEYWORD" } },
+                keywordDeadlineAt: deadlineAt,
+            }),
+        ],
+        ["bứt phá", openView("but-pha", "open")],
+    ]
+
+    for (const [name, v] of cases) {
+        it(`${name}: the question paints, no input, no button`, () => {
+            render(<AudienceScreen view={v} />)
+
+            expect(screen.queryByRole("textbox")).toBeNull()
+            expect(screen.queryByRole("button")).toBeNull()
+        })
+    }
+})
+
+describe("the LED reads the stage from the desk's facts", () => {
+    const tilesOf = (container: HTMLElement): HTMLElement[] => {
+        const grid = [...container.querySelectorAll("div")]
+            .find((el) => el.style.gridTemplateColumns.includes("repeat(2"))
+        return grid ? ([...grid.children] as HTMLElement[]) : []
+    }
+
+    it("giải mã opens and greys the hint tiles the operator opened and picked", () => {
+        const { container } = render(
             <AudienceScreen
                 view={view({
-                    roundId: "ve-dich",
-                    stage: "phase1",
-                    open: [{ questionId: "q1", deadlineAt, question }],
+                    roundId: "giai-ma",
+                    stage: "hint",
+                    facts: {
+                        hintIds: ["h1", "h2", "h3", "h4"],
+                        openHintId: "h2",
+                        hintsPicked: ["h1"],
+                    },
                 })}
             />
         )
 
-        expect(screen.getByText("Câu hỏi")).toBeInTheDocument()
-        expect(screen.queryByRole("textbox")).toBeNull()
-        expect(screen.queryByRole("button")).toBeNull()
+        const tiles = tilesOf(container)
+        expect(tiles).toHaveLength(4)
+        expect(tiles[1].className).toContain("bg-primary")
+        expect(tiles[0].className).toContain("bg-muted")
+        expect(tiles[2].className).toContain("bg-card")
+    })
+
+    it("bứt phá greys the tiles the desk already used", () => {
+        const { container } = render(
+            <AudienceScreen
+                view={view({
+                    roundId: "but-pha",
+                    stage: "open",
+                    facts: { questionId: "q1", opened: true, clockStarted: true },
+                })}
+            />
+        )
+
+        expect(tilesOf(container)).toHaveLength(0)
     })
 })
 

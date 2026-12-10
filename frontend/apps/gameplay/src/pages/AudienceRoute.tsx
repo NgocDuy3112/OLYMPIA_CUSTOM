@@ -39,7 +39,7 @@ export function AudienceRoute() {
 
     return (
         <div className="audience relative h-dvh w-full overflow-hidden">
-            <AudienceScreen view={audienceView(live.data)} />
+            <AudienceScreen view={audienceView(live.data)} tournamentId={tournamentId} />
         </div>
     )
 }

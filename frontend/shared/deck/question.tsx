@@ -120,15 +120,10 @@ export function KeywordLengthBanner({ length, kind, code, onClick }: { length: n
     let unit = "ký tự"
     if (kind === "digits") unit = "chữ số"
     else if (kind === "letters") unit = "chữ cái"
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            title={onClick ? "HIỆN TRẢ LỜI từ khoá" : undefined}
-            className="flex h-31.25 shrink-0 items-center justify-center gap-[1.5cqw] rounded-2xl bg-card px-[2cqw] shadow-md ring-2 ring-primary/30 transition hover:ring-primary/60"
-        >
+    const face = (
+        <>
             {code !== null && code !== undefined && code !== "" ? (
-                <span className="font-display font-bold uppercase tracking-wide text-primary" style={{ fontSize: pt(TYPE.timer) }}>
+                <span className="font-display font-bold uppercase tracking-wide text-foreground" style={{ fontSize: pt(TYPE.timer) }}>
                     {code}
                 </span>
             ) : (
@@ -136,6 +131,26 @@ export function KeywordLengthBanner({ length, kind, code, onClick }: { length: n
                     Mật mã gồm có {length} {unit}
                 </span>
             )}
+        </>
+    )
+    const shell = "flex h-31.25 shrink-0 items-center justify-center gap-[1.5cqw] rounded-2xl bg-card px-[2cqw] shadow-md ring-2 ring-primary/30"
+
+    if (!onClick) {
+        return (
+            <div className={shell}>
+                {face}
+            </div>
+        )
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            title="HIỆN TRẢ LỜI từ khoá"
+            className={`${shell} transition hover:ring-primary/60`}
+        >
+            {face}
         </button>
     )
 }

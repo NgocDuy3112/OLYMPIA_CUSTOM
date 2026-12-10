@@ -118,9 +118,19 @@ public static partial class LiveRoutes
             var matchId = Validate.RouteUuid(http, "matchId");
             await LiveMatchGuard.RequireSpectatableAsync(http, tournamentId, matchId);
             var service = http.RequestServices.GetRequiredService<LiveService>();
-            var payload = await service.AudienceViewOfAsync(Guid.Parse(matchId));
-            if (payload is null) throw ApiException.NotFound("no live round");
+            var payload = await service.AudienceViewOfAsync(Guid.Parse(matchId))
+                ?? await service.SpectateLobbyOfAsync(Guid.Parse(matchId));
             return Results.Json(payload, JsonApi.Options);
+        }).RequireRateLimiting("public60");
+
+        app.MapGet("/api/spectate/tournaments/{tournamentId}/matches/{matchId}/lobby",
+            async (HttpContext http) =>
+        {
+            var tournamentId = Validate.RouteUuid(http, "tournamentId");
+            var matchId = Validate.RouteUuid(http, "matchId");
+            await LiveMatchGuard.RequireSpectatableAsync(http, tournamentId, matchId);
+            var service = http.RequestServices.GetRequiredService<LiveService>();
+            return Results.Json(await service.SpectateLobbyViewOfAsync(Guid.Parse(matchId)), JsonApi.Options);
         }).RequireRateLimiting("public60");
 
         app.MapGet("/portal/tournaments/{tournamentId}/matches/{matchId}/lobby", async (HttpContext http) =>
