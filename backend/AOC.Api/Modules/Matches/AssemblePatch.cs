@@ -32,23 +32,15 @@ public sealed class AssemblePatchService(AOCDbContext db)
             var entry = entries[index];
             if (!byId.TryGetValue(Guid.Parse(entry.SourceId), out var source)) continue;
 
-            string declared;
-            if (source.Full.ValueKind == JsonValueKind.Object
-                && source.Full.TryGetProperty("type", out var t)
-                && t.ValueKind == JsonValueKind.String)
-            {
-                declared = t.GetString()!;
-            }
-            else
-            {
-                declared = source.Kind.ToString();
-            }
-
+            // The kind column decides what a question is. `payload.type` was a display key from
+            // the import bridge ("ORAL", "CHOICE", …); reading it here turned adding a question
+            // into "questions[3]: unknown question kind "ORAL"" for any match that still held
+            // one, no matter which question the desk had just picked.
             var conflict = Buckets.SlotConflict(
                 new Buckets.Slot(entry.RoundId, entry.TurnId, entry.Points),
                 new Buckets.SlotConflictSource(
                     source.Tags,
-                    declared,
+                    source.Kind.ToString(),
                     source.KeywordId?.ToString()));
             if (conflict is not null)
                 throw new MatchError(MatchErrorCode.VALIDATION, $"questions[{index}]: {conflict}");
