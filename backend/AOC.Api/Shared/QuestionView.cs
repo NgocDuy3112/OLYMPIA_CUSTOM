@@ -16,16 +16,12 @@ public static class QuestionView
     private static SanitizedQuestion Sanitize(
         string id, QuestionKind kind, int position, string text, Media? media, QuestionPayload payload)
     {
-        SanitizedPayload face = new();
-        if (payload is QuestionPayload.Choice choice && choice.Options.Count > 0)
-            face = new SanitizedPayload(Options: choice.Options);
-
         if (kind == QuestionKind.KEYWORD && payload is QuestionPayload.Keyword keyword)
             return new SanitizedQuestion(
                 id, kind, position, text, media,
                 new SanitizedPayload(CodeLength: keyword.Code.Length));
 
-        return new SanitizedQuestion(id, kind, position, text, media, face);
+        return new SanitizedQuestion(id, kind, position, text, media, new SanitizedPayload());
     }
 
     public static string? AnswerRowDisplay(AnswerValue value, MatchQuestion? question)
@@ -37,14 +33,6 @@ public static class QuestionView
                 return text.Value;
             case AnswerValue.Picked picked:
                 if (picked.Items.Count == 0) return null;
-                if (question?.Payload is QuestionPayload.Choice choice)
-                {
-                    var texts = choice.Options
-                        .Where(o => picked.Items.Contains(o.Id))
-                        .Select(o => o.Text)
-                        .ToList();
-                    if (texts.Count > 0) return string.Join(", ", texts);
-                }
                 return string.Join(", ", picked.Items);
             default:
                 return null;

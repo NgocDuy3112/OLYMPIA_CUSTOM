@@ -2,7 +2,7 @@ import { cn } from "cn"
 import { Badge } from "@shared/ui/badge"
 import { Card, CardContent } from "@shared/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@shared/ui/table"
-import { answerSummary, dateFormat, hasChoiceFace, kindLabelOf } from "../model"
+import { answerSummary, dateFormat, kindLabelOf } from "../model"
 import type { BankQuestion, Status } from "../model"
 import { PreviewText } from "./PreviewText"
 import { SelectAllBox, SelectBox } from "./SelectBox"
@@ -91,19 +91,7 @@ export function QuestionTable({
                                         )}
                                     </TableCell>
                                     {showKind && (
-                                        <TableCell>
-                                            <span className="flex flex-wrap items-center gap-1">
-                                                <Badge variant="outline">{kindLabelOf(row)}</Badge>
-                                                {hasChoiceFace(row) && (
-                                                    <Badge
-                                                        variant="secondary"
-                                                        title="Khán giả thấy câu này dưới dạng các lựa chọn"
-                                                    >
-                                                        mặt lựa chọn
-                                                    </Badge>
-                                                )}
-                                            </span>
-                                        </TableCell>
+                                        <TableCell><Badge variant="outline">{kindLabelOf(row)}</Badge></TableCell>
                                     )}
                                     <TableCell><StatusBadge status={row.status} /></TableCell>
                                     <TableCell><QuestionUsageCell matches={row.assignedMatches} /></TableCell>

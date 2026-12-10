@@ -120,7 +120,6 @@ public static class LiveFacts
 
     private static QuestionPayload PublicPayloadOf(QuestionPayload payload) => payload switch
     {
-        QuestionPayload.Choice choice => new QuestionPayload.Choice(choice.Options, []),
         QuestionPayload.Keyword keyword => new QuestionPayload.Keyword(new string('*', keyword.Code.Length)),
         QuestionPayload.Text => new QuestionPayload.Text([]),
         _ => throw new LiveStateError("unknown question payload shape", ["payload"])

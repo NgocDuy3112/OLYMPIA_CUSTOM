@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { Hand } from "lucide-react"
 import {
     AnswerBand,
-    AudienceFace,
     PlayerStage,
     QuestionCard,
     QuestionChips,
@@ -106,10 +105,6 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
     const openQ = ctx.open[0] ?? null
     const qid = openQ?.questionId ?? null
     const timerRemaining = timerRemainingOf(openQ, remaining)
-    let faceSlot: ReactNode = undefined
-    if (audience) {
-        faceSlot = <AudienceFace options={openQ?.question?.payload.options ?? []} />
-    }
     let actionSlot: ReactNode = null
     if (openQ) {
         if (v.me.canAnswer && openQ.question) {
@@ -166,7 +161,6 @@ function VeDichPlayRieng({ ctx }: { ctx: VeDichRiengPlayerCtx }) {
                 }
                 question={openQ?.question?.questionText ?? null}
                 media={openQ?.question?.media ?? null}
-                face={faceSlot}
             />
             {actionSlot}
             <SubmissionLog entries={submissions} />
@@ -208,7 +202,6 @@ function VeDichPlayChung({ ctx }: { ctx: VeDichChungPlayerCtx }) {
                     disabled={remaining <= 0}
                     busy={answerBusy}
                     error={flash}
-                    typedOnly
                     onSubmit={(value) => submitAnswer(openQ.questionId, value)}
                 />
             )}

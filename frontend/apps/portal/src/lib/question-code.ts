@@ -1,4 +1,4 @@
-import type { ChoiceOption, QuestionKind, QuestionPayload } from "@shared/wire/questions"
+import type { QuestionKind, QuestionPayload } from "@shared/wire/questions"
 
 const ROUND_PREFIX: Record<string, string> = {
     "khoi-dong": "KD",
@@ -32,15 +32,5 @@ export function answerTextOf(payload: QuestionPayload | null | undefined): strin
     if (!payload) return ""
     if ("code" in payload) return payload.code
     if ("acceptedAnswers" in payload) return payload.acceptedAnswers.join(" · ")
-
-    const choice = payload as { options?: ChoiceOption[]; correctSet?: string[] }
-    const options = Array.isArray(choice.options) ? choice.options : []
-    const correctSet = Array.isArray(choice.correctSet) ? choice.correctSet : []
-    return correctSet
-        .map((id) => {
-            const index = options.findIndex((option) => option.id === id)
-            if (index < 0) return id
-            return `${String.fromCharCode(65 + index)}. ${options[index].text}`
-        })
-        .join(" · ")
+    return ""
 }

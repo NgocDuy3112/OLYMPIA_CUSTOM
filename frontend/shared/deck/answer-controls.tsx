@@ -10,43 +10,36 @@ const INPUT =
 const SUBMIT =
     `flex ${CONTROL_H} ${CONTROL_W} shrink-0 items-center justify-center rounded-lg font-sans font-semibold uppercase tracking-wide shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`
 
-const optionClass = (selected: boolean): string => {
-    let tone = "bg-muted text-foreground ring-1 ring-border hover:bg-accent"
-    if (selected) tone = "bg-primary text-primary-foreground ring-2 ring-ring"
-    return `flex ${CONTROL_H} ${CONTROL_W} shrink-0 items-center justify-center px-[0.5cqw] text-center font-sans font-semibold leading-tight shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${tone}`
-}
-
 const submitClass = (ready: boolean): string => {
     let tone = "cursor-default bg-muted text-muted-foreground"
     if (ready) tone = "cursor-pointer bg-primary text-primary-foreground ring-2 ring-primary/40 hover:brightness-110"
     return `${SUBMIT} ${tone}`
 }
 
-export function AnswerBand({ question, answered, disabled, busy, error, typedOnly, onSubmit }: {
+export function AnswerBand({ question, answered, disabled, busy, error, onSubmit }: {
     question: PlayerQuestion | null
     answered?: boolean
     disabled?: boolean
     busy?: boolean
     error?: string | null
-    typedOnly?: boolean
     onSubmit: (value: AnswerValue) => void
 }) {
-    const [draft, setDraft] = useState({ qid: "", picked: "", text: "" })
+    const [draft, setDraft] = useState({ qid: "", text: "" })
     const qid = question?.questionId ?? ""
-    let state = { qid, picked: "", text: "" }
+    let state = { qid, text: "" }
     if (draft.qid === qid) state = draft
 
     const [lastReset, setLastReset] = useState({ qid, answered })
     const stale = lastReset.qid !== qid || lastReset.answered !== answered
     if (stale) {
         setLastReset({ qid, answered })
-        setDraft({ qid: "", picked: "", text: "" })
+        setDraft({ qid: "", text: "" })
     }
     let sendLabel: string = COPY.send
     if (busy) sendLabel = "…"
 
     const send = (value: AnswerValue) => {
-        setDraft({ qid: "", picked: "", text: "" })
+        setDraft({ qid: "", text: "" })
         onSubmit(value)
     }
 
@@ -54,41 +47,6 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
     if (!question) {
         return <span className="font-sans text-muted-foreground" style={{ fontSize: pt(TYPE.bodySm) }}></span>
     }
-    const options = question.payload.options ?? []
-    const isMc = options.length > 0 && !typedOnly
-
-    if (isMc) {
-        return (
-            <div className="flex w-full items-center gap-[1cqw]" aria-busy={busy === true}>
-                {options.map((option, i) => (
-                    <button
-                        key={option.id}
-                        type="button"
-                        disabled={disabled || busy}
-                        title={option.text}
-                        aria-pressed={state.picked === option.id}
-                        onClick={() => setDraft({ qid, picked: option.id, text: "" })}
-                        className={optionClass(state.picked === option.id)}
-                        style={{ fontSize: pt(TYPE.meta), borderRadius: STRIP_R }}
-                    >
-                        <span className="truncate">
-                            <b>{String.fromCharCode(65 + i)}.</b> <MathText text={option.text} />
-                        </span>
-                    </button>
-                ))}
-                <button
-                    type="button"
-                    disabled={!state.picked || disabled || busy}
-                    onClick={() => send({ picked: [state.picked] })}
-                    className={submitClass(Boolean(state.picked) && !disabled && !busy)}
-                    style={{ fontSize: pt(TYPE.label), borderRadius: STRIP_R }}
-                >
-                    {sendLabel}
-                </button>
-            </div>
-        )
-    }
-
     let textPlaceholder = "Câu trả lời của bạn"
     if (error) textPlaceholder = "Bấm nút Gửi để thử lại"
 
@@ -98,7 +56,7 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
                 type="text"
                 value={state.text}
                 disabled={disabled || busy}
-                onChange={(event) => setDraft({ qid, text: event.target.value, picked: "" })}
+                onChange={(event) => setDraft({ qid, text: event.target.value })}
                 onKeyDown={(event) => {
                     if (event.key === "Enter" && state.text.trim() && !disabled && !busy) {
                         send({ text: state.text.trim() })

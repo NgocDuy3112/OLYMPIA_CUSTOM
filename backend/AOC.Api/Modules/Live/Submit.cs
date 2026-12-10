@@ -80,16 +80,10 @@ public sealed class SubmitService(
         return new Loaded(match, live, DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"));
     }
 
-    private static void AssertChoice(Loaded loaded, SubmitContext ctx, SubmittedAnswerValue value, string message)
+    private static void AssertTyped(SubmittedAnswerValue value, string message)
     {
-        if (value is not SubmittedAnswerValue.Picked picked) return;
-        var question = loaded.Match.QuestionsList.FirstOrDefault(q => q.Id == ctx.QuestionId.ToString())
-            ?? throw new SubmitError(400, "NOT_IN_MATCH", "question is not part of this match");
-        var optionId = picked.Items.FirstOrDefault();
-        var choice = question.Payload as QuestionPayload.Choice
-            ?? throw new SubmitError(400, "BAD_VALUE", message);
-        if (choice.Options.FirstOrDefault(o => o.Id == optionId) is null)
-            throw new SubmitError(400, "BAD_VALUE", "unknown option");
+        if (value is SubmittedAnswerValue.Picked)
+            throw new SubmitError(400, "BAD_VALUE", message);
     }
 
     private static void AssertWindow(AnswerWindow window, string playerId, string nowIso,
@@ -195,7 +189,7 @@ public sealed class SubmitService(
 
     private async Task<AnswerResult> SubmitKhoiDongAsync(Loaded loaded, SubmitContext ctx, SubmittedAnswerValue value)
     {
-        AssertChoice(loaded, ctx, value, "a chung answer must be text");
+        AssertTyped(value, "a chung answer must be typed");
         var state = LiveState.ParseKhoiDong(loaded.Live.State);
         if (state.Flow != Flow.chung || state.Phase2 is null)
             throw new SubmitError(409, "NO_WINDOW",

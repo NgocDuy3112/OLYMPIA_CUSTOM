@@ -142,7 +142,7 @@ export function KeywordLengthBanner({ length, kind, code, onClick }: { length: n
 
 export const CARD_H = "h-[790px]"
 
-export function QuestionCard({ round, mode, size, mid, right, question, media, face, onReveal, className, height = CARD_H, children }: {
+export function QuestionCard({ round, mode, size, mid, right, question, media, onReveal, className, height = CARD_H, children }: {
     round: string
     mode?: string
     size?: number
@@ -150,7 +150,6 @@ export function QuestionCard({ round, mode, size, mid, right, question, media, f
     right?: ReactNode
     question?: string | null
     media?: { url: string; type: string } | null
-    face?: ReactNode
     onReveal?: () => void
     className?: string
     height?: string
@@ -164,33 +163,7 @@ export function QuestionCard({ round, mode, size, mid, right, question, media, f
                 right={right}
             />
             {children ?? <QuestionBlock question={question ?? null} media={media} onReveal={onReveal} />}
-            {face}
         </MainCard>
     )
 }
 
-export function AudienceFace({ options }: { options: Array<{ id: string; text: string }> }) {
-    if (options.length === 0) return null
-    return (
-        <div className="flex shrink-0 flex-col gap-[0.5cqw] rounded-xl bg-muted/60 px-[1.4cqw] py-[0.9cqw] ring-1 ring-border">
-            <span
-                className="font-sans font-bold uppercase tracking-wide text-muted-foreground"
-                style={{ fontSize: pt(TYPE.label) }}
-            >
-                Khán giả chọn
-            </span>
-            <div className="grid grid-cols-2 gap-[0.6cqw] sm:grid-cols-4">
-                {options.map((option, index) => (
-                    <span
-                        key={option.id}
-                        className="flex items-center justify-center gap-[0.5cqw] rounded-lg bg-background px-[0.8cqw] py-[0.6cqw] text-center font-sans font-semibold text-foreground ring-1 ring-border"
-                        style={{ fontSize: pt(TYPE.body) }}
-                    >
-                        <b>{String.fromCharCode(65 + index)}.</b>
-                        <MathText className="min-w-0 truncate" text={option.text} />
-                    </span>
-                ))}
-            </div>
-        </div>
-    )
-}

@@ -25,27 +25,9 @@ public class AnswerRowDisplayTests
     }
 
     [Fact]
-    public void PickedOnAChoiceQuestion_MapsToOptionTexts()
+    public void PickedShowsTheValuesItCarries()
     {
-        var question = new MatchQuestion
-        {
-            Id = "q1",
-            RoundId = "ve-dich",
-            TurnId = "phase1",
-            Position = 1,
-            Mode = QuestionMode.text,
-            Kind = QuestionKind.TEXT,
-            QuestionText = "Thủ đô?",
-            Points = 20,
-            Payload = new QuestionPayload.Choice(
-                [new ChoiceOption("a", "Hà Nội"), new ChoiceOption("b", "Đà Nẵng")],
-                ["a"]),
-            SourceId = "s1",
-        };
-
-        Assert.Equal(
-            "Hà Nội, Đà Nẵng",
-            QuestionView.AnswerRowDisplay(new AnswerValue.Picked(["a", "b"]), question));
+        Assert.Equal("a, b", QuestionView.AnswerRowDisplay(new AnswerValue.Picked(["a", "b"]), null));
     }
 
     [Fact]

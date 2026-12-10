@@ -89,17 +89,17 @@ const openQ = {
         position: 1,
         questionText: "Câu hỏi mở",
         media: null,
-        payload: { options: [{ id: "a", text: "A" }, { id: "b", text: "B" }] },
+        payload: {},
     },
 }
 
 describe("player screens render from a plain fixture", () => {
     it("khởi động · lượt chung — no window yet: the field waits for Bấm giờ", () => {
         const open = view({ roundId: "khoi-dong", open: [openQ] })
-        const { queryByLabelText } = render(
+        const { getByLabelText } = render(
             <KhoiDongChungAOCPlayer ctx={ctx({ v: open, remaining: 0 })} />
         )
-        expect(queryByLabelText("Câu trả lời của bạn")).toBeNull()
+        expect(getByLabelText("Câu trả lời của bạn")).toBeDisabled()
     })
 
     const windowLive = () =>
@@ -274,15 +274,7 @@ describe("player screens render from a plain fixture", () => {
         const v = view({
             roundId: "ve-dich",
             stage: "phase1",
-            open: [{
-                questionId: "q1",
-                deadlineAt: null,
-                question: question("q1", "TEXT", {
-                    acceptedAnswers: ["Hà Nội"],
-                    options: [{ id: "a", text: "Hà Nội" }, { id: "b", text: "Huế" }],
-                    correctSet: ["a"],
-                }),
-            }],
+            open: [{ questionId: "q1", deadlineAt: null, question: question("q1") }],
         })
         const { getByLabelText, queryByText } = render(<VeDichChungAOCPlayer ctx={ctx({ v })} />)
         expect(getByLabelText("Câu trả lời của bạn")).toBeTruthy()

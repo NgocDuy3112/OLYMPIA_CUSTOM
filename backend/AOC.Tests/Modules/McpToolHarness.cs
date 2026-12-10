@@ -229,7 +229,7 @@ internal sealed class McpToolHarness : IDisposable
             Id = id,
             Kind = QuestionKind.TEXT,
             QuestionText = "MCP question " + Guid.NewGuid().ToString("N")[..8],
-            Payload = JsonDefaults.Serialize(new { acceptedAnswers = new[] { "A" }, options = new[] { new { id = "a", text = "A" }, new { id = "b", text = "B" } }, correctSet = new[] { "a" } }),
+            Payload = JsonDefaults.Serialize(new { acceptedAnswers = new[] { "A" } }),
             Status = status,
             Tags = [],
             CreatedBy = createdBy,

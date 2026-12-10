@@ -29,9 +29,7 @@ import {
     type AuthorRow,
     type AuthorSave,
 } from "./question-author/payload-shape"
-import { AudiencePreview } from "./question-author/AudiencePreview"
 import { MediaField } from "./question-author/MediaField"
-import { OptionsField } from "./question-author/OptionsField"
 
 const FIELD = "w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 const SELECT = `h-8 ${FIELD}`
@@ -152,9 +150,7 @@ export function QuestionAuthorDialog({
 
     let shapeHint = " — gõ câu trả lời"
     if (shape === "keyword") shapeHint = " — ô nhập bí mật cho Giải mã"
-    if (shape === "choice") shapeHint = " — thí sinh trả lời miệng, khán giả chọn ô trả lời"
-    let acceptedLabel = "Đáp án chấp nhận (mỗi dòng một đáp án)"
-    if (shape === "choice") acceptedLabel = "Đáp án chấp nhận — bản tham chiếu của giám khảo (mỗi dòng một đáp án)"
+    const acceptedLabel = "Đáp án chấp nhận (mỗi dòng một đáp án)"
     let hintCapCls = "text-muted-foreground"
     if (hintCapFull) hintCapCls = "text-destructive"
     let capNote = ""
@@ -224,13 +220,6 @@ export function QuestionAuthorDialog({
                             />
                         </div>
                     )}
-
-                    <OptionsField
-                        shape={shape}
-                        options={draft.options}
-                        correct={draft.correct}
-                        patch={patch}
-                    />
 
                     {shape === "keyword" && (
                         <div className="grid gap-2">
@@ -302,7 +291,6 @@ export function QuestionAuthorDialog({
                         <MediaField media={draft.media} onChange={(media) => patch({ media })} />
                     </div>
 
-                    <AudiencePreview shape={shape} draft={draft} />
 
                     {saveError && (
                         <p role="alert" className="text-sm text-destructive">{saveError}</p>

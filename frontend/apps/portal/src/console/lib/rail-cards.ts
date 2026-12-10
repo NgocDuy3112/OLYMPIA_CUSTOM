@@ -84,7 +84,7 @@ function ringOf(id: string, input: RailCardsInput): CardData["ring"] {
 function applyAnswer(card: CardData, row: QuestionAnswerRow | undefined, input: RailCardsInput): void {
     if (input.railVariant !== "answers" || !input.railQ) return
     let answer = "—"
-    if (row) answer = valueText(row, input.railQuestion)
+    if (row) answer = valueText(row)
     card.answer = answer
     card.answeredMs = row?.answeredMs ?? null
 }

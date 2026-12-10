@@ -9,15 +9,7 @@ export interface QuestionMedia {
     type: MediaKind
 }
 
-export interface ChoiceOption {
-    id: string
-    text: string
-}
-
-export type QuestionPayload =
-    | { options: ChoiceOption[]; correctSet: string[] }
-    | { acceptedAnswers: string[] }
-    | { code: string }
+export type QuestionPayload = { acceptedAnswers: string[] } | { code: string }
 
 export interface MatchQuestion {
     _id: string
@@ -45,7 +37,6 @@ export interface ConsoleQuestion {
 }
 
 export interface SanitizedPayload {
-    options?: ChoiceOption[] | null
     codeLength?: number | null
 }
 
