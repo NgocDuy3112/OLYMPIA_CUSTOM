@@ -119,6 +119,30 @@ public class LegacyPayloadTests
         Assert.Equal(expected, read.AcceptedAnswers);
     }
 
+    [Fact]
+    public async Task AddingAQuestionToAMatchIgnoresTheBridgeKeyOfTheOnesAlreadyThere()
+    {
+        await AuthTestDb.EnsureSchemaAsync();
+        using var db = AuthTestDb.OpenDb();
+        var seeded = await SeedAsync(db, LegacyBridgeOnly);
+
+        var entries = new List<AssemblyEntry>
+        {
+            new(RoundId: "ve-dich", TurnId: "phase1", SourceId: seeded.QuestionId.ToString(),
+                Position: null, Points: 20)
+        };
+
+        var actor = await db.Tournaments.AsNoTracking()
+            .Where(t => t.Id == seeded.TournamentId).Select(t => t.OwnerId).FirstAsync();
+        var patch = new AssemblePatchService(db);
+        var result = await patch.PatchAssembleAsync(
+            seeded.TournamentId.ToString(), seeded.MatchId.ToString(),
+            new MatchSchemas.PatchAssembleInput(0, entries), actor);
+
+        Assert.Equal(1, result.AssemblyRevision);
+        Assert.Equal(1, result.Added);
+    }
+
     [Theory]
     [MemberData(nameof(LegacyShapes))]
     public void TheBankFaceReadsEveryPayloadShapeThatEverExisted(string payload, string[] expected)
