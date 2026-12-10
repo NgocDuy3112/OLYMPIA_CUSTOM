@@ -193,9 +193,6 @@ public static class Buckets
                     && opts.GetArrayLength() > 0)
                     RequireChoices(p, 2, exactlyOneCorrect: true);
                 return;
-            case QuestionKind.CHOICE:
-                RequireChoices(p, 1, exactlyOneCorrect: false);
-                return;
             case QuestionKind.KEYWORD:
                 if (!p.TryGetProperty("code", out var code) || code.ValueKind != JsonValueKind.String
                     || string.IsNullOrWhiteSpace(code.GetString()))

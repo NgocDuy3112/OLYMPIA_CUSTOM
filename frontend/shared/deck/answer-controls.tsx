@@ -55,7 +55,7 @@ export function AnswerBand({ question, answered, disabled, busy, error, typedOnl
         return <span className="font-sans text-muted-foreground" style={{ fontSize: pt(TYPE.bodySm) }}></span>
     }
     const options = question.payload.options ?? []
-    const isMc = question.kind === "CHOICE" && options.length > 0 && !typedOnly
+    const isMc = options.length > 0 && !typedOnly
 
     if (isMc) {
         return (

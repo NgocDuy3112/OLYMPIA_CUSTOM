@@ -4,7 +4,6 @@ import type { Status, TabId, UrlState } from "./types"
 const LEGACY_TABS: Record<string, TabId> = {
     KEYWORD: "giai-ma",
     TEXT: "khoi-dong",
-    CHOICE: "khoi-dong",
 }
 
 export function readUrlState(): UrlState {

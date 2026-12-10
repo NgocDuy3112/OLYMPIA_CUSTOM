@@ -17,7 +17,6 @@ public enum PlayerGroup
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum QuestionKind
 {
-    CHOICE,
     TEXT,
     KEYWORD
 }

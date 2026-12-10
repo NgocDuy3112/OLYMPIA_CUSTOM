@@ -1,4 +1,4 @@
-export type Kind = "CHOICE" | "TEXT" | "KEYWORD"
+export type Kind = "TEXT" | "KEYWORD"
 export type Status = "DRAFT" | "PUBLISHED"
 
 export interface QuestionUsageItem {

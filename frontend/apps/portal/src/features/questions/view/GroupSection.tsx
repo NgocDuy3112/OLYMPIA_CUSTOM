@@ -1,7 +1,6 @@
 import { Plus } from "lucide-react"
 import { Button } from "@shared/ui/button"
 import type { BankQuestion, GroupDef, Status } from "../model"
-import { McCard } from "./McCard"
 import { KeywordSetCard } from "./KeywordSetCard"
 import { QuestionTable } from "./QuestionTable"
 
@@ -39,12 +38,10 @@ export function GroupSection({
     onAddHint: (keywordId: string, openDialog?: boolean) => void
 }) {
     const keywords = rows.filter((row) => row.kind === "KEYWORD")
-    const choices = rows.filter((row) => row.kind === "CHOICE")
     const keywordIds = new Set(keywords.map((row) => row.id))
     const plain = rows.filter(
         (row) =>
             row.kind !== "KEYWORD" &&
-            row.kind !== "CHOICE" &&
             !(row.kind === "TEXT" && row.keywordId != null && keywordIds.has(row.keywordId))
     )
 
@@ -88,27 +85,6 @@ export function GroupSection({
                     onDelete={onDelete}
                     onAdded={onAdded}
                 />
-            )}
-
-            {choices.length > 0 && (
-                <div className="grid gap-3">
-                    {choices.map((row) => (
-                        <McCard
-                            key={row.id}
-                            row={row}
-                            selected={selected}
-                            onToggleSelect={onToggleSelect}
-                            isAdmin={isAdmin}
-                            busy={busy}
-                            flash={flash}
-                            onEdit={onEdit}
-                            onPreview={onPreview}
-                            onTransition={onTransition}
-                            onDelete={onDelete}
-                            onAdded={onAdded}
-                        />
-                    ))}
-                </div>
             )}
 
             {keywords.length > 0 && (

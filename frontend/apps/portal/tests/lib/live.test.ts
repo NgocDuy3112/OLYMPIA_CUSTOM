@@ -4,7 +4,7 @@ import { hintPool, mergedVerdicts, type ConsoleQuestion, type GiaiMaConsole, typ
 
 const question = (over: Partial<ConsoleQuestion>): ConsoleQuestion => ({
     _id: "q",
-    kind: "CHOICE",
+    kind: "TEXT",
     roundId: "giai-ma",
     turnId: "hints",
     position: 0,

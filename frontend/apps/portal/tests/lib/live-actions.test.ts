@@ -6,7 +6,7 @@ import type { ConsoleQuestion } from "@/lib/live"
 
 const question = (over: Partial<ConsoleQuestion>): ConsoleQuestion => ({
     _id: "q",
-    kind: "CHOICE",
+    kind: "TEXT",
     roundId: "giai-ma",
     turnId: "t",
     position: 0,

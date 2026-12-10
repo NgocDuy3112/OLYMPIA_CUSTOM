@@ -12,9 +12,9 @@ const QUESTION = {
     payload: {},
 }
 
-const CHOICE = {
+const WITH_OPTIONS = {
     questionId: "q2",
-    kind: "CHOICE" as const,
+    kind: "TEXT" as const,
     position: 1,
     questionText: "Thủ đô của Việt Nam?",
     media: null,
@@ -92,9 +92,9 @@ describe("AnswerBand — submission feedback", () => {
         expect(input.value).toBe("")
     })
 
-    it("renders the option buttons for a CHOICE question", () => {
+    it("renders the option buttons when the payload carries options", () => {
         render(
-            <AnswerBand question={CHOICE} answered={false} onSubmit={vi.fn()} />
+            <AnswerBand question={WITH_OPTIONS} answered={false} onSubmit={vi.fn()} />
         )
 
         expect(screen.getByRole("button", { name: /A\./ })).toBeInTheDocument()
@@ -103,7 +103,7 @@ describe("AnswerBand — submission feedback", () => {
 
     it("typedOnly drops the option buttons — Về đích chung only takes text", () => {
         render(
-            <AnswerBand question={CHOICE} answered={false} typedOnly onSubmit={vi.fn()} />
+            <AnswerBand question={WITH_OPTIONS} answered={false} typedOnly onSubmit={vi.fn()} />
         )
 
         expect(screen.queryByRole("button", { name: /A\./ })).toBeNull()

@@ -75,11 +75,19 @@ export function bucketOf(row: BankQuestion): string | null {
     return null
 }
 
-export function shapeOf(row: BankQuestion): string {
-    const payload = row.payload as { options?: unknown; code?: unknown }
-    if (Array.isArray(payload.options)) return "CHOICE"
-    if (typeof payload.code === "string") return "KEYWORD"
-    return "TEXT"
+/**
+ * The mechanic, which is the row's `kind` — how a player answers and how it is judged.
+ * Whether the wall shows option buttons is a separate fact, carried by the payload
+ * (`hasChoiceFace`); the two used to share one badge, which read as a contradiction on an
+ * ORAL question that carried options.
+ */
+export function kindLabelOf(row: BankQuestion): string {
+    return row.kind
+}
+
+export function hasChoiceFace(row: BankQuestion): boolean {
+    const options = (row.payload as { options?: unknown }).options
+    return Array.isArray(options) && options.length > 1
 }
 
 export function belongsToTab(bucket: string | null, tab: TabId): boolean {
@@ -97,15 +105,12 @@ export function answerSummary(row: BankQuestion): string | null {
     if (row.kind === "TEXT") {
         const answers = payload.acceptedAnswers ?? []
         if (answers.length > 0) return `→ ${answers.join(" · ")}`
-        return null
-    }
-    if (row.kind === "CHOICE") {
         const text = new Map((payload.options ?? []).map((option) => [option.id, option.text]))
         const correct = (payload.correctSet ?? [])
             .map((id) => text.get(id))
             .filter((value): value is string => Boolean(value))
         if (correct.length > 0) return `→ ${correct.join(" · ")}`
-        return "Chưa chọn ô đúng nào"
+        return null
     }
     if (payload.code) return `→ ${payload.code}`
     return null

@@ -15,7 +15,7 @@ public class RulesTests
 
     private sealed class RoundConfigBuilder
     {
-        public List<QuestionKind> AllowedKinds { get; } = [QuestionKind.CHOICE];
+        public List<QuestionKind> AllowedKinds { get; } = [QuestionKind.TEXT];
         public ScoringRule Scoring { get; set; } = new ScoringRule.Constant(10);
         public List<TurnConfig> Turns { get; set; } =
         [

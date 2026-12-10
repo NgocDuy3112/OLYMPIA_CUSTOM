@@ -13,40 +13,13 @@ public static class PayloadGuards
 
         switch (kind)
         {
-            case QuestionKind.CHOICE:
-            {
-                if (!p.TryGetProperty("options", out var options) || options.ValueKind != JsonValueKind.Array
-                    || !p.TryGetProperty("correctSet", out var correctSet) || correctSet.ValueKind != JsonValueKind.Array)
-                    throw Fail("console questions require payload.options and payload.correctSet");
-
-                var optionList = options.EnumerateArray().ToList();
-                if (optionList.Count == 0)
-                    throw Fail("console questions require at least one option");
-                var correctList = correctSet.EnumerateArray().ToList();
-                if (correctList.Count == 0)
-                    throw Fail("console questions require a non-empty correctSet");
-
-                var ids = optionList
-                    .Select(o => o.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "")
-                    .ToList();
-                if (ids.Distinct().Count() != ids.Count)
-                    throw Fail("console option ids must be unique");
-
-                var unknown = correctList
-                    .Select(c => c.ToString())
-                    .Where(id => !ids.Contains(id))
-                    .ToList();
-                if (unknown.Count > 0)
-                    throw Fail("correctSet must reference existing option ids",
-                        unknown.Select(id => $"unknown option id \"{id}\"").ToList());
-                return;
-            }
             case QuestionKind.TEXT:
             {
                 if (!p.TryGetProperty("acceptedAnswers", out var accepted) || accepted.ValueKind != JsonValueKind.Array)
                     throw Fail("TEXT questions require payload.acceptedAnswers");
                 if (accepted.GetArrayLength() == 0)
                     throw Fail("TEXT questions require at least one accepted answer");
+                AssertFace(p);
                 return;
             }
             default:
@@ -57,6 +30,32 @@ public static class PayloadGuards
                 return;
             }
         }
+    }
+
+    private static void AssertFace(JsonElement p)
+    {
+        if (!p.TryGetProperty("options", out var options) || options.ValueKind != JsonValueKind.Array)
+            return;
+        var optionList = options.EnumerateArray().ToList();
+        if (optionList.Count == 0) return;
+        if (optionList.Count < 2)
+            throw Fail("a choice face needs at least two options");
+        if (!p.TryGetProperty("correctSet", out var correctSet) || correctSet.ValueKind != JsonValueKind.Array)
+            throw Fail("a choice face needs payload.correctSet");
+
+        var ids = optionList
+            .Select(o => o.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "")
+            .ToList();
+        if (ids.Distinct().Count() != ids.Count)
+            throw Fail("choice option ids must be unique");
+
+        var correctList = correctSet.EnumerateArray().Select(c => c.ToString()).ToList();
+        if (correctList.Count != 1)
+            throw Fail("a choice face names exactly one correct option");
+        var unknown = correctList.Where(id => !ids.Contains(id)).ToList();
+        if (unknown.Count > 0)
+            throw Fail("correctSet must reference existing option ids",
+                unknown.Select(id => $"unknown option id \"{id}\"").ToList());
     }
 
     private static QuestionError Fail(string message, List<string>? details = null)

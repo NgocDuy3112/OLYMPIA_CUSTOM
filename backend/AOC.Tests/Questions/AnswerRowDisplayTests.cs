@@ -34,7 +34,7 @@ public class AnswerRowDisplayTests
             TurnId = "phase1",
             Position = 1,
             Mode = QuestionMode.text,
-            Kind = QuestionKind.CHOICE,
+            Kind = QuestionKind.TEXT,
             QuestionText = "Thủ đô?",
             Points = 20,
             Payload = new QuestionPayload.Choice(
