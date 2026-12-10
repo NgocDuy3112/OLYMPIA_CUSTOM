@@ -12,13 +12,17 @@ import { VeDichRiengAOCPlayer } from "@shared/deck/screens/VeDichRiengAOCPlayer"
 import { Rail } from "@shared/deck/player-deck"
 
 
-const question = (id: string, kind: "CHOICE" | "TEXT" | "KEYWORD" = "TEXT") => ({
+const question = (
+    id: string,
+    kind: "TEXT" | "KEYWORD" = "TEXT",
+    payload: Record<string, unknown> = {}
+) => ({
     questionId: id,
     kind,
     position: 1,
     questionText: `Câu hỏi ${id}`,
     media: null,
-    payload: kind === "CHOICE" ? { options: [{ id: "a", text: "A" }, { id: "b", text: "B" }] } : {},
+    payload,
 })
 
 const board = [
@@ -81,7 +85,7 @@ const openQ = {
     deadlineAt: null,
     question: {
         questionId: "q1",
-        kind: "CHOICE" as const,
+        kind: "TEXT" as const,
         position: 1,
         questionText: "Câu hỏi mở",
         media: null,
@@ -266,11 +270,19 @@ describe("player screens render from a plain fixture", () => {
         expect(getByText("Về đích")).toBeTruthy()
     })
 
-    it("về đích · câu hỏi chung — even a CHOICE question offers only the text box", () => {
+    it("về đích · câu hỏi chung — a question with option buttons still offers only the text box", () => {
         const v = view({
             roundId: "ve-dich",
             stage: "phase1",
-            open: [{ questionId: "q1", deadlineAt: null, question: question("q1", "CHOICE") }],
+            open: [{
+                questionId: "q1",
+                deadlineAt: null,
+                question: question("q1", "TEXT", {
+                    acceptedAnswers: ["Hà Nội"],
+                    options: [{ id: "a", text: "Hà Nội" }, { id: "b", text: "Huế" }],
+                    correctSet: ["a"],
+                }),
+            }],
         })
         const { getByLabelText, queryByText } = render(<VeDichChungAOCPlayer ctx={ctx({ v })} />)
         expect(getByLabelText("Câu trả lời của bạn")).toBeTruthy()

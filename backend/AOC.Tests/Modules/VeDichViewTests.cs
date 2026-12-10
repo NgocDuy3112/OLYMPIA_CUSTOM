@@ -83,13 +83,12 @@ public class VeDichViewTests
         LiveView.BuildPlayerView(new LiveView.ViewInput(
             "m1", "ve-dich", 1, now, userId, state, [], Questions: questions ?? Questions()));
 
-    /// <summary>A bank question authored as CHOICE — possible only when a tournament's round
-    /// config widens `allowedKinds` (`TournamentsService.AssertRoundRules` accepts it).</summary>
+    /// <summary>A TEXT question carrying a choice face for the wall.</summary>
     private static List<MatchQuestion> ChoiceQuestions(string questionId) =>
         Questions().Select(q => q.Id == questionId
             ? q with
             {
-                Kind = QuestionKind.CHOICE,
+                Kind = QuestionKind.TEXT,
                 Payload = new QuestionPayload.Choice(
                     [new ChoiceOption("a", "A"), new ChoiceOption("b", "B")], ["a"])
             }

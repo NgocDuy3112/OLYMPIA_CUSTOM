@@ -60,7 +60,7 @@ type ScoringRule =
     }
 
 export interface RoundConfig {
-    allowedKinds: Array<"CHOICE" | "TEXT" | "KEYWORD">
+    allowedKinds: Array<"TEXT" | "KEYWORD">
     scoring: ScoringRule
     turns: TurnConfig[]
 }

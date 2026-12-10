@@ -227,9 +227,9 @@ internal sealed class McpToolHarness : IDisposable
         Db.QuestionBank.Add(new QuestionBankEntity
         {
             Id = id,
-            Kind = QuestionKind.CHOICE,
+            Kind = QuestionKind.TEXT,
             QuestionText = "MCP question " + Guid.NewGuid().ToString("N")[..8],
-            Payload = JsonDefaults.Serialize(new { type = "CHOICE", options = new[] { "A", "B" }, answer = "A" }),
+            Payload = JsonDefaults.Serialize(new { acceptedAnswers = new[] { "A" }, options = new[] { new { id = "a", text = "A" }, new { id = "b", text = "B" } }, correctSet = new[] { "a" } }),
             Status = status,
             Tags = [],
             CreatedBy = createdBy,

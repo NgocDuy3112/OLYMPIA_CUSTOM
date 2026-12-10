@@ -5,7 +5,7 @@ import { api } from "@shared/lib/api"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@shared/ui/dialog"
-import { bucketLabel, bucketOf, dateFormat, shapeOf } from "../model"
+import { bucketLabel, bucketOf, dateFormat, hasChoiceFace, kindLabelOf } from "../model"
 import { errorMessage } from "@shared/lib/error-text"
 import type { BankQuestion } from "../model"
 import { StatusBadge } from "./StatusBadge"
@@ -53,7 +53,8 @@ export function InspectorDrawer({ row, onClose }: { row: BankQuestion | null; on
             >
                 <header className="flex items-start justify-between gap-3 border-b px-5 py-3">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <Badge variant="outline">{shapeOf(row)}</Badge>
+                        <Badge variant="outline">{kindLabelOf(row)}</Badge>
+                        {hasChoiceFace(row) && <Badge variant="secondary">mặt lựa chọn</Badge>}
                         <StatusBadge status={row.status} />
                         {bucket && <Badge variant="secondary">{bucket}</Badge>}
                     </div>

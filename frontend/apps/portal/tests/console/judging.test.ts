@@ -3,13 +3,13 @@ import { judgingIdsOf, verdictSeatsOf, type JudgingInput } from "@/console/lib/j
 import type { ConsoleQuestion } from "@/lib/live"
 
 
-const q = (id: string, roundId: string, kind = "CHOICE"): ConsoleQuestion =>
+const q = (id: string, roundId: string, kind = "TEXT"): ConsoleQuestion =>
     ({ _id: id, roundId, kind, position: 1 } as unknown as ConsoleQuestion)
 
 const QUESTIONS = [
     q("k1", "khoi-dong"),
     q("b1", "but-pha"),
-    q("g1", "giai-ma", "CHOICE"),
+    q("g1", "giai-ma", "TEXT"),
     q("gk", "giai-ma", "KEYWORD"),
     q("v1", "ve-dich"),
 ]

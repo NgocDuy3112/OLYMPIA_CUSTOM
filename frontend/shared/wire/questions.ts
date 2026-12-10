@@ -1,4 +1,4 @@
-export type QuestionKind = "CHOICE" | "TEXT" | "KEYWORD"
+export type QuestionKind = "TEXT" | "KEYWORD"
 
 export type QuestionMode = "oral" | "text"
 
