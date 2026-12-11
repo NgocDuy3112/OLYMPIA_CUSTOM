@@ -3,9 +3,9 @@ import { isKnownRound, isWaitingStage } from "./geometry"
 import { khoiDongScreenOf } from "./khoi-dong"
 import type { LayoutKey, PlayerView } from "./types"
 
-export type PlayerScreen = "lobby" | LayoutKey
+export type PlayerScreen = "lobby" | "tiebreak" | LayoutKey
 
-type ScreenView = Pick<PlayerView, "roundId" | "stage" | "open" | "console" | "board">
+type ScreenView = Pick<PlayerView, "roundId" | "stage" | "open" | "console" | "board" | "tiebreak">
 
 interface ScreenModule {
     screenOf: (view: ScreenView) => LayoutKey
@@ -34,6 +34,7 @@ const SCREENS = createRoundRegistry<ScreenModule>({
 export function playerScreenOf(view: ScreenView): PlayerScreen {
     const { roundId, stage } = view
 
+    if (view.tiebreak) return "tiebreak"
     if (!isKnownRound(roundId)) return "lobby"
     if (isWaitingStage(stage)) return "lobby"
 

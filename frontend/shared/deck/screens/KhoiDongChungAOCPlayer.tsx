@@ -35,7 +35,8 @@ export function KhoiDongChungAOCPlayer({ ctx }: { ctx: KhoiDongChungPlayerCtx })
                             total={questionCount}
                             done={questionIndex}
                             active={questionIndex}
-                            next={null}
+                            next={questionIndex + 1}
+                            onAdvance={undefined}
                             showDone={false}
                         />
                         <Timer remaining={timerRemaining} />

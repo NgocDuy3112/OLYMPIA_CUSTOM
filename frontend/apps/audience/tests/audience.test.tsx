@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { AudienceScreen } from "@shared/deck/audience"
+import { audienceSignalsOf } from "@shared/deck/audience-flash"
 import { audienceCtx, audienceView, type AudienceRemaining } from "@shared/deck/audience-view"
 import type { PlayerView } from "@shared/deck/types"
 
@@ -68,6 +69,99 @@ describe("the LED never paints an answer box", () => {
             expect(screen.queryByRole("button")).toBeNull()
         })
     }
+})
+
+const tiebreak = {
+    matchId: "m1",
+    version: 4,
+    stage: "tiebreak",
+    questionId: "t1",
+    cursor: 0,
+    ended: false,
+    window: {
+        mode: "Buzz" as const,
+        eligibility: "Everyone" as const,
+        buzzer: "u2",
+        buzzerMs: 1234,
+        locked: false,
+    },
+    windowOpen: true,
+    deadlineAt: new Date(Date.now() + 20_000).toISOString(),
+    players: [
+        { id: "u1", displayName: "An", points: 220, rank: 1, eliminated: false },
+        { id: "u2", displayName: "Bình", points: 220, rank: 2, eliminated: false },
+    ],
+    me: null,
+    question: { ...question, questionText: "Ai là người đầu tiên?" },
+}
+
+describe("the wall takes the room's colour from the stage, like the desk", () => {
+    it("sets data-glow to the round the desk is in", () => {
+        render(<AudienceScreen view={view({ roundId: "giai-ma", stage: "hint" })} />)
+
+        expect(document.documentElement.dataset.glow).toBe("giai-ma")
+    })
+
+    it("falls back to the lobby colour while a round is waiting", () => {
+        render(<AudienceScreen view={view({ roundId: "ve-dich", stage: "ended" })} />)
+
+        expect(document.documentElement.dataset.glow).toBe("lobby")
+    })
+})
+
+describe("the wall paints the câu hỏi phụ instead of staying on the round", () => {
+    it("shows the tie-break question, the seats and the buzzer", () => {
+        render(<AudienceScreen view={view({ roundId: "ve-dich", stage: "ended", tiebreak })} />)
+
+        expect(screen.getByText("Câu hỏi phụ")).toBeInTheDocument()
+        expect(screen.getByText("Ai là người đầu tiên?")).toBeInTheDocument()
+        expect(screen.getByText("An")).toBeInTheDocument()
+        expect(screen.getByText("Bình")).toBeInTheDocument()
+        expect(screen.queryByRole("button")).toBeNull()
+    })
+})
+
+describe("the wall marks a locked keyword on the seat", () => {
+    it("shows Đã nộp, but never the submitted word", () => {
+        render(
+            <AudienceScreen
+                view={view({
+                    roundId: "giai-ma",
+                    stage: "keyword",
+                    table: [{ id: "u1", displayName: "An", points: 0, rank: 1 }],
+                    facts: { players: [{ id: "u1", keywordLocked: true, eliminated: false }] },
+                })}
+            />
+        )
+
+        expect(screen.getByText("Đã nộp")).toBeInTheDocument()
+        expect(screen.getByText("An")).toBeInTheDocument()
+    })
+})
+
+describe("the wall flashes what the desk flashes", () => {
+    it("a judged keyword raises the same correct/wrong signal the desk shows", () => {
+        const signals = audienceSignalsOf(view({
+            roundId: "giai-ma",
+            keyword: { questionId: "k1", question: { ...question, kind: "KEYWORD" } },
+            facts: { players: [{ id: "u1", keywordLocked: true, eliminated: false }] },
+            publicVerdicts: [{ questionId: "k1", userId: "u1", verdict: "CORRECT" }],
+        }))
+
+        expect(signals.map((signal) => signal.kind)).toEqual(["keyword-submitted", "keyword-correct"])
+        expect(signals[1].seatId).toBe("u1")
+    })
+
+    it("a phase-2 buzz raises the buzz signal the desk shows", () => {
+        const signals = audienceSignalsOf(view({
+            roundId: "ve-dich",
+            stage: "phase2",
+            facts: { phase: 2, turnPlayerId: "u1", buzzerId: "u2", powersLeft: ["STAR"] },
+        }))
+
+        expect(signals.map((signal) => signal.kind)).toEqual(["buzz"])
+        expect(signals[0].seatId).toBe("u2")
+    })
 })
 
 describe("the LED reads the stage from the desk's facts", () => {
@@ -208,7 +302,7 @@ describe("the LED tells the three pick-board states apart", () => {
     const pickView = (board: NonNullable<PlayerView["board"]>) =>
         view({ roundId: "ve-dich", stage: "phase1", open: [], board })
 
-    it("paints a staged cell with its own dashed tone, apart from free and used cells", () => {
+    it("paints a picked cell the way the desk paints it, apart from free and used cells", () => {
         render(
             <AudienceScreen
                 view={pickView([
@@ -222,16 +316,17 @@ describe("the LED tells the three pick-board states apart", () => {
             />
         )
 
-        const staged = screen.getByTitle("Câu 20 điểm đã chọn — chờ xác nhận")
-        expect(staged.className).toContain("border-dashed")
-        expect(staged.className).toContain("border-primary")
+        const picked = screen.getByTitle("Ô câu 20 điểm — đã chọn")
+        expect(picked.className).toContain("bg-primary")
+        expect(picked.className).toContain("ring-(--warning)")
 
         const free = screen.getAllByTitle("Câu 20 điểm còn trống")[0]
-        expect(free.className).not.toContain("border-dashed")
+        expect(free.className).toContain("bg-background/50")
+        expect(free.className).not.toContain("bg-primary")
 
         const used = screen.getByTitle("Câu 20 điểm đã dùng")
-        expect(used.className).not.toContain("border-dashed")
         expect(used.className).toContain("opacity-50")
+        expect(used.className).not.toContain("bg-primary")
     })
 
     it("chips name the staged question even though the LED has no me.pendingPicks", () => {

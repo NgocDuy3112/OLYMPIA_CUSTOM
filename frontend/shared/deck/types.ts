@@ -9,6 +9,7 @@ export type {
     PlayerQuestion,
     PlayerScoreRow,
     PlayerView,
+    RoundFacts,
 } from "@shared/wire/live"
 
 export type LayoutKey =

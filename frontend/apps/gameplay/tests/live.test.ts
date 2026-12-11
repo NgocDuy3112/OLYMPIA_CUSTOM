@@ -20,6 +20,29 @@ const openWindow = (questionId: string) => [
     { questionId, deadlineAt: "2026-01-01T00:00:15.000Z", question: null },
 ]
 
+describe("playerScreenOf — the câu hỏi phụ", () => {
+    it("a running tie-break owns the screen, whatever the round underneath is", () => {
+        expect(playerScreenOf(view({
+            roundId: "ve-dich",
+            stage: "ended",
+            tiebreak: {
+                matchId: "m1",
+                version: 2,
+                stage: "tiebreak",
+                questionId: "t1",
+                cursor: 0,
+                ended: false,
+                window: { mode: "Buzz", eligibility: "Everyone", locked: false },
+                windowOpen: true,
+                deadlineAt: null,
+                players: [],
+                me: null,
+                question: null,
+            },
+        }))).toBe("tiebreak")
+    })
+})
+
 describe("playerScreenOf — the lobby", () => {
     it("a round the console has not started is the lobby", () => {
         expect(playerScreenOf(view({ stage: "pending" }))).toBe("lobby")

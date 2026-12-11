@@ -16,6 +16,8 @@ vi.mock("@shared/lib/rtc", () => ({
         setAudioGate: () => {},
     }),
     useRtcPeerControls: () => peers,
+    useRtcPeerTracks: () => new Map(),
+    useSpectatorRoomRef: () => null,
 }))
 
 import { Rail } from "@shared/deck/rail"
