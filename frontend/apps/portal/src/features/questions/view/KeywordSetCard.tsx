@@ -119,7 +119,7 @@ export function KeywordSetCard({
 
 
                 {shown.length > 0 && (
-                    <ol className="grid gap-1.5">
+                    <ol className="grid min-w-0 gap-1.5">
                         {shown.map((hint, index) => {
                             const answer = answerSummary(hint)
                             let hintAnswerCls = "text-muted-foreground"
@@ -127,21 +127,23 @@ export function KeywordSetCard({
                                 if (answer.includes("⚠")) hintAnswerCls = "text-destructive"
                             }
                             return (
-                                <li key={hint.id} className="rounded-lg border bg-background/60 px-3 py-2">
-                                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                                <li key={hint.id} className="min-w-0 rounded-lg border bg-background/60 px-3 py-2">
+                                    <div className="flex min-w-0 items-center gap-2 text-sm">
                                         <SelectBox row={hint} selected={selected} onToggle={onToggleSelect} />
                                         <span className="w-5 shrink-0 text-muted-foreground">{index + 1}.</span>
-                                        <PreviewText row={hint} onPreview={onPreview} className="min-w-40 flex-1 truncate font-medium" />
-                                        <StatusBadge status={hint.status} />
-                                        <RowActions
-                                            row={hint}
-                                            isAdmin={isAdmin}
-                                            busy={busy}
-                                            onEdit={onEdit}
-                                            onTransition={onTransition}
-                                            onDelete={onDelete}
-                                            onAdded={onAdded}
-                                        />
+                                        <PreviewText row={hint} onPreview={onPreview} className="min-w-0 flex-1 truncate font-medium" />
+                                        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                                            <StatusBadge status={hint.status} />
+                                            <RowActions
+                                                row={hint}
+                                                isAdmin={isAdmin}
+                                                busy={busy}
+                                                onEdit={onEdit}
+                                                onTransition={onTransition}
+                                                onDelete={onDelete}
+                                                onAdded={onAdded}
+                                            />
+                                        </div>
                                     </div>
                                     {answer && (
                                         <MathText

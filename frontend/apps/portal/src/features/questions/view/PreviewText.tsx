@@ -17,7 +17,7 @@ export function PreviewText({
             onClick={() => onPreview(row)}
             title={`Preview: ${row.questionText}`}
             className={cn(
-                "block max-w-full truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
+                "block min-w-0 max-w-full truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
                 className
             )}
         >
