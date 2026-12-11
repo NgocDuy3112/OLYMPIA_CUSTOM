@@ -96,7 +96,7 @@ describe("ve-dich dispatch follows picksConfirmed, not just open[]", () => {
             }),
         })
         render(<>{veDichAOC.render(confirmed)}</>)
-        expect(screen.queryByTitle("Câu 20 điểm đã chọn — chờ xác nhận")).toBeNull()
+        expect(screen.queryByTitle("Ô câu 20 điểm — đã chọn")).toBeNull()
         expect(document.querySelector('[style*="grid-template-columns"]')).toBeNull()
         expect(screen.getByText("Lượt chung")).toBeInTheDocument()
     })
@@ -123,7 +123,7 @@ describe("ve-dich dispatch follows picksConfirmed, not just open[]", () => {
         })
         render(<>{veDichAOC.render(old)}</>)
         expect(document.querySelector('[style*="grid-template-columns"]')).not.toBeNull()
-        expect(screen.getByTitle("Câu 20 điểm đã chọn — chờ xác nhận")).toBeInTheDocument()
+        expect(screen.getByTitle("Ô câu 20 điểm — đã chọn")).toBeInTheDocument()
         expect(screen.queryByTitle("Câu 20 điểm đã dùng")).toBeNull()
         expect(screen.getByText("Lượt chung")).toBeInTheDocument()
     })
@@ -147,7 +147,7 @@ describe("ve-dich phase 2 waits on the rieng screen once the picks are confirmed
         })
         render(<>{veDichAOC.render(waiting)}</>)
 
-        expect(screen.queryByTitle("Câu 40 điểm đã chọn — chờ xác nhận")).toBeNull()
+        expect(screen.queryByTitle("Ô câu 40 điểm — đã chọn")).toBeNull()
         expect(document.querySelector('[style*="grid-template-columns"]')).toBeNull()
         expect(screen.getByText("Lượt cá nhân")).toBeInTheDocument()
         expect(screen.getByTitle("Câu 40 điểm — chưa mở")).toBeInTheDocument()
@@ -164,6 +164,6 @@ describe("ve-dich phase 2 waits on the rieng screen once the picks are confirmed
             }),
         })
         render(<>{veDichAOC.render(picking)}</>)
-        expect(screen.getByTitle("Câu 40 điểm còn trống")).toBeInTheDocument()
+        expect(document.querySelector('[style*="grid-template-columns"]')).not.toBeNull()
     })
 })

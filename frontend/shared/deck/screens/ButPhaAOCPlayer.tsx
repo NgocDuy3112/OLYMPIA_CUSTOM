@@ -19,15 +19,19 @@ export function ButPhaAOCPlayer({ ctx }: { ctx: ButPhaPlayerCtx }) {
     const openQ = ctx.open[0] ?? null
     let active: number | null = null
     let done = 0
+    let next: number | null = null
     if (openQ) {
         if (openQ.question) {
             active = openQ.question.position
             done = active
+            next = active + 1
+            if (next >= TOTAL_QUESTIONS) next = active
         }
     }
     if (ctx.stage === "ended") {
         done = TOTAL_QUESTIONS
         active = null
+        next = null
     }
     const timerRemaining = timerRemainingOf(openQ, remaining)
     return (
@@ -38,7 +42,7 @@ export function ButPhaAOCPlayer({ ctx }: { ctx: ButPhaPlayerCtx }) {
                 round="Bứt phá"
                 right={
                     <>
-                        <QuestionStepper total={TOTAL_QUESTIONS} done={done} active={active} next={null} showDone={false} />
+                        <QuestionStepper total={TOTAL_QUESTIONS} done={done} active={active} next={next} showDone={false} />
                         <Timer remaining={timerRemaining} />
                     </>
                 }

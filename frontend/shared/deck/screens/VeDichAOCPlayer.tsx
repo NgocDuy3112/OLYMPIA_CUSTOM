@@ -61,6 +61,9 @@ function VeDichPickPlayer({ variant, ctx }: { variant: VeDichPlayerVariant; ctx:
         return [{ id: cell.questionId, value: cell.value }]
     })
     const turnName = rieng && v.turnPlayerId ? ctx.nameOf(v.turnPlayerId) : null
+    const locked = ctx.audience === true
+        && rieng
+        && (v.turnPlayerId === null || (v.selectedPlayerId ?? null) === null)
 
     return (
         <PlayerStage
@@ -89,8 +92,8 @@ function VeDichPickPlayer({ variant, ctx }: { variant: VeDichPlayerVariant; ctx:
                 }
             >
                 {rieng
-                    ? <VeDichPickBoard cells={board} pickedIds={myPicks ?? []} values={RIENG_PICK_VALUES} />
-                    : <VeDichPickBoard cells={board} pickedIds={myPicks ?? []} />}
+                    ? <VeDichPickBoard cells={board} pickedIds={stagedIds} values={RIENG_PICK_VALUES} locked={locked} />
+                    : <VeDichPickBoard cells={board} pickedIds={stagedIds} />}
             </QuestionCard>
         </PlayerStage>
     )

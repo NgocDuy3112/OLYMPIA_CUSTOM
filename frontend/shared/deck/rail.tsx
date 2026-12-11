@@ -1,8 +1,9 @@
-import { useRtcPeerControls, useSelfCam } from "@shared/lib/rtc"
+import { useRtcPeerControls, useRtcPeerTracks, useSelfCam, useSpectatorRoomRef } from "@shared/lib/rtc"
 import { PlayerCard, type RailCardData } from "./rail-card-view"
 import { railCardState } from "./rail-card"
 import type { SeatVerdicts } from "./score-flash"
 import type { TurnIconKind } from "./turn-icon"
+import type { RemoteVideoTrack } from "livekit-client"
 import type { PlayerView } from "./types"
 
 function turnIconFor(view: PlayerView, id: string): TurnIconKind | undefined {
@@ -23,7 +24,11 @@ export function Rail({ view, myId, currentQid }: {
     currentQid?: string | null
 }) {
     const selfCam = useSelfCam()
-    const peerVoice = useRtcPeerControls(selfCam?.room ?? null)
+    const spectatorRoom = useSpectatorRoomRef()
+    const room = selfCam?.room ?? spectatorRoom
+    const peerVoice = useRtcPeerControls(room)
+    const peerTracks = useRtcPeerTracks(room)
+    const watching = room !== null
 
     const verdictsOf = (userId: string): SeatVerdicts => {
         const map: SeatVerdicts = {}
@@ -69,6 +74,8 @@ export function Rail({ view, myId, currentQid }: {
 
         let selfVideo = null
         if (mine && selfCam?.camOn && selfCam.video) selfVideo = selfCam.video
+        let video: RemoteVideoTrack | null = null
+        if (watching) video = peerTracks.get(row.id)?.video ?? null
 
         const voice = view.voice?.[row.id]
         let micOn = mine ? selfCam?.micOn : peerVoice.get(row.id)?.isMicOn
@@ -78,10 +85,14 @@ export function Rail({ view, myId, currentQid }: {
             audioMuted = voice.deafen
         }
 
+        let badge: RailCardData["badge"] = undefined
+        if (view.roundId === "giai-ma" && keywordSubmitted) badge = { text: "Đã nộp", tone: "primary" }
+
         return {
             id: row.id,
             name: row.displayName,
             points: row.points,
+            badge,
             verdicts: verdictsOf(row.id),
             state: railCardState({
                 locked: seatFacts?.eliminated === true,
@@ -97,6 +108,7 @@ export function Rail({ view, myId, currentQid }: {
             micOn,
             audioMuted,
             icon: turnIconFor(view, row.id),
+            video,
             selfVideo,
         }
     }

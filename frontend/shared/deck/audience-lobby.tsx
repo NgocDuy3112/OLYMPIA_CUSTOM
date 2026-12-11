@@ -1,5 +1,5 @@
 import { useAudienceLobby } from "@shared/lib/audience-live"
-import { useSpectatorPeers } from "@shared/lib/rtc"
+import { useRtcPeerTracks, useSpectatorRoomRef } from "@shared/lib/rtc"
 import { Lobby } from "./lobby"
 import { Gate } from "./primitives"
 import { railCardClass } from "./rail-card"
@@ -38,7 +38,7 @@ export function AudienceLobby({ tournamentId, matchId, table }: {
     table: PlayerScoreRow[]
 }) {
     const lobby = useAudienceLobby(tournamentId, matchId, true)
-    const { peers } = useSpectatorPeers(tournamentId, matchId, true)
+    const peers = useRtcPeerTracks(useSpectatorRoomRef())
 
     if (!lobby.data) {
         return (

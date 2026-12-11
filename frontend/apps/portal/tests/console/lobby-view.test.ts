@@ -37,6 +37,23 @@ function controls(over: Partial<PeerControls> = {}) {
     }
 }
 
+describe("lobbyViewOf — the reported voice state wins over the peer handle", () => {
+    it("paints the mic the player reported, not the one the room guessed", () => {
+        const an = controls({ isMicOn: false, isAudioMuted: true })
+        const view = lobbyViewOf({
+            lobby: LOBBY,
+            stagePhase: null,
+            videoOf: () => null,
+            peerControls: new Map([["u1", an.value]]),
+            voice: { u1: { micOn: true, deafen: false } },
+        })
+
+        const seat = view.table.find((row) => row.id === "u1")
+        expect(seat?.micOn).toBe(true)
+        expect(seat?.audioMuted).toBe(false)
+    })
+})
+
 describe("lobbyViewOf — player card controls", () => {
     it("carries mic, audio and video state onto the matching seat", () => {
         const an = controls({ isMicOn: false, isAudioMuted: true, isVideoHidden: true })

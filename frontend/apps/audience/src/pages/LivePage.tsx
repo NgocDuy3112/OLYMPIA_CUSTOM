@@ -22,7 +22,7 @@ export function LivePage() {
     if (led) shellCls = "audience min-h-dvh led-mode"
     return (
         <div className={shellCls}>
-            <AudienceScreen view={audienceView(live.data)} />
+            <AudienceScreen view={audienceView(live.data)} tournamentId={tournamentId} />
         </div>
     )
 }

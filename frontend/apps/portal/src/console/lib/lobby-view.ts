@@ -8,6 +8,7 @@ interface LobbyViewInput {
     stagePhase: 1 | 2 | null
     videoOf: (id: string) => RemoteVideoTrack | null
     peerControls: RtcPeerControlsMap
+    voice?: Record<string, { micOn: boolean; deafen: boolean }> | null
 }
 
 export function lobbyViewOf(input: LobbyViewInput): LobbyData {
@@ -19,10 +20,17 @@ export function lobbyViewOf(input: LobbyViewInput): LobbyData {
             const controls = input.peerControls.get(seat.id)
             const row = { ...seat, video: input.videoOf(seat.id) }
             if (!controls) return row
+            const voice = input.voice?.[seat.id]
+            let micOn = controls.isMicOn
+            let audioMuted = controls.isAudioMuted
+            if (voice) {
+                micOn = voice.micOn
+                audioMuted = voice.deafen
+            }
             return {
                 ...row,
-                micOn: controls.isMicOn,
-                audioMuted: controls.isAudioMuted,
+                micOn,
+                audioMuted,
                 videoHidden: controls.isVideoHidden,
                 onToggleMic: () => controls.togglePlayerMic(seat.id),
                 onToggleAudio: () => controls.togglePlayerAudio(seat.id),
