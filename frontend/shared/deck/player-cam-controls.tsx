@@ -34,7 +34,7 @@ export function PlayerCamControls({
     let micLabel = "Bật mic"
     let micTitle = "Bật tiếng người chơi"
     let micTone: keyof typeof TONE = "off"
-    if (micOn) {
+    if (micOn !== false) {
         MicIcon = Mic
         micLabel = "Tắt mic"
         micTitle = "Tắt tiếng người chơi"
@@ -56,7 +56,7 @@ export function PlayerCamControls({
     let camLabel = "Tắt camera"
     let camTitle = "Tắt xem camera người chơi"
     let camTone: keyof typeof TONE = "neutral"
-    if (videoOff) {
+    if (videoOff === true) {
         CamIcon = CameraOff
         camLabel = "Bật camera"
         camTitle = "Bật xem camera người chơi"

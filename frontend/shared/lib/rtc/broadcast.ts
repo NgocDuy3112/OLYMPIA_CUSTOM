@@ -27,7 +27,7 @@ export function useSelfCam(): SelfBroadcast | null {
 export function useSelfBroadcast(matchId: string): SelfBroadcast {
     const { room, status, error } = useRtcRoom({
         enabled: Boolean(matchId),
-        autoSubscribe: false,
+        autoSubscribe: true,
         getToken: () => fetchPlayerRtcToken(matchId),
         resetKey: matchId,
     })
@@ -67,10 +67,10 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
                 setMediaError(mediaErrorOf(e))
             }
             try {
-                let on = micIntent.current
-                if (speakGate.current === false) on = false
-                await room.localParticipant.setMicrophoneEnabled(on)
-                setMicOn(on)
+                let publish = micIntent.current
+                if (speakGate.current === false) publish = false
+                await room.localParticipant.setMicrophoneEnabled(publish)
+                setMicOn(micIntent.current)
             } catch (e) {
                 setMediaError((prev) => prev ?? mediaErrorOf(e))
             }
@@ -94,8 +94,10 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
                     const next = msg.on
                     micIntent.current = next
                     setMicOn(next)
+                    let publish = next
+                    if (speakGate.current === false) publish = false
                     void room.localParticipant
-                        .setMicrophoneEnabled(next)
+                        .setMicrophoneEnabled(publish)
                         .then(() => reportOwnState(room, "device_mic", next))
                 }
 
@@ -181,13 +183,12 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
     const setSpeakGate = useCallback((allowed: boolean | null) => {
         if (speakGate.current === allowed) return
         speakGate.current = allowed
-        let on = micIntent.current
-        if (allowed === false) on = false
-        setMicOn(on)
+        let publish = micIntent.current
+        if (allowed === false) publish = false
         const active = enabledFor.current
         if (active) {
             void active.localParticipant
-                .setMicrophoneEnabled(on)
+                .setMicrophoneEnabled(publish)
                 .catch((e: unknown) => setMediaError(mediaErrorOf(e)))
         }
     }, [])
