@@ -38,6 +38,8 @@ internal sealed class PgLiveTx(
     AOCDbContext db, Guid matchId, MatchLiveEntity row, List<VerdictChange> verdictChanges)
     : ILiveTx<JsonElement>
 {
+    private readonly QuestionUsageRecorder usage = new(db, matchId);
+
     /// <summary>Match events written by this transaction — flushed to the match log
     /// stream only after the surrounding transaction commits.</summary>
     public List<MatchEventEntity> RecordedEvents { get; } = [];
@@ -60,6 +62,7 @@ internal sealed class PgLiveTx(
         row.Archive = JsonSerializer.SerializeToElement(next.Archive, JsonApi.Options);
         row.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        await usage.RecordAsync(next.RoundId, next.State);
     }
 
     public async Task RecordFacts(List<LiveFact> facts)

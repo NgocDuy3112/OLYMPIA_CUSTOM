@@ -2,6 +2,7 @@ import { ComposeGroup } from "@/components/compose-group"
 import { MathText } from "@shared/ui/math-text"
 import type { RoundConfig } from "@/lib/tournament"
 import { requiredFor, toComposeRows, type Entry, type TabDef } from "../model"
+import { markPlayed } from "../model/usage"
 
 export function GroupPanes({
     tab,
@@ -10,6 +11,7 @@ export function GroupPanes({
     editable,
     rules,
     playerCount,
+    played,
     onRemove,
 }: {
     tab: TabDef
@@ -18,6 +20,7 @@ export function GroupPanes({
     editable: boolean
     rules: Record<string, RoundConfig> | null | undefined
     playerCount: number
+    played?: Set<string>
     onRemove: (bucket: string, rowId: string) => void
 }) {
     return (
@@ -39,7 +42,7 @@ export function GroupPanes({
                         typeLabel={typeLabel}
                         filled={filled}
                         required={required}
-                        rows={toComposeRows(entries)}
+                        rows={markPlayed(toComposeRows(entries), played)}
                         editable={editable}
                         onRemove={(rowId) => onRemove(group.bucket, rowId)}
                         emptyHint={emptyHint}
