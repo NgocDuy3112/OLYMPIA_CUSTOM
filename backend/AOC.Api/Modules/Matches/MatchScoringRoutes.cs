@@ -20,14 +20,29 @@ public static class MatchScoringRoutes
             var scoring = http.RequestServices.GetRequiredService<MatchScoringService>();
 
             var input = MatchSchemas.ParseSetResults(body);
-            var match = await scoring.SetMatchResultsAsync(tournamentId, matchId, input.Totals);
+            var results = http.RequestServices.GetRequiredService<MatchResultsService>();
+            var match = await results.SaveAsync(tournamentId, matchId, input.Totals);
 
+            var action = match.Status == MatchStatus.FINISHED
+                ? "match_results_corrected"
+                : "match_results_saved";
             var audit = http.RequestServices.GetRequiredService<AuditService>();
-            await audit.AuditAsync(http, AuditTarget.Match(matchId), "match_results_saved",
+            await audit.AuditAsync(http, AuditTarget.Match(matchId), action,
                 new MatchResultsSavedAudit(tournamentId, Manual: true,
                     input.Totals.Select(t => new MatchTotalAudit(t.UserId, t.Score)).ToList()));
 
             return Results.Json(match, JsonApi.Options);
+        });
+
+        app.MapGet("/portal/tournaments/{tournamentId}/matches/{matchId}/results", async (HttpContext http) =>
+        {
+            var tournamentId = Validate.RouteUuid(http, "tournamentId");
+            var matchId = Validate.RouteUuid(http, "matchId");
+            await MatchEndpoints.RequireAsync(http, tournamentId, matchId, write: false);
+            var scoring = http.RequestServices.GetRequiredService<MatchScoringService>();
+
+            return Results.Json(new { items = await scoring.ResultsAsync(tournamentId, matchId) },
+                JsonApi.Options);
         });
 
         app.MapPatch("/portal/tournaments/{tournamentId}/matches/{matchId}/status", async (HttpContext http) =>

@@ -178,10 +178,32 @@ export function useSetMatchResults(tournamentId: string) {
                 method: "POST",
                 body: JSON.stringify({ totals: input.totals }),
             }),
-        onSuccess: () => {
+        onSuccess: (_data, input) => {
             void queryClient.invalidateQueries({ queryKey: ["matches", tournamentId] })
             void queryClient.invalidateQueries({ queryKey: ["standings", tournamentId] })
+            void queryClient.invalidateQueries({ queryKey: ["match-results", tournamentId, input.matchId] })
         },
+    })
+}
+
+export interface StoredResult {
+    kind: string
+    userId: string
+    totalScore: number
+    rank: number
+    roundScores: Record<string, number>
+}
+
+/** The totals a match was closed with — the starting point for correcting them. */
+export function useMatchResults(tournamentId: string, matchId: string, enabled: boolean) {
+    return useQuery({
+        queryKey: ["match-results", tournamentId, matchId],
+        queryFn: () =>
+            api<{ items: StoredResult[] }>(
+                `/portal/tournaments/${tournamentId}/matches/${matchId}/results`
+            ),
+        enabled: enabled && Boolean(tournamentId && matchId),
+        staleTime: 10_000,
     })
 }
 

@@ -106,15 +106,25 @@ public sealed class MatchScoringService(AOCDbContext db)
             : throw new MatchError(MatchErrorCode.NOT_READY,
                 $"match {matchId} has an answer to question {answer.QuestionId} that is not one of its questions");
 
+    /// <summary>
+    /// The totals the match was closed with, so a finished match can show what it recorded
+    /// instead of an empty panel — and so a correction starts from those numbers rather than
+    /// from blank inputs.
+    /// </summary>
+    public async Task<List<ResultEntry>> ResultsAsync(string tournamentId, string matchId)
+    {
+        await MatchAsync(tournamentId, matchId);
+        var row = await db.MatchResults.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.MatchId == Guid.Parse(matchId));
+        if (row is null) return [];
+        return JsonDefaults.Deserialize<List<ResultEntry>>(row.Results) ?? [];
+    }
+
     public async Task<MatchEntity> SetMatchResultsAsync(string tournamentId, string matchId,
         List<(string UserId, int Score)> totals)
     {
         var mid = Guid.Parse(matchId);
         var match = await MatchAsync(tournamentId, matchId);
-
-        if (match.Status == MatchStatus.FINISHED)
-            throw new MatchError(MatchErrorCode.VALIDATION,
-                "match is already finished; results are frozen");
 
         var seated = MatchScoring.CompetitorsOf(
             match.PlayersList, await RosterOfAsync(match.TournamentId));
