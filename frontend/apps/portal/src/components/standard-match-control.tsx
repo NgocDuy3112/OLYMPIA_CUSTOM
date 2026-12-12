@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Badge } from "@shared/ui/badge"
 import { Button } from "@shared/ui/button"
 import { Input } from "@shared/ui/input"
-import { useEnrolled, useSetMatchResults, useTransitionMatch } from "@/lib/tournament"
+import { useEnrolled, useMatchResults, useSetMatchResults, useTransitionMatch } from "@/lib/tournament"
 import type { MatchSummary } from "@/lib/tournament"
 
 
@@ -17,7 +17,15 @@ export function StandardMatchControl({
     const enrolled = useEnrolled(tournamentId)
     const transition = useTransitionMatch(tournamentId)
     const save = useSetMatchResults(tournamentId)
+    const finished = match.status === "FINISHED"
+    const stored = useMatchResults(tournamentId, match.id, finished)
     const [scores, setScores] = useState<Record<string, string>>({})
+    const [correcting, setCorrecting] = useState(false)
+
+    const storedScores = new Map(
+        (stored.data?.items ?? []).map((row) => [row.userId, String(row.totalScore)])
+    )
+    const valueOf = (userId: string) => scores[userId] ?? storedScores.get(userId) ?? ""
 
     const names = new Map(
         (enrolled.data?.items ?? []).map((row) => [row.userId, row.displayName])
@@ -39,8 +47,13 @@ export function StandardMatchControl({
             matchId: match.id,
             totals: seated.map((player) => ({
                 userId: player.id,
-                score: Number(scores[player.id] ?? 0),
+                score: Number(valueOf(player.id) || 0),
             })),
+        }, {
+            onSuccess: () => {
+                setCorrecting(false)
+                setScores({})
+            },
         })
     }
 
@@ -65,7 +78,7 @@ export function StandardMatchControl({
                             type="number"
                             inputMode="numeric"
                             className="w-28"
-                            value={scores[player.id] ?? ""}
+                            value={valueOf(player.id)}
                             placeholder="0"
                             onChange={(event) =>
                                 setScores((state) => ({ ...state, [player.id]: event.target.value }))
@@ -83,12 +96,61 @@ export function StandardMatchControl({
             </div>
         </>
     )
-    if (match.status === "FINISHED") {
+    if (finished && !correcting) {
         resultSlot = (
-            <p className="text-sm text-muted-foreground">
-                <Badge variant="secondary" className="mr-2">Đã kết thúc</Badge>
-                Kết quả đã được ghi nhận — bảng xếp hạng và bracket đọc từ đây.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                    <Badge variant="secondary" className="mr-2">Đã kết thúc</Badge>
+                    Kết quả đã được ghi nhận — bảng xếp hạng và bracket đọc từ đây.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => setCorrecting(true)}>
+                    Sửa kết quả
+                </Button>
+            </div>
+        )
+    }
+    if (finished && correcting) {
+        resultSlot = (
+            <>
+                <p className="text-sm font-semibold">Sửa kết quả trận</p>
+                <p className="mb-3 mt-1 text-sm text-muted-foreground">
+                    Trận đã kết thúc. Sửa điểm tổng của từng thí sinh, lưu lại là bảng xếp hạng
+                    và bracket được tính lại từ con số mới — thao tác này ghi vào nhật ký trận.
+                </p>
+                <div className="flex flex-col gap-3">
+                    {seated.map((player) => (
+                        <label key={player.id} className="flex items-center gap-3 text-sm">
+                            <span className="w-40 truncate">{names.get(player.id) ?? player.id}</span>
+                            <Input
+                                type="number"
+                                inputMode="numeric"
+                                className="w-28"
+                                value={valueOf(player.id)}
+                                placeholder="0"
+                                onChange={(event) =>
+                                    setScores((state) => ({ ...state, [player.id]: event.target.value }))
+                                }
+                                aria-label={`Điểm của ${names.get(player.id) ?? player.id}`}
+                            />
+                        </label>
+                    ))}
+                </div>
+                {saveError && <p role="alert" className="mt-3 text-sm text-destructive">{saveError}</p>}
+                <div className="mt-4 flex justify-end gap-2">
+                    <Button
+                        variant="ghost"
+                        onClick={() => {
+                            setCorrecting(false)
+                            setScores({})
+                        }}
+                    >
+                        Hủy
+                    </Button>
+                    <Button onClick={submitResults} disabled={save.isPending || seated.length === 0}>
+                        {save.isPending ? "Đang lưu…" : "Lưu kết quả mới"}
+                    </Button>
+                </div>
+            </>
         )
     }
 

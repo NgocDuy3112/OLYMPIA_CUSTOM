@@ -173,6 +173,37 @@ public class MatchTransitionTests
     }
 
     [DbFact]
+    public async Task A_finished_match_takes_a_corrected_result_and_recomputes_the_table()
+    {
+        var seeded = await SeedAsync();
+
+        using var db = AuthTestDb.OpenDb();
+        await Service(db).TransitionMatchAsync(
+            seeded.TournamentId.ToString(), seeded.MatchId.ToString(), "FINISHED");
+
+        db.ChangeTracker.Clear();
+        var scoring = new MatchScoringService(db);
+        var results = new MatchResultsService(db, scoring, new StandingsService(db));
+        await results.SaveAsync(seeded.TournamentId.ToString(), seeded.MatchId.ToString(),
+            [
+                (seeded.FirstPlayerId.ToString(), 10),
+                (seeded.SecondPlayerId.ToString(), 40)
+            ]);
+
+        db.ChangeTracker.Clear();
+        var stored = await scoring.ResultsAsync(seeded.TournamentId.ToString(), seeded.MatchId.ToString());
+        var leader = stored.Single(row => row.UserId == seeded.SecondPlayerId.ToString());
+        Assert.Equal(40, leader.TotalScore);
+        Assert.Equal(1, leader.Rank);
+
+        var standings = await db.TournamentStandings.AsNoTracking()
+            .Where(s => s.TournamentId == seeded.TournamentId)
+            .OrderBy(s => s.Rank)
+            .ToListAsync();
+        Assert.Equal(seeded.SecondPlayerId, standings[0].UserId);
+    }
+
+    [DbFact]
     public async Task Two_concurrent_finish_presses_produce_one_result_and_no_error()
     {
         var seeded = await SeedAsync();
