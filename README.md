@@ -93,6 +93,52 @@ to pick the wider cookie up.
 
 Local development is unchanged (Vite servers with prefix proxies, below).
 
+### Two audio paths, and only one of them makes sound
+
+LiveKit and Discord both exist, and they do not carry the same thing — knowing which is which
+saves a bad show.
+
+| | carries | the app plays it? |
+|---|---|---|
+| **LiveKit** | each contestant's mic and camera, published from their own browser; the desk, the other seats and the LED subscribe | **No.** Remote audio is subscribed and its volume is managed, but nothing ever attaches it to an `<audio>` element, so no LiveKit sound leaves a speaker. Camera tracks *are* attached (lobby tiles, seat cards). |
+| **Discord** | nothing inside the API. The bot posts channel messages and PATCHes a member's `mute`/`deaf` — no audio ingress, no audio egress | — |
+| **SFX** | cue files from the bucket, pushed as an `sfx` frame with a presigned URL | Yes, on the console and LED hubs only |
+
+So the voice everybody actually hears in the room is **Discord's**, and the app's audio gating
+(`audioGate`, `mediaPolicy`, `device_audio`, deafen) currently controls subscription, bandwidth
+and badges — not audibility. Two rules follow:
+
+- **Never make one machine play both paths.** WebRTC's echo canceller only knows its own output;
+  with Discord in the speakers as well you get comb filtering, then howling. If in-app audio is
+  ever turned on, attach it on the **console and LED only** and leave the player deck
+  publish-only — that is also the only shape where the mic loop cannot close.
+- **The contestant's mic must be published for anything downstream to exist** — recording,
+  transcription, replay all read LiveKit, not Discord.
+
+### What the desk can see
+
+- **Which questions were played.** `match_question_usage` gets one row per question the moment it
+  enters play, written inside the same transaction as the round state (`QuestionUsageRecorder`).
+  The match's "Câu hỏi" tab shows `đã chơi N/M` and marks each played line. Matches played before
+  the recorder existed are backfilled from `answers` and pick/buzz/power events and marked
+  `source = 'backfill'`: an old row only promises *somebody played it*, because a question opened
+  with nobody answering left no other trace.
+- **A finished match's result can be corrected.** "Sửa kết quả" opens the totals it was closed
+  with, and saving recomputes the standings in the same transaction (`MatchResultsService`);
+  the audit action is `match_results_corrected`, distinct from the first `match_results_saved`.
+- **The contestant's own trace.** The player app reports what its browser did — a draft snapshot
+  at most every 500ms (so a draft typed and erased survives), focus/blur, tab visibility, tagged
+  clicks and submits, and when the live socket opened or dropped — to
+  `POST /api/matches/:id/player-events`, batched, and the API keeps it append-only in
+  `match_player_events`. Read it in the match's **Nhật ký** tab (seat filter, live polling) or
+  from the console's match-log panel ("Nhật ký thí sinh"). Payloads over 2KB are truncated and
+  marked; a failed flush is dropped, because the log describes the match and never blocks it.
+  Not captured: keystrokes faster than the snapshot window, the mouse, or anything outside the
+  page.
+- **Retention.** `match_player_events` and `audit_events` are pruned by the same daily sweep —
+  `AUDIT_RETENTION_DAYS`, default 180; `0` disables both. Answers, events and match results are
+  not pruned by it.
+
 ### The host shape is tested, not remembered
 
 `deploy/hosts.json` is the shape above as data: host → app → the prefixes it forwards.
@@ -217,6 +263,14 @@ The egress worker is **out of docker-compose**: it rendered the audience page in
 
 - Capture the **audience** tab, not the console — it is literally the same picture the venue sees.
 - Use OBS *Application Audio Capture* on that tab for the room mix and the SFX; keep the tab visible — a hidden/minimized Chrome tab freezes its video.
+
+**Instant replay** is OBS's own replay buffer today. LiveKit egress could serve it properly —
+`EgressServiceClient` is already in the backend's SDK and an egress recording can emit segmented
+HLS, which a console player can seek back ~30s without closing the file — but it costs a second
+heavy container (Chromium for a room composite), a storage volume, and a cleanup job, which is
+why the egress worker left this compose file in the first place. Whoever turns it back on has to
+know one thing: the recording's audio comes from LiveKit, so during Về đích the answering seat
+must be allowed to publish (see "Two audio paths"), otherwise the replay of the answer is silent.
 
 ## Sound effects (SFX)
 
