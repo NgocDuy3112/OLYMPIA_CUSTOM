@@ -285,6 +285,20 @@ public class MatchVoiceEntity
     public DateTime UpdatedAt { get; set; }
 }
 
+/// <summary>One thing a contestant's browser did, batched from the client and kept append-only.</summary>
+public class MatchPlayerEventEntity
+{
+    public long Seq { get; set; }
+    public Guid MatchId { get; set; }
+    public Guid UserId { get; set; }
+    public string? RoundId { get; set; }
+    public Guid? QuestionId { get; set; }
+    public string Kind { get; set; } = "";
+    public JsonElement? Payload { get; set; }
+    public DateTime? ClientAt { get; set; }
+    public DateTime At { get; set; }
+}
+
 public class MatchStatEntity
 {
     public Guid MatchId { get; set; }

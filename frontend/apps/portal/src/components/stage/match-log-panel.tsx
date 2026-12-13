@@ -4,6 +4,7 @@ import { useMatchAuditLog } from "@shared/http/match-log";
 import { DECK_PAD, TYPE, pt } from "@shared/deck/geometry";
 import type { MatchLogItem } from "@shared/wire/match-log";
 import { ACTION_LABELS } from "./action-labels";
+import { PlayerLogDialog } from "@/features/player-log/PlayerLogDialog";
 
 function timeOf(at: string, withMs = false): string {
   const date = new Date(at);
@@ -72,7 +73,12 @@ function LogLine({ entry }: { entry: MatchLogItem }) {
   );
 }
 
-export function MatchLogPanel({ matchId }: { matchId: string }) {
+export function MatchLogPanel({ matchId, tournamentId, seats, live }: {
+  matchId: string;
+  tournamentId?: string;
+  seats?: Array<{ id: string; name?: string }>;
+  live?: boolean;
+}) {
   const log = useMatchAuditLog(matchId);
   const listRef = useRef<HTMLOListElement>(null);
   const items = log.data?.items ?? [];
@@ -128,6 +134,16 @@ export function MatchLogPanel({ matchId }: { matchId: string }) {
       aria-label="Nhật ký trận đấu"
       className="flex min-h-0 flex-1 flex-col gap-[0.5cqw]"
     >
+      {tournamentId && seats && (
+        <div className="flex items-center justify-end px-[0.5cqw]">
+          <PlayerLogDialog
+            tournamentId={tournamentId}
+            matchId={matchId}
+            seats={seats}
+            live={live === true}
+          />
+        </div>
+      )}
       {body}
     </section>
   );

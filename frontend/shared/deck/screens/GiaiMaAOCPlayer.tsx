@@ -42,10 +42,12 @@ export function GiaiMaAOCPlayer({ ctx }: { ctx: GiaiMaPlayerCtx }) {
         )
     } else if (keyword && !keywordSubmitted) {
         keywordSlot = (
-            <KeywordBox
-                busy={keywordBusy}
-                onSubmit={(text) => submitKeyword(keyword.questionId, text)}
-            />
+            <div data-log-question={keyword.questionId}>
+                <KeywordBox
+                    busy={keywordBusy}
+                    onSubmit={(text) => submitKeyword(keyword.questionId, text)}
+                />
+            </div>
         )
     }
 

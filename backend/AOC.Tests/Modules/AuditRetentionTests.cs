@@ -18,6 +18,7 @@ public class AuditRetentionTests
         services.AddSingleton(db);
         services.AddSingleton(AuditExportOptions.Default);
         services.AddScoped<AuditEventStore>();
+        services.AddScoped<AOC.Api.Modules.Live.PlayerEventStore>();
         var provider = services.BuildServiceProvider();
         return new AuditRetentionService(
             provider.GetRequiredService<IServiceScopeFactory>(),

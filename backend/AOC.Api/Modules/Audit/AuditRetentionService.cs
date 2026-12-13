@@ -1,3 +1,4 @@
+using AOC.Api.Modules.Live;
 using AOC.Infrastructure.Data;
 
 namespace AOC.Api.Modules.Audit;
@@ -66,8 +67,20 @@ public sealed class AuditRetentionService(
             removed += batch;
         }
 
+        var events = scope.ServiceProvider.GetRequiredService<PlayerEventStore>();
+        var pruned = 0;
+        while (true)
+        {
+            var batch = await events.DeleteOlderThanAsync(cutoff, BatchSize, token);
+            if (batch == 0) break;
+            pruned += batch;
+        }
+
         if (removed > 0)
             logger.LogInformation("audit retention removed {Rows} events older than {Cutoff:o}", removed, cutoff);
-        return removed;
+        if (pruned > 0)
+            logger.LogInformation("audit retention removed {Rows} contestant events older than {Cutoff:o}",
+                pruned, cutoff);
+        return removed + pruned;
     }
 }
