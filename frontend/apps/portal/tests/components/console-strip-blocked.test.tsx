@@ -18,6 +18,8 @@ const ACTIONS: StripItem[] = [
 function controlOf(blocked: boolean): ConsoleControl {
     return {
         matchId: "m1",
+        tournamentId: "t1",
+        seats: [],
         blocked,
         holding: !blocked,
         controllerName: blocked ? "Operator" : null,

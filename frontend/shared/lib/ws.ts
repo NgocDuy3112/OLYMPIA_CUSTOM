@@ -110,6 +110,23 @@ function envelopeOf(frame: Frame): unknown {
     return frame.arguments[0]
 }
 
+const statusListeners = new Set<(status: StreamStatus) => void>()
+
+/**
+ * Status transitions of any socket this app dials, for observers that are not the screen
+ * itself — the contestant's own log records when the live feed came and went.
+ */
+export function onSocketStatus(listener: (status: StreamStatus) => void): () => void {
+    statusListeners.add(listener)
+    return () => {
+        statusListeners.delete(listener)
+    }
+}
+
+function announceStatus(status: StreamStatus): void {
+    for (const listener of statusListeners) listener(status)
+}
+
 export type StreamStatus =
     | "idle"
     | "connecting"
@@ -183,7 +200,10 @@ export function useHubInvoker(
         }
 
         const thisRun = run
-        const report = (next: StreamStatus) => setReported({ run: thisRun, status: next })
+        const report = (next: StreamStatus) => {
+            setReported({ run: thisRun, status: next })
+            announceStatus(next)
+        }
 
         let socket: WebSocket | null = null
         let stopped = false

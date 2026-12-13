@@ -51,7 +51,11 @@ export function AnswerBand({ question, answered, disabled, busy, error, onSubmit
     if (error) textPlaceholder = "Bấm nút Gửi để thử lại"
 
     return (
-        <div className="flex w-full items-center gap-[1cqw]" aria-busy={busy === true}>
+        <div
+            className="flex w-full items-center gap-[1cqw]"
+            aria-busy={busy === true}
+            data-log-question={qid !== "" ? qid : undefined}
+        >
             <input
                 type="text"
                 value={state.text}
@@ -73,6 +77,8 @@ export function AnswerBand({ question, answered, disabled, busy, error, onSubmit
                 onClick={() => send({ text: state.text.trim() })}
                 className={submitClass(Boolean(state.text.trim()) && !disabled && !busy)}
                 style={{ fontSize: pt(TYPE.label), borderRadius: STRIP_R }}
+                data-log-click="Gửi đáp án"
+                data-log-kind="submit"
             >
                 {sendLabel}
             </button>
@@ -174,6 +180,8 @@ export function KeywordBox({ busy, onSubmit }: { busy: boolean; onSubmit: (text:
                 title={submitTitle}
                 className={submitClass(!busy && Boolean(draft.text.trim()))}
                 style={{ fontSize: pt(TYPE.label), borderRadius: STRIP_R }}
+                data-log-click="Nộp từ khoá"
+                data-log-kind="submit"
             >
                 {submitLabel}
             </button>

@@ -89,6 +89,7 @@ builder.Services.AddScoped<MatchesService>();
 builder.Services.AddScoped<MatchAssemblyService>();
 builder.Services.AddScoped<MatchQuestionUsageService>();
 builder.Services.AddScoped<MatchResultsService>();
+builder.Services.AddScoped<PlayerEventStore>();
 builder.Services.AddScoped<MatchScoringService>();
 builder.Services.AddScoped<ContestantVoidService>();
 builder.Services.AddScoped<MatchTransitionService>();
@@ -147,6 +148,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("live30", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy("player-events", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 240, Window = TimeSpan.FromMinutes(1) }));
     options.AddPolicy("mcp120", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
@@ -195,6 +199,7 @@ app.MapQuestionRoutes();
 app.MapQuestionStagingRoutes();
 app.MapMatchRoutes();
 app.MapMatchQuestionUsageRoutes();
+app.MapPlayerEventRoutes();
 app.MapMatchAssemblyRoutes();
 app.MapMatchScoringRoutes();
 app.MapAssemblePatchRoutes();

@@ -25,6 +25,7 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
     public DbSet<MatchEventEntity> MatchEvents => Set<MatchEventEntity>();
     public DbSet<MatchLiveEntity> MatchLive => Set<MatchLiveEntity>();
     public DbSet<MatchAssemblyEventEntity> MatchAssemblyEvents => Set<MatchAssemblyEventEntity>();
+    public DbSet<MatchPlayerEventEntity> MatchPlayerEvents => Set<MatchPlayerEventEntity>();
 
     public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
     public DbSet<PasswordResetCodeEntity> PasswordResetCodes => Set<PasswordResetCodeEntity>();
@@ -193,6 +194,17 @@ public class AOCDbContext(DbContextOptions<AOCDbContext> options) : DbContext(op
             e.ToTable("tournament_standings");
             e.HasKey(x => new { x.TournamentId, x.UserId });
             e.Property(x => x.ComputedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<MatchPlayerEventEntity>(e =>
+        {
+            e.ToTable("match_player_events");
+            e.HasKey(x => x.Seq);
+            e.Property(x => x.Seq).ValueGeneratedOnAdd();
+            e.Property(x => x.Kind).IsRequired();
+            e.Property(x => x.At).HasDefaultValueSql("now()");
+            e.HasIndex(x => new { x.MatchId, x.At });
+            e.HasIndex(x => new { x.MatchId, x.UserId, x.At });
         });
 
         modelBuilder.Entity<MatchVoiceEntity>(e =>

@@ -33,7 +33,16 @@ export function ConsoleStage({ rail, actions, flash, actionSignals, children }: 
     return (
         <>
             <ActionFlashContext.Provider value={seatFlash}>
-                <StageLayout rail={control ? <>{rail}<MatchLogPanel matchId={control.matchId} /></> : rail}>
+                <StageLayout rail={control
+                    ? <>{rail}
+                        <MatchLogPanel
+                            matchId={control.matchId}
+                            tournamentId={control.tournamentId}
+                            seats={control.seats}
+                            live
+                        />
+                    </>
+                    : rail}>
                     {children}
                     <div className="flex min-w-0 flex-wrap items-center gap-[1cqw] overflow-x-auto">
                         <Strip items={items} />

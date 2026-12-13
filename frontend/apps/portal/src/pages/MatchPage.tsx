@@ -7,6 +7,7 @@ import { useMatches, useTournament } from "@/lib/tournament"
 import { StandardMatchControl, StatusBadge } from "@/components/standard-match-control"
 import { MatchQuestionSurface } from "@/features/match-question/view/MatchQuestionSurface"
 import { MatchConfigTab } from "@/components/match-config-tab"
+import { PlayerLogPanel } from "@/features/player-log/PlayerLogPanel"
 
 
 const crumbs = "flex items-center gap-1.5 text-sm text-muted-foreground"
@@ -58,7 +59,7 @@ export function MatchPage() {
         )
     }
 
-    let defaultTab: "cau-hoi" | "ket-qua" | "cau-hinh" = "ket-qua"
+    let defaultTab: "cau-hoi" | "ket-qua" | "nhat-ky" | "cau-hinh" = "ket-qua"
     if (match.status === "UPCOMING") defaultTab = "cau-hoi"
 
     return (
@@ -83,6 +84,7 @@ export function MatchPage() {
                 <TabsList variant="line" className="justify-start gap-6 border-b">
                     <TabsTrigger value="cau-hoi">Câu hỏi</TabsTrigger>
                     <TabsTrigger value="ket-qua">Kết quả</TabsTrigger>
+                    <TabsTrigger value="nhat-ky">Nhật ký</TabsTrigger>
                     <TabsTrigger value="cau-hinh">Cấu hình</TabsTrigger>
                 </TabsList>
 
@@ -92,6 +94,15 @@ export function MatchPage() {
 
                 <TabsContent value="ket-qua">
                     <StandardMatchControl tournamentId={tournamentId!} match={match} />
+                </TabsContent>
+
+                <TabsContent value="nhat-ky">
+                    <PlayerLogPanel
+                        tournamentId={tournamentId!}
+                        matchId={match.id}
+                        seats={match.players.map((seat) => ({ id: seat.userId }))}
+                        live={match.status === "LIVE"}
+                    />
                 </TabsContent>
 
                 <TabsContent value="cau-hinh">

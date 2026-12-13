@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react"
 import { gateOf } from "@/lib/player-gate"
 import { usePlayerModel } from "@/hooks/use-player-model"
 import { useSelfCam } from "@shared/lib/rtc"
+import { usePlayerTelemetry } from "@shared/lib/telemetry"
 import type { StreamStatus } from "@shared/lib/ws"
 import { useExitGuard } from "@shared/lib/exit-guard"
 import { StageShell } from "@shared/deck/stage-shell"
@@ -50,6 +51,7 @@ function PlayerShellBody({ matchId }: { matchId: string }) {
 
     const roundRunning = model.v !== undefined && !isWaitingStage(model.v.stage)
     useExitGuard(roundRunning, EXIT_WARNING)
+    usePlayerTelemetry(matchId, model.v?.roundId ?? null, model.v !== undefined)
 
     const setSpeakGate = useSelfCam()?.setSpeakGate
     const setAudioGate = useSelfCam()?.setAudioGate

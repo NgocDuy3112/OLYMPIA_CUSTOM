@@ -31,6 +31,8 @@ function startRefusal(error: Error): string {
 
 export interface ConsoleControl {
     matchId: string
+    tournamentId: string
+    seats: Array<{ id: string; name: string }>
     blocked: boolean
     holding: boolean
     controllerName: string | null
@@ -155,6 +157,8 @@ export function useConsoleModel(tournamentId: string, matchId: string): ConsoleM
     }
     const control: ConsoleControl = {
         matchId,
+        tournamentId,
+        seats: (v?.projection.table ?? []).map((row) => ({ id: row.id, name: row.displayName })),
         blocked,
         holding: !blocked,
         controllerName,

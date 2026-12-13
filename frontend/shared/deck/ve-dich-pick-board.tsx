@@ -74,6 +74,7 @@ export function VeDichPickBoard({ cells, pickedIds, values, locked, full, onPick
                                 aria-pressed={onPick ? picked : undefined}
                                 className={cellTone(where, picked, onPick)}
                                 style={{ ...DECK_PAD, gridColumn: `span ${row.span}` }}
+                                data-log-click={onPick ? `Chọn ô ${cell.value} điểm` : undefined}
                             >
                                 <b className="font-display leading-none" style={{ fontSize: pt(TYPE.value) }}>{cell.value}</b>
                             </button>
