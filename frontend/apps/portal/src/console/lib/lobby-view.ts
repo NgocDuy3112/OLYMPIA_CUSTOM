@@ -21,18 +21,11 @@ export function lobbyViewOf(input: LobbyViewInput): LobbyData {
             const row = { ...seat, video: input.videoOf(seat.id) }
             if (!controls) return row
             const voice = input.voice?.[seat.id]
-            let micOn = controls.isMicOn
-            let audioMuted = controls.isAudioMuted
-            if (voice) {
-                micOn = voice.micOn
-                audioMuted = voice.deafen
-            }
+            const audioMuted = voice ? voice.deafen : controls.isAudioMuted
             return {
                 ...row,
-                micOn,
                 audioMuted,
                 videoHidden: controls.isVideoHidden,
-                onToggleMic: () => controls.togglePlayerMic(seat.id),
                 onToggleAudio: () => controls.togglePlayerAudio(seat.id),
                 onToggleVideo: () => controls.togglePlayerVideo(seat.id),
             }

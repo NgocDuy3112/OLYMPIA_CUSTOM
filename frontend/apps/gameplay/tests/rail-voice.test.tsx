@@ -44,15 +44,15 @@ function view(over: Partial<PlayerView> = {}): PlayerView {
 }
 
 describe("player deck — the voice mark matches the console's", () => {
-    it("marks the peer whose mic is closed and whose ear is deafened", () => {
+    it("marks the peer whose ear is deafened, and never a mic — the mic is Discord's", () => {
         peers.clear()
         peers.set("u2", { isMicOn: false, isAudioMuted: true })
 
         const { container } = render(<Rail view={view()} myId="u1" />)
 
-        const mark = screen.getByLabelText("Bình: tắt mic, tắt tiếng")
-        expect(mark.querySelector(".lucide-mic-off")).not.toBeNull()
+        const mark = screen.getByLabelText("Bình: tắt tiếng")
         expect(mark.querySelector(".lucide-volume-x")).not.toBeNull()
+        expect(container.querySelector(".lucide-mic-off")).toBeNull()
         expect(container.querySelectorAll("[aria-label*='tắt']")).toHaveLength(1)
     })
 
@@ -75,8 +75,7 @@ describe("player deck — the voice mark matches the console's", () => {
         })
         render(<Rail view={withVoice} myId={null} />)
 
-        const mark = screen.getByLabelText("Bình: tắt mic, tắt tiếng")
-        expect(mark.querySelector(".lucide-mic-off")).not.toBeNull()
+        const mark = screen.getByLabelText("Bình: tắt tiếng")
         expect(mark.querySelector(".lucide-volume-x")).not.toBeNull()
     })
 
@@ -86,12 +85,12 @@ describe("player deck — the voice mark matches the console's", () => {
 
         const withVoice = view({
             voice: {
-                u2: { micOn: false, deafen: false },
+                u2: { micOn: false, deafen: true },
             },
         })
         render(<Rail view={withVoice} myId="u1" />)
 
-        expect(screen.getByLabelText("Bình: tắt mic")).toBeTruthy()
+        expect(screen.getByLabelText("Bình: tắt tiếng")).toBeTruthy()
     })
 
     it("marks the player's own card from their broadcast, not from the peer map", () => {

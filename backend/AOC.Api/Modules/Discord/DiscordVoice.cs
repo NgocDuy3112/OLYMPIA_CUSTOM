@@ -16,11 +16,14 @@ namespace AOC.Api.Modules.Discord;
 /// </summary>
 public interface IDiscordVoice
 {
-    /// <summary>Post-commit hook for every applied live action. No-op for other rounds.</summary>
+    /// <summary>Post-commit hook for every applied live action.</summary>
     void PostApply(Guid matchId, string roundId, LiveRecord<JsonElement> record, LiveAction action);
 
-    /// <summary>A player just buzzed: everyone back to audible, pending timer dropped.</summary>
-    void OnBuzz(Guid matchId);
+    /// <summary>A player just buzzed: that seat is the only one audible from here on.</summary>
+    void OnBuzz(Guid matchId, string buzzerUserId);
+
+    /// <summary>The match is over: nobody may be left muted in the voice channel.</summary>
+    void OnMatchEnded(Guid matchId);
 
     /// <summary>False when the bot has no token: the announce endpoint refuses instead of lying.</summary>
     bool Enabled { get; }
@@ -33,19 +36,16 @@ public interface IDiscordVoice
 }
 
 /// <summary>
-/// Voice state for Về Đích Riêng (phase 2) only, per the owner's rule:
+/// The contestants speak through Discord, so the bot is the mic gate: one seat may be audible at
+/// a time, and that seat comes from the round state, never from an action name.
 ///
-/// * "Đếm giờ" (<c>ve-dich.startClock</c>) → server-mute + deafen
-///   every seated contestant except the current player (the one answering out loud, who is
-///   made audible explicitly so a stale mute can never silence the speaker);
-/// * "Mở chuông" (<c>ve-dich.closeCurrentAnswer</c>) → the 5 s buzz window, then everyone
-///   mic- and deafen-audible again on a timer;
-/// * a buzz (<c>ve-dich.buzz</c>) → everyone audible again;
-/// * every way a question/turn/round can end → timer dropped + everyone audible (safety net:
-///   a contestant must never be left muted when the console skips the buzz stage).
-///
-/// Về Đích Chung (phase 1) is graded by the console's ticks, not spoken: nothing is muted
-/// there, so the room stays audible while the operator reads each seat's verdict.
+/// * Khởi động Riêng → the player whose run is active is the only one unmuted.
+/// * Về Đích Riêng (phase 2) → while a question is open the answerer is audible, the buzz window
+///   mutes everyone, and once someone buzzes only that buzzer is audible.
+/// * Everywhere else (Khởi động Chung, Vượt chướng ngại vật, Giải mã, Về Đích Chung, picking
+///   between questions) nobody speaks out loud: the room is left as it is, except that the round
+///   ending — <c>roundGoTo</c>, <c>roundWaiting</c>, any <c>endRound</c> — and the match finishing
+///   unmute everyone, so a contestant can never be left muted after the round they were in.
 ///
 /// The guild to act in is the match's tournament's own (<c>tournaments.discord_guild_id</c>)
 /// when set, else the env default (<c>DISCORD_GUILD_ID</c>); with no guild anywhere the
@@ -54,17 +54,14 @@ public interface IDiscordVoice
 /// Camera is deliberately absent: Discord's API only exposes <c>mute</c>, <c>deaf</c> and
 /// <c>channel_id</c> on a guild member — a bot cannot switch a contestant's camera off.
 ///
-/// Three invariants, each pinned by a test:
+/// Invariants, each pinned by a test:
 /// 1. **Never blocks the game.** Every method returns void and does its work on a
 ///    background task; every Discord failure is logged and swallowed (4xx/429/network).
 /// 2. **Never fails an action.** The hook runs after the commit and has no result.
-/// 3. **Never leaks a mute.** The timer is per match, replaced on each schedule and
-///    cancelled by buzz/resolve; the safety-net actions unmute unconditionally.
-///
-/// Known limitation (documented in the task): the timer lives in process memory, so a
-/// restart while a buzz window is pending can leave the muted contestants muted until that
-/// match's next action unmutes them (resolve/advance/round transition). No persistent state
-/// in this wave.
+/// 3. **Never leaks a mute.** Round ends and match end unmute unconditionally.
+/// 4. **No PATCH storms.** The last target per match is remembered, so an action that leaves
+///    the same seat audible sends nothing. The memory is per process: after a restart the first
+///    action of a match sends the full state again, which is how a stale mute gets healed.
 /// </summary>
 public sealed class DiscordVoice(
     IServiceScopeFactory scopes,
@@ -74,49 +71,35 @@ public sealed class DiscordVoice(
     /// <summary>The guild to act in (null = none configured anywhere) and the seats to act on.</summary>
     public sealed record VoiceScope(string? GuildId, List<(string UserId, string DiscordId)> Seated);
 
-    /// <summary>The window opened by <c>ve-dich.closeCurrentAnswer</c> — <c>BuzzWindowS = 5</c>.</summary>
-    public static readonly TimeSpan BuzzWindow = TimeSpan.FromSeconds(5);
+    private const string FreeKey = "*";
+    private const string SilentKey = "!";
 
-    private sealed class MatchVoice
+    /// <summary>What the room should sound like after one action: free (everyone audible),
+    /// silent (nobody), or only one seat. Keys dedupe PATCHes: the free and silent keys are
+    /// constants, a speaker key is <c>u:{seat}</c>.</summary>
+    private readonly record struct RoomPlan(string Key, string? Speaker)
     {
-        public CancellationTokenSource? Timer;
+        public static RoomPlan Free { get; } = new(FreeKey, null);
+        public static RoomPlan Silent { get; } = new(SilentKey, null);
+        public static RoomPlan Only(string speaker) => new("u:" + speaker, speaker);
     }
 
-    private readonly ConcurrentDictionary<Guid, MatchVoice> matches = new();
+    private readonly ConcurrentDictionary<Guid, string> lastTarget = new();
 
     public void PostApply(Guid matchId, string roundId, LiveRecord<JsonElement> record, LiveAction action)
     {
-        if (roundId != "ve-dich") return;
         if (!client.Enabled) return;
 
-        switch (action)
+        if (IsRoundOver(action))
         {
-            case LiveAction.VeDichStartClock:
-                if (PhaseOf(record) != 2) break;
-                if (AnswererOf(record) is { } answerer)
-                    Dispatch($"mute others of {matchId}", token =>
-                        MuteOthersAsync(matchId, answerer, token));
-                break;
-
-            case LiveAction.VeDichCloseCurrentAnswer:
-                ScheduleUnmute(matchId, BuzzWindow);
-                break;
-
-            case LiveAction.VeDichBuzz:
-                OnBuzz(matchId);
-                break;
-
-            case LiveAction.VeDichCloseQuestion:
-            case LiveAction.VeDichEndRound:
-            case LiveAction.VeDichAdvanceTurn:
-            case LiveAction.VeDichSetTurn:
-            case LiveAction.RoundWaiting:
-            case LiveAction.RoundGoTo:
-                CancelTimer(matchId);
-                Dispatch($"unmute all of {matchId}", token =>
-                    UnmuteAllAsync(matchId, token));
-                break;
+            Apply(matchId, RoomPlan.Free);
+            return;
         }
+
+        if (roundId is not ("khoi-dong" or "ve-dich")) return;
+
+        var plan = roundId == "khoi-dong" ? KhoiDongPlan(record) : VeDichPlan(record);
+        Apply(matchId, plan);
     }
 
     public bool Enabled => client.Enabled;
@@ -125,53 +108,78 @@ public sealed class DiscordVoice(
         CancellationToken cancellationToken)
         => client.SendMessageAsync(channelId, content, cancellationToken);
 
-    public void OnBuzz(Guid matchId)
+    public void OnBuzz(Guid matchId, string buzzerUserId)
     {
         if (!client.Enabled) return;
-        CancelTimer(matchId);
-        Dispatch($"unmute all of {matchId} after a buzz", token => UnmuteAllAsync(matchId, token));
+        if (string.IsNullOrEmpty(buzzerUserId)) return;
+        Apply(matchId, RoomPlan.Only(buzzerUserId));
     }
 
-    /// <summary>Schedule the "nobody buzzed" unmute. Exposed with an explicit delay for tests.</summary>
-    public void ScheduleUnmute(Guid matchId, TimeSpan delay)
+    public void OnMatchEnded(Guid matchId)
     {
         if (!client.Enabled) return;
-
-        var state = matches.GetOrAdd(matchId, _ => new MatchVoice());
-        lock (state)
-        {
-            state.Timer?.Cancel();
-            state.Timer?.Dispose();
-            var timer = new CancellationTokenSource();
-            state.Timer = timer;
-            _ = UnmuteAfterAsync(matchId, delay, timer.Token);
-        }
+        lastTarget.TryRemove(matchId, out _);
+        Dispatch($"unmute all of {matchId} at match end", token => UnmuteAllAsync(matchId, token));
     }
 
-    public void CancelTimer(Guid matchId)
+    /// <summary>
+    /// Bring the room to the plan's state. Sends nothing when the match is already in it.
+    /// </summary>
+    private void Apply(Guid matchId, RoomPlan plan)
     {
-        if (!matches.TryGetValue(matchId, out var state)) return;
-        lock (state)
-        {
-            state.Timer?.Cancel();
-            state.Timer?.Dispose();
-            state.Timer = null;
-        }
+        if (lastTarget.TryGetValue(matchId, out var previous) && previous == plan.Key) return;
+        lastTarget[matchId] = plan.Key;
+
+        if (plan.Speaker is { } speaker)
+            Dispatch($"mute others of {matchId}", token => MuteOthersAsync(matchId, speaker, token));
+        else if (plan.Key == SilentKey)
+            Dispatch($"mute all of {matchId}",
+                token => MuteAllButAsync(matchId, new HashSet<string>(), token));
+        else
+            Dispatch($"unmute all of {matchId}", token => UnmuteAllAsync(matchId, token));
     }
 
-    private async Task UnmuteAfterAsync(Guid matchId, TimeSpan delay, CancellationToken token)
+    private static bool IsRoundOver(LiveAction action) => action switch
+    {
+        LiveAction.RoundWaiting or LiveAction.RoundGoTo => true,
+        LiveAction.KhoiDongEndRound or LiveAction.VeDichEndRound => true,
+        LiveAction.ButPhaEndRound or LiveAction.GiaiMaEndRound => true,
+        _ => false
+    };
+
+    private static RoomPlan KhoiDongPlan(LiveRecord<JsonElement> record)
     {
         try
         {
-            await Task.Delay(delay, token);
+            if (LiveState.ParseRoundState("khoi-dong", record.State) is not KhoiDongState state)
+                return RoomPlan.Free;
+            if (state.Flow != Flow.rieng || state.Ended) return RoomPlan.Free;
+            var active = KhoiDongRound.ActivePlayerId(state);
+            return string.IsNullOrEmpty(active) ? RoomPlan.Free : RoomPlan.Only(active);
         }
-        catch (OperationCanceledException)
+        catch
         {
-            return;
+            return RoomPlan.Free;
         }
+    }
 
-        CancelTimer(matchId);
-        await UnmuteAllAsync(matchId, CancellationToken.None);
+    private static RoomPlan VeDichPlan(LiveRecord<JsonElement> record)
+    {
+        try
+        {
+            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState state)
+                return RoomPlan.Free;
+            if (state.Ended || state.Phase != 2) return RoomPlan.Free;
+            if (state.Open is not { } open) return RoomPlan.Silent;
+            var window = open.Window;
+            if (window.Mode == AnswerMode.Buzz)
+                return string.IsNullOrEmpty(window.Buzzer) ? RoomPlan.Silent : RoomPlan.Only(window.Buzzer);
+            return string.IsNullOrEmpty(open.Answerer) ? RoomPlan.Silent : RoomPlan.Only(open.Answerer);
+        }
+        catch
+        {
+            return RoomPlan.Free;
+        }
     }
 
     /// <summary>Where to act and on whom: the guild (tournament's own, else the env default —
@@ -217,8 +225,7 @@ public sealed class DiscordVoice(
             cancellationToken);
 
     /// <summary>
-    /// Mute + deafen everyone seated except <paramref name="keepAudible"/> — the player on
-    /// a normal question (<c>startClock</c>).
+    /// Mute + deafen everyone seated except <paramref name="keepAudible"/>.
     /// </summary>
     public async Task MuteAllButAsync(Guid matchId, IReadOnlySet<string> keepAudible,
         CancellationToken cancellationToken)
@@ -246,9 +253,9 @@ public sealed class DiscordVoice(
     }
 
     /// <summary>
-    /// Idempotent and bounded (one PATCH per seated contestant): it runs on every buzz and
-    /// on every safety net, deliberately without "am I muted?" bookkeeping — after a restart
-    /// that bookkeeping would be empty and the mute would stick.
+    /// Idempotent and bounded (one PATCH per seated contestant): it runs on every way a round
+    /// can end, deliberately without "am I muted?" bookkeeping — after a restart that
+    /// bookkeeping would be empty and the mute would stick.
     /// </summary>
     public async Task UnmuteAllAsync(Guid matchId, CancellationToken cancellationToken)
     {
@@ -294,32 +301,6 @@ public sealed class DiscordVoice(
         {
             logger.LogWarning(error,
                 "discord voice call failed for match {MatchId} member {DiscordId}", matchId, discordId);
-        }
-    }
-
-    private static int? PhaseOf(LiveRecord<JsonElement> record)
-    {
-        try
-        {
-            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState state) return null;
-            return state.Phase;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private static string? AnswererOf(LiveRecord<JsonElement> record)
-    {
-        try
-        {
-            if (LiveState.ParseRoundState("ve-dich", record.State) is not VeDichState state) return null;
-            return state.Open?.Answerer;
-        }
-        catch
-        {
-            return null;
         }
     }
 }

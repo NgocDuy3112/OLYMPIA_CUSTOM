@@ -276,7 +276,7 @@ public sealed class PlayerLiveHub(
                 {
                     var result = await submit.SubmitBuzzAsync(
                         Guid.Parse(MatchId), user.Id, SubmitService.ReadPressedAt(data));
-                    AOC.Api.Modules.Discord.DiscordHooks.Buzz(http, Guid.Parse(MatchId));
+                    AOC.Api.Modules.Discord.DiscordHooks.Buzz(http, Guid.Parse(MatchId), user.Id);
                     await PushAsync(Protocol.Ack("buzz", result, requestId));
                     break;
                 }

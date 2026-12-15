@@ -79,8 +79,7 @@ export function Lobby({
                     }
                     let rowRing = ""
                     if (mine) rowRing = "ring-2 ring-sky-500"
-                    const hasControls =
-                        Boolean(row.onToggleAudio) || Boolean(row.onToggleVideo) || Boolean(row.onToggleMic)
+                    const hasControls = Boolean(row.onToggleAudio) || Boolean(row.onToggleVideo)
                     return (
                         <div
                             key={row.id}
@@ -93,10 +92,8 @@ export function Lobby({
                                     {hasControls && !mine && (
                                         <PlayerCamControls
                                             name={row.displayName}
-                                            micOn={row.micOn}
                                             audioMuted={row.audioMuted}
                                             videoOff={row.videoHidden}
-                                            onToggleMic={row.onToggleMic}
                                             onToggleAudio={row.onToggleAudio}
                                             onToggleVideo={row.onToggleVideo}
                                         />

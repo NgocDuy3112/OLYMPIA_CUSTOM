@@ -233,7 +233,6 @@ export function PlayerCard({ card, onSelect, onScoreClick, title }: PlayerCardPr
                     {myFlash !== null && <CardActionCue flash={myFlash} />}
                     <PlayerVoiceStatus
                         name={card.name}
-                        micMuted={card.micOn === false}
                         deafened={card.audioMuted === true}
                     />
                 </div>

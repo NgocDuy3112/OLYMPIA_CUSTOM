@@ -42,7 +42,11 @@ public class MatchAnnounceRouteTests : IDisposable
         {
         }
 
-        public void OnBuzz(Guid matchId)
+        public void OnBuzz(Guid matchId, string buzzerUserId)
+        {
+        }
+
+        public void OnMatchEnded(Guid matchId)
         {
         }
 
