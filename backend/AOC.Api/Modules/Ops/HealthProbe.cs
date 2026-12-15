@@ -36,18 +36,22 @@ public sealed class HealthProbe(AOCDbContext db, ILogger<HealthProbe> logger)
 
     public async Task<HealthReport> ProbeAsync(CancellationToken token)
     {
+        var database = TimedAsync("database", critical: true, async step =>
+            await db.Database.CanConnectAsync(step) ? "connected" : "connection refused", token);
+        var storage = StorageChecksAsync(token);
+        var livekit = TimedAsync("livekit", critical: true, LivekitAsync, token);
+
+        await Task.WhenAll(database, storage, livekit);
+
+        var (storageCheck, backupsCheck) = await storage;
         var checks = new List<HealthCheckResult>
         {
-            await TimedAsync("database", critical: true, async step => await db.Database.CanConnectAsync(step)
-                ? "connected"
-                : "connection refused", token)
+            await database,
+            storageCheck,
+            backupsCheck,
+            await livekit,
+            DiscordBot()
         };
-
-        var (storage, backups) = await StorageChecksAsync(token);
-        checks.Add(storage);
-        checks.Add(backups);
-        checks.Add(await TimedAsync("livekit", critical: true, LivekitAsync, token));
-        checks.Add(DiscordBot());
 
         var ok = checks.Where(c => c.Critical).All(c => c.Ok);
         return new HealthReport(ok, DateTime.UtcNow, checks);
@@ -83,7 +87,7 @@ public sealed class HealthProbe(AOCDbContext db, ILogger<HealthProbe> logger)
         {
             if (token.IsCancellationRequested) throw;
             var detail = ex is OperationCanceledException ? "timed out" : Short(ex);
-            if (ex is not OperationCanceledException) logger.LogWarning(ex, "health probe: storage failed");
+            if (ex is not OperationCanceledException) logger.LogDebug(ex, "health probe: storage failed");
             var ms = watch.ElapsedMilliseconds;
             return (
                 new HealthCheckResult("storage", false, true, detail, ms),
@@ -98,13 +102,12 @@ public sealed class HealthProbe(AOCDbContext db, ILogger<HealthProbe> logger)
 
         if (LivekitPing is not null)
         {
-            await LivekitPing(token);
+            await LivekitPing(token).WaitAsync(token);
             return "reachable";
         }
 
-        var url = livekit.InternalUrl ?? livekit.Url!;
-        var client = new RoomServiceClient(url, livekit.ApiKey!, livekit.ApiSecret!);
-        var rooms = await client.ListRooms(new ListRoomsRequest());
+        var client = LivekitRoom.Client(livekit);
+        var rooms = await client.ListRooms(new ListRoomsRequest()).WaitAsync(token);
         return $"reachable, {rooms.Rooms.Count} room(s)";
     }
 
@@ -134,7 +137,7 @@ public sealed class HealthProbe(AOCDbContext db, ILogger<HealthProbe> logger)
         catch (Exception ex)
         {
             if (token.IsCancellationRequested) throw;
-            logger.LogWarning(ex, "health probe: {Check} failed", name);
+            logger.LogDebug(ex, "health probe: {Check} failed", name);
             return new HealthCheckResult(name, false, critical, Short(ex), watch.ElapsedMilliseconds);
         }
     }
