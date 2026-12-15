@@ -28,5 +28,8 @@ public static class MatchStatusChange
         await audit.AuditAsync(http, actorId, AuditTarget.Match(matchId), action,
             new StatusAudit(tournamentId.ToString(), previous.ToString(), match.Status.ToString(),
                 match.Label));
+
+        if (match.Status == MatchStatus.FINISHED && Guid.TryParse(matchId, out var finishedId))
+            Discord.DiscordHooks.MatchEnded(http, finishedId);
     }
 }

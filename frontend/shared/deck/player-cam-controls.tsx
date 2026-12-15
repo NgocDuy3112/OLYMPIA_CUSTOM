@@ -1,4 +1,4 @@
-import { Camera, CameraOff, Mic, MicOff, Volume2, VolumeX } from "lucide-react"
+import { Camera, CameraOff, Volume2, VolumeX } from "lucide-react"
 import type { MouseEvent } from "react"
 
 const TONE = {
@@ -13,34 +13,19 @@ const ICON = "size-[1.05cqw]"
 
 export interface PlayerCamControlsProps {
     name: string
-    micOn?: boolean
     audioMuted?: boolean
     videoOff?: boolean
-    onToggleMic?: () => void
     onToggleAudio?: () => void
     onToggleVideo?: () => void
 }
 
 export function PlayerCamControls({
     name,
-    micOn,
     audioMuted,
     videoOff,
-    onToggleMic,
     onToggleAudio,
     onToggleVideo,
 }: PlayerCamControlsProps) {
-    let MicIcon = MicOff
-    let micLabel = "Bật mic"
-    let micTitle = "Bật tiếng người chơi"
-    let micTone: keyof typeof TONE = "off"
-    if (micOn !== false) {
-        MicIcon = Mic
-        micLabel = "Tắt mic"
-        micTitle = "Tắt tiếng người chơi"
-        micTone = "neutral"
-    }
-
     let AudioIcon = Volume2
     let audioLabel = "Tắt tiếng"
     let audioTitle = "Tắt tiếng người chơi"
@@ -75,16 +60,6 @@ export function PlayerCamControls({
             onClick={(event) => event.stopPropagation()}
             className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-[0.4cqw] rounded-b-lg bg-gradient-to-t from-black/65 via-black/35 to-transparent px-[0.4cqw] pb-[0.45cqw] pt-[1.2cqw]"
         >
-            <button
-                type="button"
-                onClick={stop(onToggleMic)}
-                aria-pressed={Boolean(micOn)}
-                aria-label={micLabel}
-                title={micTitle}
-                className={btnCls(micTone)}
-            >
-                <MicIcon className={ICON} />
-            </button>
             <button
                 type="button"
                 onClick={stop(onToggleAudio)}

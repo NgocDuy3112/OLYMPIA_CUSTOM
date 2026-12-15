@@ -93,27 +93,38 @@ to pick the wider cookie up.
 
 Local development is unchanged (Vite servers with prefix proxies, below).
 
-### Two audio paths, and only one of them makes sound
+### One mic per room: Discord
 
-LiveKit and Discord both exist, and they do not carry the same thing — knowing which is which
-saves a bad show.
+The contestants speak through **Discord**, and nothing else carries their voice. LiveKit carries
+the camera only — the player app never publishes a microphone track, so there is no second source
+to fight with Discord's echo canceller and no "which mic is live?" to guess.
 
-| | carries | the app plays it? |
+| | carries | who controls it |
 |---|---|---|
-| **LiveKit** | each contestant's mic and camera, published from their own browser; the desk, the other seats and the LED subscribe | **No.** Remote audio is subscribed and its volume is managed, but nothing ever attaches it to an `<audio>` element, so no LiveKit sound leaves a speaker. Camera tracks *are* attached (lobby tiles, seat cards). |
-| **Discord** | nothing inside the API. The bot posts channel messages and PATCHes a member's `mute`/`deaf` — no audio ingress, no audio egress | — |
-| **SFX** | cue files from the bucket, pushed as an `sfx` frame with a presigned URL | Yes, on the console and LED hubs only |
+| **Discord** | the contestants' voices (the only speech path) | the bot: `mute`/`deaf` per member, driven by the round state |
+| **LiveKit** | each contestant's camera, published from their own browser; the desk, the other seats and the LED subscribe | the desk's per-seat camera button |
+| **SFX** | cue files from the bucket, pushed as an `sfx` frame with a presigned URL | the console and LED hubs only, never a player |
 
-So the voice everybody actually hears in the room is **Discord's**, and the app's audio gating
-(`audioGate`, `mediaPolicy`, `device_audio`, deafen) currently controls subscription, bandwidth
-and badges — not audibility. Two rules follow:
+**The bot is the mic gate** (`DiscordVoice`): one seat audible at a time, decided from the round
+state after each action, not from an action name.
 
-- **Never make one machine play both paths.** WebRTC's echo canceller only knows its own output;
-  with Discord in the speakers as well you get comb filtering, then howling. If in-app audio is
-  ever turned on, attach it on the **console and LED only** and leave the player deck
-  publish-only — that is also the only shape where the mic loop cannot close.
-- **The contestant's mic must be published for anything downstream to exist** — recording,
-  transcription, replay all read LiveKit, not Discord.
+- Khởi động Riêng → only the player whose run is active is unmuted.
+- Về Đích Riêng (phase 2) → the answerer while the question is open, **nobody** during the buzz
+  window ("Mở chuông"), the buzzer once someone buzzes.
+- Everything else (Khởi động Chung, Vượt chướng ngại vật, Giải mã, Về Đích Chung, picking
+  between questions) is typed, so nobody speaks; round ends (`roundGoTo`, `roundWaiting`, any
+  `endRound`) and the match finishing unmute everyone unconditionally so no seat is ever left
+  muted.
+- Calls are deduped per match: an action that leaves the same seat audible sends nothing, and
+  the first action after a restart resends the full state, which is what heals a stale mute.
+
+The desk no longer has a mic button and the seat cards no longer draw a mic mark — both would be
+lying about a device the app does not control. `match_voice.mic_on` is still reported by the
+player app as `false`, and `/api/matches/:id/voice` still carries `deafen`.
+
+**The guild** is the match's tournament's own (`tournaments.discord_guild_id`) when set, else
+`DISCORD_GUILD_ID`; with neither, the PATCH is skipped and logged — never sent to a wrong server.
+Camera is deliberately absent from Discord: a bot cannot switch a contestant's camera off.
 
 ### What the desk can see
 
@@ -292,7 +303,7 @@ HLS, which a console player can seek back ~30s without closing the file — but 
 heavy container (Chromium for a room composite), a storage volume, and a cleanup job, which is
 why the egress worker left this compose file in the first place. Whoever turns it back on has to
 know one thing: the recording's audio comes from LiveKit, so during Về đích the answering seat
-must be allowed to publish (see "Two audio paths"), otherwise the replay of the answer is silent.
+must publish its camera (see "One mic per room"), otherwise the replay of the answer has no picture.
 
 ## Sound effects (SFX)
 

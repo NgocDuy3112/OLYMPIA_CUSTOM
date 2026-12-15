@@ -26,12 +26,10 @@ export type VeDichCommand =
 
 export interface LobbySeatView extends LobbySeat {
     video?: RemoteVideoTrack | null
-    micOn?: boolean
     audioMuted?: boolean
     videoHidden?: boolean
     onToggleAudio?: () => void
     onToggleVideo?: () => void
-    onToggleMic?: () => void
 }
 
 export interface LobbyData extends Omit<Lobby, "rounds" | "table"> {

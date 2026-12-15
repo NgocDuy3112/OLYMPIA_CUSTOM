@@ -138,10 +138,7 @@ export function TieBreakAOCController({ ctx }: { ctx: TieBreakCtx }) {
             ring: ctx.selectedIds.has(player.id) ? ("selected" as const) : undefined,
         }
         const controls = ctx.peerControls.get(player.id)
-        if (controls) {
-            card.micOn = controls.isMicOn
-            card.audioMuted = controls.isAudioMuted
-        }
+        if (controls) card.audioMuted = controls.isAudioMuted
         return card
     })
 

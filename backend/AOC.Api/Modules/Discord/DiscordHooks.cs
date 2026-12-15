@@ -14,17 +14,32 @@ namespace AOC.Api.Modules.Discord;
 /// </summary>
 public static class DiscordHooks
 {
-    public static void Buzz(HttpContext http, Guid matchId)
+    public static void Buzz(HttpContext http, Guid matchId, Guid buzzerId)
     {
         try
         {
-            http.RequestServices.GetService<IDiscordVoice>()?.OnBuzz(matchId);
+            http.RequestServices.GetService<IDiscordVoice>()?.OnBuzz(matchId, buzzerId.ToString());
         }
         catch (Exception error)
         {
-            http.RequestServices.GetService<ILoggerFactory>()
-                ?.CreateLogger(typeof(DiscordHooks))
-                .LogWarning(error, "discord voice hook failed for match {MatchId}", matchId);
+            Warn(http, error, matchId);
         }
     }
+
+    public static void MatchEnded(HttpContext http, Guid matchId)
+    {
+        try
+        {
+            http.RequestServices.GetService<IDiscordVoice>()?.OnMatchEnded(matchId);
+        }
+        catch (Exception error)
+        {
+            Warn(http, error, matchId);
+        }
+    }
+
+    private static void Warn(HttpContext http, Exception error, Guid matchId)
+        => http.RequestServices.GetService<ILoggerFactory>()
+            ?.CreateLogger(typeof(DiscordHooks))
+            .LogWarning(error, "discord voice hook failed for match {MatchId}", matchId);
 }

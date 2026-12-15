@@ -38,24 +38,23 @@ function controls(over: Partial<PeerControls> = {}) {
 }
 
 describe("lobbyViewOf — the reported voice state wins over the peer handle", () => {
-    it("paints the mic the player reported, not the one the room guessed", () => {
+    it("paints the deafen state the player reported, not the one the room guessed", () => {
         const an = controls({ isMicOn: false, isAudioMuted: true })
         const view = lobbyViewOf({
             lobby: LOBBY,
             stagePhase: null,
             videoOf: () => null,
             peerControls: new Map([["u1", an.value]]),
-            voice: { u1: { micOn: true, deafen: false } },
+            voice: { u1: { micOn: false, deafen: false } },
         })
 
         const seat = view.table.find((row) => row.id === "u1")
-        expect(seat?.micOn).toBe(true)
         expect(seat?.audioMuted).toBe(false)
     })
 })
 
 describe("lobbyViewOf — player card controls", () => {
-    it("carries mic, audio and video state onto the matching seat", () => {
+    it("carries audio and video state onto the matching seat, with no mic control", () => {
         const an = controls({ isMicOn: false, isAudioMuted: true, isVideoHidden: true })
         const view = lobbyViewOf({
             lobby: LOBBY,
@@ -65,9 +64,10 @@ describe("lobbyViewOf — player card controls", () => {
         })
 
         const seat = view.table.find((row) => row.id === "u1")
-        expect(seat?.micOn).toBe(false)
         expect(seat?.audioMuted).toBe(true)
         expect(seat?.videoHidden).toBe(true)
+        expect("micOn" in (seat ?? {})).toBe(false)
+        expect("onToggleMic" in (seat ?? {})).toBe(false)
     })
 
     it("routes each toggle to the seat it belongs to", () => {
@@ -80,12 +80,11 @@ describe("lobbyViewOf — player card controls", () => {
         })
 
         const seat = view.table.find((row) => row.id === "u1")!
-        seat.onToggleMic?.()
         seat.onToggleAudio?.()
         seat.onToggleVideo?.()
-        expect(an.togglePlayerMic).toHaveBeenCalledWith("u1")
         expect(an.togglePlayerAudio).toHaveBeenCalledWith("u1")
         expect(an.togglePlayerVideo).toHaveBeenCalledWith("u1")
+        expect(an.togglePlayerMic).not.toHaveBeenCalled()
     })
 
     it("leaves a seat bare when no peer is connected so the widget stays hidden", () => {
@@ -97,7 +96,6 @@ describe("lobbyViewOf — player card controls", () => {
         })
 
         const seat = view.table.find((row) => row.id === "u1")
-        expect(seat?.onToggleMic).toBeUndefined()
         expect(seat?.onToggleAudio).toBeUndefined()
         expect(seat?.onToggleVideo).toBeUndefined()
     })

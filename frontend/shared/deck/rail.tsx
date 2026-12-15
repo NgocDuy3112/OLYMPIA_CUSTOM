@@ -78,12 +78,8 @@ export function Rail({ view, myId, currentQid }: {
         if (watching) video = peerTracks.get(row.id)?.video ?? null
 
         const voice = view.voice?.[row.id]
-        let micOn = mine ? selfCam?.micOn : peerVoice.get(row.id)?.isMicOn
         let audioMuted = mine ? selfCam?.deafen : peerVoice.get(row.id)?.isAudioMuted
-        if (voice) {
-            micOn = voice.micOn
-            audioMuted = voice.deafen
-        }
+        if (voice) audioMuted = voice.deafen
 
         let badge: RailCardData["badge"] = undefined
         if (view.roundId === "giai-ma" && keywordSubmitted) badge = { text: "Đã nộp", tone: "primary" }
@@ -105,7 +101,6 @@ export function Rail({ view, myId, currentQid }: {
             answeredMs,
             buzzed,
             buzzMs,
-            micOn,
             audioMuted,
             icon: turnIconFor(view, row.id),
             video,

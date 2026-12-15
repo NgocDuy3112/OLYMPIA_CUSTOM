@@ -14,7 +14,8 @@ public class DiscordHooksTests
 {
     private sealed class RecordingVoice : IDiscordVoice
     {
-        public List<Guid> Buzzed { get; } = [];
+        public List<(Guid MatchId, string BuzzerId)> Buzzed { get; } = [];
+        public List<Guid> Ended { get; } = [];
         public bool Enabled => true;
         public bool ThrowOnBuzz { get; init; }
 
@@ -23,9 +24,15 @@ public class DiscordHooksTests
         {
         }
 
-        public void OnBuzz(Guid matchId)
+        public void OnBuzz(Guid matchId, string buzzerUserId)
         {
-            Buzzed.Add(matchId);
+            Buzzed.Add((matchId, buzzerUserId));
+            if (ThrowOnBuzz) throw new InvalidOperationException("discord is down");
+        }
+
+        public void OnMatchEnded(Guid matchId)
+        {
+            Ended.Add(matchId);
             if (ThrowOnBuzz) throw new InvalidOperationException("discord is down");
         }
 
@@ -46,15 +53,31 @@ public class DiscordHooksTests
         var voice = new RecordingVoice();
         var matchId = Guid.NewGuid();
 
-        DiscordHooks.Buzz(ContextWith(voice), matchId);
+        var buzzer = Guid.NewGuid();
 
-        Assert.Equal([matchId], voice.Buzzed);
+        DiscordHooks.Buzz(ContextWith(voice), matchId, buzzer);
+
+        Assert.Equal([(matchId, buzzer.ToString())], voice.Buzzed);
+    }
+
+    [Fact]
+    public void A_finished_match_unmutes_through_the_same_fail_soft_gate()
+    {
+        var voice = new RecordingVoice();
+        var matchId = Guid.NewGuid();
+
+        DiscordHooks.MatchEnded(ContextWith(voice), matchId);
+        var exception = Record.Exception(() =>
+            DiscordHooks.MatchEnded(ContextWith(new RecordingVoice { ThrowOnBuzz = true }), matchId));
+
+        Assert.Equal([matchId], voice.Ended);
+        Assert.Null(exception);
     }
 
     [Fact]
     public void A_host_without_the_bot_does_nothing()
     {
-        var exception = Record.Exception(() => DiscordHooks.Buzz(ContextWith(null), Guid.NewGuid()));
+        var exception = Record.Exception(() => DiscordHooks.Buzz(ContextWith(null), Guid.NewGuid(), Guid.NewGuid()));
 
         Assert.Null(exception);
     }
@@ -63,7 +86,8 @@ public class DiscordHooksTests
     public void A_voice_that_throws_does_not_reach_the_game()
     {
         var exception = Record.Exception(() =>
-            DiscordHooks.Buzz(ContextWith(new RecordingVoice { ThrowOnBuzz = true }), Guid.NewGuid()));
+            DiscordHooks.Buzz(ContextWith(new RecordingVoice { ThrowOnBuzz = true }), Guid.NewGuid(),
+                Guid.NewGuid()));
 
         Assert.Null(exception);
     }

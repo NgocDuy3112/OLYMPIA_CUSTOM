@@ -142,15 +142,9 @@ export function railCardsOf(input: RailCardsInput): CardData[] {
             video: input.videoOf(seat.id),
         }
         const controls = input.peerControls.get(seat.id)
-        if (controls) {
-            card.micOn = controls.isMicOn
-            card.audioMuted = controls.isAudioMuted
-        }
+        if (controls) card.audioMuted = controls.isAudioMuted
         const voice = input.voice?.[seat.id]
-        if (voice) {
-            card.micOn = voice.micOn
-            card.audioMuted = voice.deafen
-        }
+        if (voice) card.audioMuted = voice.deafen
         applyAnswer(card, rowsFor(seat.id), input)
         applyGiaiMa(card, input)
         applyTurnIcon(card, input)

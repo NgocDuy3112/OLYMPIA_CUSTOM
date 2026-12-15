@@ -38,7 +38,7 @@ public class DiscordVoiceTests : IDisposable
     }
 
     private sealed record Seeded(Guid MatchId, Guid AnswererId, string AnswererDiscord,
-        string RivalDiscord, Guid UnlinkedId, DiscordVoice Voice, DiscordRestClient Client);
+        Guid RivalId, string RivalDiscord, Guid UnlinkedId, DiscordVoice Voice, DiscordRestClient Client);
 
     private Func<DiscordCall, CancellationToken, Task<string?>> Sender(bool throwing = false) => (call, _) =>
     {
@@ -124,7 +124,7 @@ public class DiscordVoiceTests : IDisposable
 
         var send = Sender(throwing);
         var client = new DiscordRestClient(new DiscordBotOptions("bot-token", GuildId), send);
-        return new Seeded(matchId, answerer.Id, answererDiscord, rivalDiscord,
+        return new Seeded(matchId, answerer.Id, answererDiscord, rival.Id, rivalDiscord,
             unlinked.Id, voice ?? VoiceWith(send), client);
     }
 
@@ -231,82 +231,132 @@ public class DiscordVoiceTests : IDisposable
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, StartedClock(seeded.AnswererId, Guid.NewGuid())),
             new LiveAction.VeDichStartClock());
-        seeded.Voice.OnBuzz(seeded.MatchId);
+        seeded.Voice.OnBuzz(seeded.MatchId, seeded.AnswererId.ToString());
 
         await Task.Delay(200);
         Assert.Empty(calls);
     }
 
     [DbFact]
-    public async Task A_buzz_unmutes_every_seated_contestant()
+    public async Task A_buzz_leaves_only_the_buzzer_audible()
     {
         var seeded = await SeedAsync();
-        seeded.Voice.OnBuzz(seeded.MatchId);
+        seeded.Voice.OnBuzz(seeded.MatchId, seeded.RivalId.ToString());
 
         await WaitForAsync(() => calls.Count >= 2);
 
-        Assert.All(calls, call => Assert.False(IsMute(call)));
-        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord));
-        Assert.Contains(calls, call => call.Path == MemberPath(seeded.AnswererDiscord));
-        Assert.Equal(2, calls.Count);
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.AnswererDiscord) && IsMute(call));
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
+        Assert.All(calls, call => Assert.DoesNotContain(seeded.UnlinkedId.ToString(), call.Path));
     }
 
     [DbFact]
-    public async Task The_buzz_window_timer_unmutes_everyone_when_nobody_buzzes()
+    public async Task The_buzz_window_mutes_everyone()
     {
         var seeded = await SeedAsync();
-        seeded.Voice.ScheduleUnmute(seeded.MatchId, TimeSpan.FromMilliseconds(80));
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, BuzzWindow(seeded.AnswererId)),
+            new LiveAction.VeDichCloseCurrentAnswer());
 
         await WaitForAsync(() => calls.Count >= 2);
 
-        Assert.All(calls, call => Assert.False(IsMute(call)));
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.AnswererDiscord) && IsMute(call));
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && IsMute(call));
     }
 
     [DbFact]
-    public async Task A_buzz_drops_the_pending_timer()
+    public async Task The_buzz_of_a_player_silences_the_answerer_too()
     {
         var seeded = await SeedAsync();
-        seeded.Voice.ScheduleUnmute(seeded.MatchId, TimeSpan.FromMilliseconds(120));
-        seeded.Voice.OnBuzz(seeded.MatchId);
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, BuzzWindow(seeded.AnswererId, buzzer: seeded.RivalId)),
+            new LiveAction.VeDichBuzz(seeded.RivalId.ToString()));
 
         await WaitForAsync(() => calls.Count >= 2);
-        var afterBuzz = calls.Count;
 
-        await Task.Delay(300);
-        Assert.Equal(afterBuzz, calls.Count);
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.AnswererDiscord) && IsMute(call));
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
     }
 
     [DbFact]
-    public async Task Closing_the_question_unmutes_everyone()
+    public async Task Repeating_the_same_state_sends_no_more_patches()
+    {
+        var seeded = await SeedAsync();
+        var record = Record(seeded.MatchId, StartedClock(seeded.AnswererId, seeded.RivalId));
+
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich", record, new LiveAction.VeDichStartClock());
+        await WaitForAsync(() => calls.Count >= 2);
+        var after = calls.Count;
+
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich", record, new LiveAction.VeDichJudge(seeded.AnswererId.ToString(), true));
+        await Task.Delay(150);
+
+        Assert.Equal(after, calls.Count);
+    }
+
+    [DbFact]
+    public async Task Ending_the_round_unmutes_everyone()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, StartedClock(seeded.AnswererId, seeded.RivalId)),
+            new LiveAction.VeDichStartClock());
+        await WaitForAsync(() => calls.Count >= 2);
+
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, StartedClock(seeded.AnswererId, seeded.RivalId)),
+            new LiveAction.RoundGoTo("khoi-dong"));
+
+        await WaitForAsync(() => calls.Count >= 4);
+        var after = calls.Count;
+        Assert.All(calls.Skip(after - 2), call => Assert.False(IsMute(call)));
+    }
+
+    [DbFact]
+    public async Task The_match_ending_unmutes_everyone()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, StartedClock(seeded.AnswererId, seeded.RivalId)),
+            new LiveAction.VeDichStartClock());
+        await WaitForAsync(() => calls.Count >= 2);
+
+        seeded.Voice.OnMatchEnded(seeded.MatchId);
+
+        await WaitForAsync(() => calls.Count >= 4);
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
+        Assert.All(calls.Skip(calls.Count - 2), call => Assert.False(IsMute(call)));
+    }
+
+    [DbFact]
+    public async Task Khoi_dong_rieng_leaves_only_the_turn_player_audible()
+    {
+        var seeded = await SeedAsync();
+        seeded.Voice.PostApply(seeded.MatchId, "khoi-dong",
+            Record(seeded.MatchId, KhoiDongRieng(seeded.RivalId), "khoi-dong"),
+            new LiveAction.KhoiDongStartClock());
+
+        await WaitForAsync(() => calls.Count >= 2);
+
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.AnswererDiscord) && IsMute(call));
+        Assert.Contains(calls, call => call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call));
+    }
+
+    [DbFact]
+    public async Task Closing_the_question_mutes_the_room_until_the_next_clock()
     {
         var seeded = await SeedAsync();
         seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
             Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
             new LiveAction.VeDichStartClock());
-        await WaitForAsync(() => calls.Count >= 1);
-
-        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-            Record(seeded.MatchId, RevealedOral(seeded.AnswererId)),
-            new LiveAction.VeDichCloseQuestion());
-
-        await WaitForAsync(() => calls.Any(call =>
-            call.Path == MemberPath(seeded.RivalDiscord) && !IsMute(call)));
-    }
-
-    [DbFact]
-    public async Task Resolving_a_question_unmutes_everyone_and_cancels_the_timer()
-    {
-        var seeded = await SeedAsync();
-        seeded.Voice.ScheduleUnmute(seeded.MatchId, TimeSpan.FromMilliseconds(120));
-
-        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
-            Record(seeded.MatchId, StartedClock(seeded.AnswererId, Guid.NewGuid())),
-            new LiveAction.VeDichCloseQuestion());
-
         await WaitForAsync(() => calls.Count >= 2);
-        var afterResolve = calls.Count;
-        await Task.Delay(300);
-        Assert.Equal(afterResolve, calls.Count);
+
+        seeded.Voice.PostApply(seeded.MatchId, "ve-dich",
+            Record(seeded.MatchId, ClosedQuestion(seeded.AnswererId)),
+            new LiveAction.VeDichCloseQuestion());
+
+        await WaitForAsync(() => calls.Count >= 4);
+        Assert.All(calls.Skip(calls.Count - 2), call => Assert.True(IsMute(call)));
     }
 
     [DbFact]
@@ -326,15 +376,15 @@ public class DiscordVoiceTests : IDisposable
     }
 
     [DbFact]
-    public async Task Other_rounds_and_unrelated_actions_are_left_alone()
+    public async Task Typed_rounds_are_left_alone()
     {
         var seeded = await SeedAsync();
-        var state = StartedClock(seeded.AnswererId, Guid.NewGuid());
+        var state = StartedClock(seeded.AnswererId, seeded.RivalId);
 
         seeded.Voice.PostApply(seeded.MatchId, "but-pha", Record(seeded.MatchId, state, "but-pha"),
-            new LiveAction.VeDichStartClock());
-        seeded.Voice.PostApply(seeded.MatchId, "ve-dich", Record(seeded.MatchId, state),
-            new LiveAction.VeDichPick("question", "1"));
+            new LiveAction.ButPhaStart());
+        seeded.Voice.PostApply(seeded.MatchId, "giai-ma", Record(seeded.MatchId, state, "giai-ma"),
+            new LiveAction.GiaiMaStartKeywordWindow());
 
         await Task.Delay(150);
         Assert.Empty(calls);
@@ -353,7 +403,8 @@ public class DiscordVoiceTests : IDisposable
 
         voice.PostApply(Guid.NewGuid(), "ve-dich", Record(Guid.NewGuid(), JsonDefaults.EmptyObject),
             new LiveAction.VeDichStartClock());
-        voice.OnBuzz(Guid.NewGuid());
+        voice.OnBuzz(Guid.NewGuid(), Guid.NewGuid().ToString());
+        voice.OnMatchEnded(Guid.NewGuid());
 
         await Task.Delay(150);
         Assert.Empty(calls);
@@ -412,7 +463,7 @@ public class DiscordVoiceTests : IDisposable
             new LiveAction.VeDichStartClock());
 
         await Task.Delay(200);
-        Assert.Empty(calls);
+        Assert.All(calls, call => Assert.False(IsMute(call)));
     }
 
     [DbFact]
@@ -428,6 +479,63 @@ public class DiscordVoiceTests : IDisposable
         var after = calls.Count;
         await Task.Delay(150);
         Assert.Equal(after, calls.Count);
+    }
+
+    private static JsonElement BuzzWindow(Guid answerer, Guid? buzzer = null)
+    {
+        var now = DateTime.UtcNow;
+        var question = new VeDichQuestion { Id = Guid.NewGuid().ToString(), Value = 20 };
+        var window = AnswerWindow.OralCurrentTurn(answerer.ToString())
+            .OpenFor(now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"), 30)
+            .ReopenAsBuzz(answerer.ToString(), 5, now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"));
+        if (buzzer is { } who)
+            window = window.Buzz(who.ToString(), now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"));
+        var state = new VeDichState
+        {
+            Phase = 2,
+            Players = [new VeDichPlayerState { Id = answerer.ToString(), Powers = PowerSet.Fresh() }],
+            SelectedPlayerId = answerer.ToString(),
+            PendingPicks = [question],
+            Open = new OpenQuestion
+            {
+                Question = question,
+                Answerer = answerer.ToString(),
+                Revealed = true,
+                Window = window
+            }
+        };
+        return JsonSerializer.SerializeToElement(state, JsonApi.Options);
+    }
+
+    private static JsonElement ClosedQuestion(Guid answerer)
+    {
+        var state = new VeDichState
+        {
+            Phase = 2,
+            Players = [new VeDichPlayerState { Id = answerer.ToString(), Powers = PowerSet.Fresh() }],
+            SelectedPlayerId = answerer.ToString()
+        };
+        return JsonSerializer.SerializeToElement(state, JsonApi.Options);
+    }
+
+    private static JsonElement KhoiDongRieng(Guid activePlayer)
+    {
+        var state = new KhoiDongState
+        {
+            Flow = Flow.rieng,
+            Order = [activePlayer.ToString()],
+            ActiveIndex = 0,
+            Runs =
+            {
+                [activePlayer.ToString()] = new Phase1State
+                {
+                    BudgetS = 40,
+                    PointsPerCorrect = 10,
+                    QuestionIds = [Guid.NewGuid().ToString()]
+                }
+            }
+        };
+        return JsonSerializer.SerializeToElement(state, JsonApi.Options);
     }
 
     public void Dispose() => db?.Dispose();

@@ -34,13 +34,10 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
 
     const [video, setVideo] = useState<LocalVideoTrack | null>(null)
     const [camOn, setCamOn] = useState(true)
-    const [micOn, setMicOn] = useState(true)
     const [mediaError, setMediaError] = useState<string | null>(null)
     const [deafen, setDeafen] = useState(false)
     const [audioGate, setAudioGateState] = useState<{ allowed: string[] } | null>(null)
 
-    const speakGate = useRef<boolean | null>(null)
-    const micIntent = useRef(true)
     const enabledFor = useRef<Room | null>(null)
     const probed = useRef(false)
 
@@ -67,10 +64,7 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
                 setMediaError(mediaErrorOf(e))
             }
             try {
-                let publish = micIntent.current
-                if (speakGate.current === false) publish = false
-                await room.localParticipant.setMicrophoneEnabled(publish)
-                setMicOn(micIntent.current)
+                await room.localParticipant.setMicrophoneEnabled(false)
             } catch (e) {
                 setMediaError((prev) => prev ?? mediaErrorOf(e))
             }
@@ -91,14 +85,9 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
                 if (msg.on === undefined) return
 
                 if (msg.type === "device_mic") {
-                    const next = msg.on
-                    micIntent.current = next
-                    setMicOn(next)
-                    let publish = next
-                    if (speakGate.current === false) publish = false
                     void room.localParticipant
-                        .setMicrophoneEnabled(publish)
-                        .then(() => reportOwnState(room, "device_mic", next))
+                        .setMicrophoneEnabled(false)
+                        .then(() => reportOwnState(room, "device_mic", false))
                 }
 
                 if (msg.type === "device_audio") {
@@ -166,31 +155,22 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
     const reported = useRef<string | null>(null)
     useEffect(() => {
         if (status !== "connected" || !matchId) return
-        const state = `${micOn ? 1 : 0}:${deafen ? 1 : 0}`
+        const state = `0:${deafen ? 1 : 0}`
         if (reported.current === state) return
         const timer = setTimeout(() => {
             reported.current = state
             void api<void>(`/api/matches/${matchId}/voice`, {
                 method: "POST",
-                body: JSON.stringify({ micOn, deafen }),
+                body: JSON.stringify({ micOn: false, deafen }),
             }).catch(() => {
                 reported.current = null
             })
         }, 120)
         return () => clearTimeout(timer)
-    }, [matchId, status, micOn, deafen])
+    }, [matchId, status, deafen])
 
     const setSpeakGate = useCallback((allowed: boolean | null) => {
-        if (speakGate.current === allowed) return
-        speakGate.current = allowed
-        let publish = micIntent.current
-        if (allowed === false) publish = false
-        const active = enabledFor.current
-        if (active) {
-            void active.localParticipant
-                .setMicrophoneEnabled(publish)
-                .catch((e: unknown) => setMediaError(mediaErrorOf(e)))
-        }
+        void allowed
     }, [])
 
     const setAudioGate = useCallback((gate: { allowed: string[] } | null) => {
@@ -200,7 +180,7 @@ export function useSelfBroadcast(matchId: string): SelfBroadcast {
         })
     }, [])
 
-    return { status, error, mediaError, video, camOn, micOn, deafen, room, setSpeakGate, setAudioGate }
+    return { status, error, mediaError, video, camOn, micOn: false, deafen, room, setSpeakGate, setAudioGate }
 }
 
 function reportOwnState(room: Room, type: string, on: boolean) {

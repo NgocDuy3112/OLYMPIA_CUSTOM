@@ -5,10 +5,6 @@ export function SelfCamControls() {
     const self = useSelfCam()
     if (!self) return null
     return (
-        <PlayerVoiceStatus
-            name="Bạn"
-            micMuted={!self.micOn}
-            deafened={self.deafen}
-        />
+        <PlayerVoiceStatus name="Bạn" deafened={self.deafen} />
     )
 }

@@ -234,9 +234,9 @@ describe("railCardsOf — the voice map", () => {
             voice: { u2: { micOn: false, deafen: true } },
         }))
 
-        expect(cards.find((c) => c.id === "u2")?.micOn).toBe(false)
         expect(cards.find((c) => c.id === "u2")?.audioMuted).toBe(true)
-        expect(cards.find((c) => c.id === "u1")?.micOn).toBeUndefined()
+        expect(cards.find((c) => c.id === "u1")?.audioMuted).toBeUndefined()
+        expect("micOn" in (cards.find((c) => c.id === "u2") ?? {})).toBe(false)
     })
 
     it("prefers the report over a stale peer control", () => {
@@ -256,7 +256,6 @@ describe("railCardsOf — the voice map", () => {
             voice: { u1: { micOn: false, deafen: true } },
         }))
 
-        expect(cards.find((c) => c.id === "u1")?.micOn).toBe(false)
         expect(cards.find((c) => c.id === "u1")?.audioMuted).toBe(true)
     })
 })
@@ -337,7 +336,7 @@ describe("railCardsOf — peer controls per player", () => {
         return { controls, togglePlayerAudio, togglePlayerVideo, togglePlayerMic }
     }
 
-    it("copies mic and mute state onto the matching card only", () => {
+    it("copies the mute state onto the matching card only", () => {
         const u1 = controlsFor({ isMicOn: false, isAudioMuted: true })
         const u2 = controlsFor({ isMicOn: true, isAudioMuted: false })
         const cards = railCardsOf(input({
@@ -349,31 +348,26 @@ describe("railCardsOf — peer controls per player", () => {
 
         const an = cards.find((c) => c.id === "u1")
         const binh = cards.find((c) => c.id === "u2")
-        expect(an?.micOn).toBe(false)
         expect(an?.audioMuted).toBe(true)
-        expect(binh?.micOn).toBe(true)
         expect(binh?.audioMuted).toBe(false)
     })
 
-    it("keeps the state only — the card reports a closed mic, it never mixes the room", () => {
+    it("keeps the state only — the card reports a closed ear, it never mixes the room", () => {
         const u1 = controlsFor({ isMicOn: false, isAudioMuted: true })
         const cards = railCardsOf(input({
             peerControls: new Map([["u1", u1.controls]]),
         }))
 
         const an = cards.find((c) => c.id === "u1")
-        expect(an?.micOn).toBe(false)
         expect(an?.audioMuted).toBe(true)
         expect(an?.onToggleAudio).toBeUndefined()
         expect(an?.onToggleVideo).toBeUndefined()
-        expect(an?.onToggleMic).toBeUndefined()
         expect(u1.togglePlayerAudio).not.toHaveBeenCalled()
     })
 
     it("leaves a card without controls bare so the mark stays hidden", () => {
         const cards = railCardsOf(input({ peerControls: new Map() }))
         const an = cards.find((c) => c.id === "u1")
-        expect(an?.micOn).toBeUndefined()
         expect(an?.audioMuted).toBeUndefined()
     })
 
