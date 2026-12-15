@@ -9,6 +9,7 @@ using AOC.Api.Modules.GameplayRead;
 using AOC.Api.Modules.Live;
 using AOC.Api.Modules.Live.TieBreak;
 using AOC.Api.Modules.Mcp;
+using AOC.Api.Modules.Ops;
 using AOC.Api.Modules.McpKeys;
 using AOC.Api.Modules.Rtc;
 using AOC.Api.Modules.Matches;
@@ -115,7 +116,13 @@ builder.Services.AddScoped<AOC.Api.Modules.Audit.AuditEventStore>();
 builder.Services.AddSingleton(AOC.Api.Modules.Audit.AuditExportOptions.Default);
 builder.Services.AddSingleton(new AOC.Api.Modules.Audit.AuditRetentionOptions(config.AuditRetentionDays));
 builder.Services.AddHostedService<AOC.Api.Modules.Audit.AuditRetentionService>();
+builder.Services.AddSingleton(AOC.Api.Modules.Live.LiveCleanupOptions.Default);
+builder.Services.AddHostedService<AOC.Api.Modules.Live.LiveCleanupService>();
 builder.Services.AddScoped<AOC.Api.Modules.Audit.AuditEventsService>();
+builder.Services.AddScoped<AOC.Api.Modules.Ops.HealthProbe>();
+builder.Services.AddScoped<AOC.Api.Modules.Ops.PreflightService>();
+builder.Services.AddSingleton(AOC.Api.Modules.Ops.OpsWatchOptions.Default);
+builder.Services.AddHostedService<AOC.Api.Modules.Ops.OpsWatchService>();
 
 builder.Services.AddSignalR(options =>
     options.MaximumReceiveMessageSize = AOC.Api.Modules.Live.Protocol.MaxClientMessageBytes);
@@ -212,6 +219,7 @@ app.MapGameplayReadRoutes();
 app.MapMcpKeyRoutes();
 app.MapMcpRoutes();
 app.MapRtcRoutes();
+app.MapOpsRoutes();
 
 app.MapHub<PlayerLiveHub>("/api/matches/{matchId}/live/stream");
 app.MapHub<ConsoleLiveHub>("/portal/tournaments/{tournamentId}/matches/{matchId}/live/stream");
