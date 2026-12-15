@@ -3,25 +3,15 @@ import { describe, expect, it } from "vitest"
 import { PlayerVoiceStatus } from "@shared/deck/player-voice-status"
 import { PlayerCard } from "@shared/deck/rail-card-view"
 
-describe("PlayerVoiceStatus — what the card says about a mic and an ear", () => {
-    it("draws nothing while the seat has an open mic and can hear", () => {
-        const { container } = render(
-            <PlayerVoiceStatus name="An" micMuted={false} deafened={false} />,
-        )
+describe("PlayerVoiceStatus — what the card says about a seat's ear", () => {
+    it("draws nothing while the seat can hear", () => {
+        const { container } = render(<PlayerVoiceStatus name="An" deafened={false} />)
         expect(container).toBeEmptyDOMElement()
     })
 
     it("draws nothing when the card knows nothing about the seat", () => {
         const { container } = render(<PlayerVoiceStatus name="An" />)
         expect(container).toBeEmptyDOMElement()
-    })
-
-    it("marks a closed mic with a mic-off icon", () => {
-        const { container } = render(<PlayerVoiceStatus name="An" micMuted />)
-
-        expect(container.querySelector(".lucide-mic-off")).not.toBeNull()
-        expect(container.querySelector(".lucide-volume-x")).toBeNull()
-        expect(screen.getByLabelText("An: tắt mic")).toBeTruthy()
     })
 
     it("marks a deafened seat with a volume-off icon", () => {
@@ -32,17 +22,8 @@ describe("PlayerVoiceStatus — what the card says about a mic and an ear", () =
         expect(screen.getByLabelText("An: tắt tiếng")).toBeTruthy()
     })
 
-    it("marks both, and never a camera", () => {
-        const { container } = render(<PlayerVoiceStatus name="An" micMuted deafened />)
-
-        expect(container.querySelector(".lucide-mic-off")).not.toBeNull()
-        expect(container.querySelector(".lucide-volume-x")).not.toBeNull()
-        expect(container.querySelector(".lucide-camera, .lucide-camera-off")).toBeNull()
-        expect(screen.getByLabelText("An: tắt mic, tắt tiếng")).toBeTruthy()
-    })
-
     it("sits in the bottom-right corner and never eats a click", () => {
-        const { container } = render(<PlayerVoiceStatus name="An" micMuted />)
+        const { container } = render(<PlayerVoiceStatus name="An" deafened />)
         const mark = container.firstElementChild!
 
         expect(mark.className).toContain("bottom-[0.35cqw]")
@@ -60,12 +41,9 @@ describe("PlayerCard — the voice mark rides the card", () => {
         ...over,
     })
 
-    it("shows the mark only when the seat is muted or deafened", () => {
+    it("shows the mark only when the seat is deafened", () => {
         const { container, rerender } = render(<PlayerCard card={card()} />)
-        expect(container.querySelector(".lucide-mic-off")).toBeNull()
-
-        rerender(<PlayerCard card={card({ micOn: false })} />)
-        expect(container.querySelector(".lucide-mic-off")).not.toBeNull()
+        expect(container.querySelector(".lucide-volume-x")).toBeNull()
 
         rerender(<PlayerCard card={card({ audioMuted: true })} />)
         expect(container.querySelector(".lucide-volume-x")).not.toBeNull()

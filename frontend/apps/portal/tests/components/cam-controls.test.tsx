@@ -1,30 +1,23 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { PlayerCamControls } from "@shared/deck/player-cam-controls"
 
-function micButton(): HTMLElement {
-    return screen.getByRole("button", { name: /mic/i })
-}
+describe("the desk's per-seat camera controls", () => {
+    it("offers audio and camera, never a mic — the contestants speak through Discord", () => {
+        render(<PlayerCamControls name="An" onToggleAudio={() => {}} onToggleVideo={() => {}} />)
 
-describe("the desk's per-seat mic control", () => {
-    it("stays neutral while nobody has reported a state", () => {
-        render(<PlayerCamControls name="An" />)
-
-        expect(micButton().getAttribute("title")).toBe("Tắt tiếng người chơi")
-        expect(micButton().className).not.toContain("bg-destructive")
+        expect(screen.queryByRole("button", { name: /mic/i })).toBeNull()
+        expect(screen.getByRole("button", { name: "Tắt tiếng" })).toBeTruthy()
+        expect(screen.getByRole("button", { name: "Tắt camera" })).toBeTruthy()
     })
 
-    it("reads on when the player reported the mic on", () => {
-        render(<PlayerCamControls name="An" micOn />)
+    it("reads a deafened seat in red and calls the handler", () => {
+        const onToggleAudio = vi.fn()
+        render(<PlayerCamControls name="An" audioMuted onToggleAudio={onToggleAudio} />)
 
-        expect(micButton().getAttribute("title")).toBe("Tắt tiếng người chơi")
-        expect(micButton().getAttribute("aria-pressed")).toBe("true")
-    })
-
-    it("reads off, in red, only when the player reported the mic off", () => {
-        render(<PlayerCamControls name="An" micOn={false} />)
-
-        expect(micButton().getAttribute("title")).toBe("Bật tiếng người chơi")
-        expect(micButton().className).toContain("bg-destructive")
+        const button = screen.getByRole("button", { name: "Bật tiếng" })
+        expect(button.className).toContain("bg-destructive")
+        button.click()
+        expect(onToggleAudio).toHaveBeenCalledOnce()
     })
 })

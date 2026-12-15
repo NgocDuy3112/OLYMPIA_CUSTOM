@@ -21,12 +21,10 @@ export interface CardData {
     dimmed?: boolean
     video?: RemoteVideoTrack | null
     buzzing?: boolean
-    micOn?: boolean
     audioMuted?: boolean
     videoHidden?: boolean
     onToggleAudio?: () => void
     onToggleVideo?: () => void
-    onToggleMic?: () => void
 }
 
 function toCard(c: CardData): RailCardData {
@@ -52,7 +50,6 @@ function toCard(c: CardData): RailCardData {
         badge: c.badge,
         icon: c.icon,
         video: c.video ?? null,
-        micOn: c.micOn,
         audioMuted: c.audioMuted,
     }
 }
