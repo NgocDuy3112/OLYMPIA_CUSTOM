@@ -45,12 +45,14 @@ public sealed class PreflightService(AOCDbContext db)
         var match = await db.Matches.AsNoTracking().FirstOrDefaultAsync(m => m.Id == matchId, token);
         if (match is null) throw new InvalidOperationException($"match {matchId} not found");
 
-        checks.Add(new PreflightCheck("database", true, true, "connected"));
-        checks.Add(await StorageAsync(token));
-
         List<PreflightParticipant>? participants = null;
-        var livekitCheck = await LivekitAsync(matchId, token, list => participants = list);
-        checks.Add(livekitCheck);
+        var storageTask = StorageAsync(token);
+        var livekitTask = LivekitAsync(matchId, token, list => participants = list);
+        await Task.WhenAll(storageTask, livekitTask);
+
+        checks.Add(new PreflightCheck("database", true, true, "connected"));
+        checks.Add(await storageTask);
+        checks.Add(await livekitTask);
 
         var discordConfigured = AppConfig.Instance.DiscordBot.Configured;
         checks.Add(new PreflightCheck("discord", discordConfigured, false,
@@ -100,7 +102,7 @@ public sealed class PreflightService(AOCDbContext db)
             timeout.CancelAfter(StepTimeout);
 
             var list = RoomParticipants is not null
-                ? await RoomParticipants(matchId.ToString(), timeout.Token)
+                ? await RoomParticipants(matchId.ToString(), timeout.Token).WaitAsync(timeout.Token)
                 : await ListFromLivekitAsync(livekit, matchId, timeout.Token);
             onList(list);
             return new PreflightCheck("livekit", true, true, $"{list.Count} participant(s) in the room");
@@ -114,10 +116,9 @@ public sealed class PreflightService(AOCDbContext db)
     private static async Task<List<PreflightParticipant>> ListFromLivekitAsync(
         LivekitOptions livekit, Guid matchId, CancellationToken token)
     {
-        var client = new RoomServiceClient(
-            livekit.InternalUrl ?? livekit.Url!, livekit.ApiKey!, livekit.ApiSecret!);
+        var client = LivekitRoom.Client(livekit);
         var response = await client.ListParticipants(
-            new ListParticipantsRequest { Room = matchId.ToString() });
+            new ListParticipantsRequest { Room = matchId.ToString() }).WaitAsync(token);
         return response.Participants
             .Select(p => new PreflightParticipant(
                 p.Identity,
