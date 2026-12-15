@@ -5,6 +5,7 @@ import { TournamentsPage } from "@/pages/TournamentsPage"
 import { TournamentDetailPage } from "@/pages/TournamentDetailPage"
 import { PlayersPage } from "@/pages/PlayersPage"
 import { MatchPage } from "@/pages/MatchPage"
+import { PreflightPage } from "@/pages/PreflightPage"
 import { StagePage } from "@/pages/StagePage"
 import { QuestionsPage } from "@/pages/QuestionsPage"
 import { McpKeysPage } from "@/pages/McpKeysPage"
@@ -37,6 +38,7 @@ export default function App() {
               <Route path="/players" element={<PlayersPage />} />
               <Route path="/tournaments/:tournamentId" element={<TournamentDetailPage />} />
               <Route path="/tournaments/:tournamentId/matches/:matchId" element={<MatchPage />} />
+              <Route path="/tournaments/:tournamentId/matches/:matchId/preflight" element={<PreflightPage />} />
               <Route path="/questions" element={<QuestionsPage />} />
               <Route path="/mcp-keys" element={<McpKeysPage />} />
               <Route path="/operators" element={<OperatorsPage />} />

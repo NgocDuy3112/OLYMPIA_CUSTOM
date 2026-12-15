@@ -77,7 +77,17 @@ export function MatchPage() {
             <PageHeader
                 title={match.label}
                 description="Câu hỏi và kết quả của trận này."
-                actions={<StatusBadge status={match.status} />}
+                actions={
+                    <>
+                        <Link
+                            to={`/tournaments/${tournamentId}/matches/${match.id}/preflight`}
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                        >
+                            Kiểm tra trước giờ thi
+                        </Link>
+                        <StatusBadge status={match.status} />
+                    </>
+                }
             />
 
             <Tabs defaultValue={defaultTab}>

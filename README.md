@@ -138,6 +138,28 @@ and badges — not audibility. Two rules follow:
 - **Retention.** `match_player_events` and `audit_events` are pruned by the same daily sweep —
   `AUDIT_RETENTION_DAYS`, default 180; `0` disables both. Answers, events and match results are
   not pruned by it.
+- **Alerts while it happens.** A tab switch, a dropped live socket or its recovery is pushed to
+  the console the moment the player app reports it (`player_alert` frame over the console hub);
+  the stage shows a short banner naming the seat. Drafts stay in the trace — the desk is only
+  interrupted by things that change whether the contestant is still there.
+- **Pre-flight.** `/tournaments/:t/matches/:m/preflight` (also linked from the match page) asks
+  the database, the bucket, LiveKit's own participant list and the assembled questions whether
+  the match can go on air, and for each seat whether that device has joined the room with camera
+  and microphone publishing. It refreshes itself every five seconds.
+
+### Health, and who hears about it
+
+`GET /api/health` (mounted under `/api` because the edge answers `/health` with the portal's
+HTML) probes the database, the media bucket, the age of the newest dump under `backups/` in that
+bucket, LiveKit and the Discord bot, answering `200`/`503` with one row per check. A background
+watcher runs the same probe every five minutes and posts to `DISCORD_WEBHOOK_URL` only when the
+set of failing checks changes — once when something breaks, once when it recovers. A stale
+backup is worth a mention but never marks the system unhealthy; the database, the bucket and
+LiveKit are the critical ones. The cheap `/health` stays for the container healthcheck.
+
+A finished match's `match_live` row is kept for an hour — the desk and the wall still read it
+while the room empties — and then swept by `LiveCleanupService`, which also clears the rows old
+finished matches left behind.
 
 ### The host shape is tested, not remembered
 
