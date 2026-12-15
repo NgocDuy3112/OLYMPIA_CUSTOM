@@ -167,6 +167,39 @@ public static class MediaStorage
     /// bucket hiccup must never fail the user-facing action: log and move on. S3 answers 204
     /// for a key that is already gone, which is exactly what we want on a retry.
     /// </summary>
+    /// <summary>
+    /// One object as a listing shows it: the key, when it was last written, and its size. The
+    /// health probe reads the <c>backups/</c> prefix through this to answer "is the nightly dump
+    /// still landing?" without opening a single file.
+    /// </summary>
+    public sealed record StoredObjectInfo(string Key, DateTime LastModifiedUtc, long Size);
+
+    /// <summary>Test seam for listings, the mirror of <see cref="ObjectStore"/> and <see cref="ObjectDelete"/>.</summary>
+    public static Func<string, int, Task<List<StoredObjectInfo>>>? ObjectList { get; set; }
+
+    public static async Task<List<StoredObjectInfo>> ListAsync(string prefix, int max = 1000,
+        CancellationToken token = default)
+    {
+        if (ObjectList is not null) return await ObjectList(prefix, max);
+
+        var s3 = AppConfig.Instance.S3;
+        if (!s3.Configured)
+            throw new InvalidOperationException(
+                "media storage is not configured (S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY)");
+
+        var response = await S3().ListObjectsV2Async(new ListObjectsV2Request
+        {
+            BucketName = s3.Bucket!,
+            Prefix = prefix,
+            MaxKeys = max
+        }, token);
+
+        return response.S3Objects
+            .Select(o => new StoredObjectInfo(
+                o.Key, (o.LastModified ?? DateTime.MinValue).ToUniversalTime(), o.Size ?? 0))
+            .ToList();
+    }
+
     public static async Task DeleteObjectAsync(string key)
     {
         if (ObjectDelete is not null)

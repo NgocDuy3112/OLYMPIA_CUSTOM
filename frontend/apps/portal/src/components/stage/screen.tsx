@@ -10,6 +10,7 @@ import {
 import { ActionFlashLayer } from "@shared/deck/action-flash-view"
 import { ConsoleControlContext } from "@/console/control-context"
 import { MatchLogPanel } from "@/components/stage/match-log-panel"
+import { PlayerAlertLayer } from "@/components/stage/player-alert-layer"
 
 export function ConsoleStage({ rail, actions, flash, actionSignals, children }: {
     rail?: ReactNode
@@ -51,6 +52,7 @@ export function ConsoleStage({ rail, actions, flash, actionSignals, children }: 
                 </StageLayout>
             </ActionFlashContext.Provider>
             <ActionFlashLayer flash={stageFlash} />
+            <PlayerAlertLayer />
         </>
     )
 }
