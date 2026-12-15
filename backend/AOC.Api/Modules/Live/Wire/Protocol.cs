@@ -73,6 +73,11 @@ public static class Protocol
 
     public sealed record MatchLogFrame(object Entry);
 
+    public static Dictionary<string, object?> PlayerAlert(object alert)
+        => Envelope("player_alert", null, new PlayerAlertFrame(alert));
+
+    public sealed record PlayerAlertFrame(object Alert);
+
     public static Dictionary<string, object?> SfxStop()
         => Envelope("sfx", null, new Dictionary<string, object?> { ["stop"] = true });
 

@@ -25,6 +25,7 @@ public static class PlayerEventRoutes
             var events = ParseEvents(body);
             var store = http.RequestServices.GetRequiredService<PlayerEventStore>();
             await store.AppendAsync(Guid.Parse(matchId), user.Id, events);
+            await BroadcastAlertsAsync(http, matchId, user.Id, user.DisplayName, events);
 
             http.Response.StatusCode = 204;
             return Results.Empty;
@@ -54,6 +55,35 @@ public static class PlayerEventRoutes
         });
 
         return app;
+    }
+
+    private static readonly HashSet<string> AlertKinds = ["visibility", "ws_close", "ws_open"];
+
+    private static async Task BroadcastAlertsAsync(
+        HttpContext http, string matchId, Guid userId, string name, List<PlayerEventIn> events)
+    {
+        var hub = http.RequestServices.GetRequiredService<AOC.Api.Realtime.MatchHubRegistry>();
+        foreach (var item in events.Where(e => AlertKinds.Contains(e.Kind)))
+        {
+            object alert = new
+            {
+                userId,
+                name,
+                kind = item.Kind,
+                state = StateOf(item),
+                questionId = item.QuestionId?.ToString(),
+                at = (item.ClientAt ?? DateTime.UtcNow).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+            };
+            await hub.BroadcastAsync(matchId, AOC.Api.Modules.Live.Protocol.PlayerAlert(alert), "console");
+        }
+    }
+
+    private static string? StateOf(PlayerEventIn item)
+    {
+        if (item.Payload is not { ValueKind: JsonValueKind.Object } payload) return null;
+        return payload.TryGetProperty("state", out var state) && state.ValueKind == JsonValueKind.String
+            ? state.GetString()
+            : null;
     }
 
     private static List<PlayerEventIn> ParseEvents(JsonElement body)
