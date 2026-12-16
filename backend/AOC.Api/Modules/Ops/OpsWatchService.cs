@@ -24,6 +24,7 @@ public sealed class OpsWatchService : BackgroundService
     private readonly Func<Task<bool>> _hasWebhook;
 
     private string? _lastSignature;
+    private string? _lastBackupKey;
 
     public OpsWatchService(
         IServiceScopeFactory scopes,
@@ -88,7 +89,38 @@ public sealed class OpsWatchService : BackgroundService
         return await NotifyAsync(report, token);
     }
 
+    /// <summary>
+    /// One probe run, two kinds of news: a change in the set of failing checks, and a new dump
+    /// landing in the bucket. The second is how the daily backup shows up in Discord without a
+    /// message every five minutes.
+    /// </summary>
     public async Task<bool> NotifyAsync(HealthReport report, CancellationToken token)
+    {
+        var backupNews = await BackupNewsAsync(report, token);
+        var change = await StateChangeAsync(report, token);
+        return backupNews || change;
+    }
+
+    private async Task<bool> BackupNewsAsync(HealthReport report, CancellationToken token)
+    {
+        if (report.NewestBackupKey is not { } key || key == _lastBackupKey) return false;
+        _lastBackupKey = key;
+        var age = report.NewestBackupAt is { } at
+            ? $"{(DateTime.UtcNow - at).TotalHours:F1}h trước"
+            : "vừa xong";
+        var message = $"🗄️ **Backup mới** — `{key.Replace("backups/", "")}` ({age}).";
+        try
+        {
+            await _send(message, token);
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "ops watch: could not post the backup news");
+        }
+        return true;
+    }
+
+    private async Task<bool> StateChangeAsync(HealthReport report, CancellationToken token)
     {
         var signature = report.Signature();
         if (signature == _lastSignature) return false;

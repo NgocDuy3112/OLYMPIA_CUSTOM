@@ -177,6 +177,36 @@ public static class MediaStorage
     /// <summary>Test seam for listings, the mirror of <see cref="ObjectStore"/> and <see cref="ObjectDelete"/>.</summary>
     public static Func<string, int, Task<List<StoredObjectInfo>>>? ObjectList { get; set; }
 
+    /// <summary>Test seam for reading one object back, the mirror of <see cref="ObjectList"/>.</summary>
+    public static Func<string, Task<string?>>? ObjectRead { get; set; }
+
+    /// <summary>
+    /// One object as text, or null when the key is not there. Used by the health probe to read
+    /// the backup job's small <c>backups/last_run.json</c> marker.
+    /// </summary>
+    public static async Task<string?> ReadTextAsync(string key, CancellationToken token = default)
+    {
+        if (ObjectRead is not null) return await ObjectRead(key);
+
+        var s3 = AppConfig.Instance.S3;
+        if (!s3.Configured) return null;
+
+        try
+        {
+            using var response = await S3().GetObjectAsync(new GetObjectRequest
+            {
+                BucketName = s3.Bucket!,
+                Key = key
+            }, token);
+            using var reader = new StreamReader(response.ResponseStream);
+            return await reader.ReadToEndAsync(token);
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
     public static async Task<List<StoredObjectInfo>> ListAsync(string prefix, int max = 1000,
         CancellationToken token = default)
     {

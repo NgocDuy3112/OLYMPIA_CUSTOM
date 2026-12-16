@@ -293,9 +293,19 @@ podman exec aoc-backup mc --quiet cat backup/aoc/backups/pg_dump_….sql.gz \
 that refuses the delete never fails the run that just uploaded the new dump.
 
 **The job says when it failed.** `backup.sh` prints a `FAILED (exit N)` line on any error and
-the scheduler prints one after a non-zero run — the log is the first place to look, and
-`/api/health` catches a missed schedule on its own (the `backups` check goes red once the
-newest dump is older than 26h and the watcher posts it to Discord).
+the scheduler prints one after a non-zero run. It also leaves a small
+`backups/last_run.json` marker in the bucket (ok, file, size, restore result, or the exit
+code on failure), which `/api/health` reads as the `backup_run` check — so a dump that failed
+two minutes ago is already on the health page, instead of waiting for the `backups` freshness
+check to notice a day later.
+
+**What lands in Discord.** The ops watcher (`OpsWatchService`) runs the health probe every
+five minutes and posts to `DISCORD_WEBHOOK_URL`:
+
+- `🗄️ Backup mới — pg_dump_….sql.gz (0.3h trước)` once per new dump, so the daily backup is
+  visible without anyone opening the logs;
+- `🟥 … backup_run: last run failed: exit 1` (or `backups: newest 27.0h old …`) within five
+  minutes of a failed run or a missed schedule, and `🟩` when the next run succeeds.
 
 **Sunday restores.** After Sunday's dump the container downloads that object back from the
 bucket and restores it into a scratch database (`aoc_restore_check`, dropped on the way out),
