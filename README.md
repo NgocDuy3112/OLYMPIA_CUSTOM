@@ -288,7 +288,26 @@ podman exec aoc-backup mc --quiet cat backup/aoc/backups/pg_dump_….sql.gz \
   | gunzip | psql -h localhost -U postgres aoc
 ```
 
-No retention runs — every day is kept forever. Say the word to have the job prune copies older than N days.
+**Retention.** After each successful upload the job prunes copies older than
+`BACKUP_KEEP_DAYS` days (default 30; `0` keeps everything). The prune is fail-soft: a bucket
+that refuses the delete never fails the run that just uploaded the new dump.
+
+**The job says when it failed.** `backup.sh` prints a `FAILED (exit N)` line on any error and
+the scheduler prints one after a non-zero run — the log is the first place to look, and
+`/api/health` catches a missed schedule on its own (the `backups` check goes red once the
+newest dump is older than 26h and the watcher posts it to Discord).
+
+**Sunday restores.** After Sunday's dump the container downloads that object back from the
+bucket and restores it into a scratch database (`aoc_restore_check`, dropped on the way out),
+then counts `drizzle.__drizzle_migrations` and the public tables — so a dump that cannot be
+restored is found on Sunday morning rather than on the day it is needed. Run it by hand with:
+
+```bash
+podman exec aoc-backup /usr/local/bin/verify.sh pg_dump_14-11-2026_02-00-00.sql.gz
+```
+
+`mc` is pulled as `latest` by default and can be pinned per box with `MC_IMAGE=…` (a build
+arg in compose) — `mc rm --older-than` is the one flag the image depends on.
 
 ## Recordings (OBS)
 

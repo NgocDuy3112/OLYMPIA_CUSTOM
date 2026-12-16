@@ -110,6 +110,7 @@ services:
       dockerfile: Dockerfile
       args:
         POSTGRES_IMAGE: ${POSTGRES_IMAGE:-docker.io/library/postgres:18-trixie}
+        MC_IMAGE: ${MC_IMAGE:-docker.io/minio/mc:latest}
     restart: unless-stopped
     logging: *logging
     env_file:
